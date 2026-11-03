@@ -82,7 +82,8 @@ async def _alternar_silencio(ST):
         await proactivo.silencio_total("")
         acciones.dormir_ahora()  # corta lo que esté diciendo; el audio nuevo lo descarta assistant.py
         clic(True)
-        panel.notificar("info", "Silencio total ACTIVADO: mudo, micro apagado y sin avisos hasta que mantengas ZOOM 2 s")
+        panel.notificar("info", "Silencio total ACTIVADO: mudo, micro apagado y sin avisos hasta que mantengas ZOOM 2 s"
+                        " o lo quites en la chuleta")
 
 
 def _hacer(ST, orden):

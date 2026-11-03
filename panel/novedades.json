@@ -1,5 +1,11 @@
 [
  {
+  "f": "2026-11-03",
+  "t": "Dos interruptores en la chuleta (toca la hora): «Callada y sin escuchar» (silencio total: ni habla, ni oye, ni avisa) y «Modo invisible»",
+  "como": "toca la hora y desliza el interruptor",
+  "voz": false
+ },
+ {
   "f": "2026-11-01",
   "t": "Plan B real: Antigravity ejecuta el cambio en Delta en segundo plano (con foto git y registro en CAMBIOS_DELTA.md)",
   "como": "Dile a Antigravity que cambie algo de ti"
