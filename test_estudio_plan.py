@@ -90,6 +90,10 @@ assert not any(E.no_apuntar(x) for x in ("Clase de penal, tema 4", "Simulacro", 
 assert all(E.no_apuntar(x) for x in ("📚 T9 Derecho Procesal (1ªP Curso PRO/PRO militares - Mañana) - Jesús Rico",
                                      "📚 T1 DDHH (1ºP Curso PRO/PRO militares - mañana)", "👥 CLASE TUTOR: Configura tu planning IA",
                                      "⭐ T9.5 Seminario Estatuto de la Víctima - Paco Arriola", "⭐ 3.- Seminario Oposytores"))
+assert all(E.no_apuntar(x) for x in ("📅 Presentación Planning PRO MILITARES - OCTUBRE [Curso 133] - Paco Arriola",
+                                     "📅 Presentación Planning (Pro Militares - NOVIEMBRE) - Paco Arriola",
+                                     "🏋🏻‍♀️ Entrenamiento y 🍏 plan nutricional OCTUBRE - Javier", "🇬🇧 Sesión informativa Curso B2 - Laura"))
+assert not any(E.no_apuntar(x) for x in ("📊 GLOBAL CLASES OCTUBRE 2 - COMPLETO PAPEL + PLATAFORMA",))
 assert not any(E.no_apuntar(x) for x in ("📚 T9 Derecho Procesal (1ªP Curso PRO/PRO militares - Tarde) - Jesús Rico",
                                          "📚 T9 Derecho Procesal (1ªP Curso PRO Avanzado/PRO militares) - Jesús Rico",
                                          "📚 T5 Unión Europea (Curso PRO Militares) - Andrea"))
