@@ -86,6 +86,13 @@ assert [x[0] for x in ver if x[2].startswith("Clase de penal,")] == [
 # inglés, ortografía y psicotécnicos no se apuntan
 assert all(E.no_apuntar(x) for x in ("Inglés B1", "INGLES", "Ortografía", "Clase de orto", "Psicotécnicos", "psicos"))
 assert not any(E.no_apuntar(x) for x in ("Clase de penal, tema 4", "Simulacro", "Constitución", "Derechos humanos"))
+# grupo de mañana, clases tutor y seminarios tampoco; el de tarde y el avanzado sí
+assert all(E.no_apuntar(x) for x in ("📚 T9 Derecho Procesal (1ªP Curso PRO/PRO militares - Mañana) - Jesús Rico",
+                                     "📚 T1 DDHH (1ºP Curso PRO/PRO militares - mañana)", "👥 CLASE TUTOR: Configura tu planning IA",
+                                     "⭐ T9.5 Seminario Estatuto de la Víctima - Paco Arriola", "⭐ 3.- Seminario Oposytores"))
+assert not any(E.no_apuntar(x) for x in ("📚 T9 Derecho Procesal (1ªP Curso PRO/PRO militares - Tarde) - Jesús Rico",
+                                         "📚 T9 Derecho Procesal (1ªP Curso PRO Avanzado/PRO militares) - Jesús Rico",
+                                         "📚 T5 Unión Europea (Curso PRO Militares) - Andrea"))
 
 # ---------- fechas dichas ----------
 h = date(2026, 11, 6)   # viernes

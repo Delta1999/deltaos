@@ -39,8 +39,9 @@ TRABAJO = Path.home() / "Documentos/Delta/estudio"
 ICAL_VAR = "ESTUDIO_ICAL_SECRET_URL"   # lleva SECRET en el nombre: acciones lo tacha si saliera en una salida
 ICAL_CADA = 30 * 60                    # s entre lecturas del calendario
 ICAL_ATRAS, ICAL_DELANTE = 60, 240     # días de clases que se guardan alrededor de hoy
-# clases de la academia que no se apuntan (lo pidió el usuario el 06/11/2026): inglés, ortografía y psicotécnicos
-NO_APUNTAR = re.compile(r"\b(ingl|orto|psico)")
+# clases de la academia que no se apuntan (lo pidió el usuario el 06/11/2026): inglés, ortografía y psicotécnicos;
+# y, ese mismo día, las del grupo de mañana, las «CLASE TUTOR» y los seminarios
+NO_APUNTAR = re.compile(r"\b(ingl|orto|psico|manana|tutor|seminario)")
 REPASO_DIAS = [1, 3, 7, 15, 30, 60]    # repaso espaciado: tras estudiar, a 1 día; tras el repaso N, a REPASO_DIAS[N]
 ESTADOS = ("pendiente", "estudiando", "estudiado")
 
@@ -113,7 +114,7 @@ def _sin_tildes(s):
 
 
 def no_apuntar(titulo):
-    """True si la clase es de inglés, ortografía o psicotécnicos, que no van al plan."""
+    """True si la clase no va al plan: inglés, ortografía, psicotécnicos, grupo de mañana, clases tutor o seminarios."""
     return bool(NO_APUNTAR.search(_sin_tildes(titulo)))
 
 
