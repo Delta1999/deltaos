@@ -83,6 +83,10 @@ ver = E.parsear_ical(ICS.replace("20261103T", "20261020T").replace("UNTIL=202611
 assert [x[0] for x in ver if x[2].startswith("Clase de penal,")] == [
     "2026-10-20T17:00", "2026-10-22T17:00", "2026-10-27T17:00", "2026-10-29T17:00"], ver
 
+# inglés, ortografía y psicotécnicos no se apuntan
+assert all(E.no_apuntar(x) for x in ("Inglés B1", "INGLES", "Ortografía", "Clase de orto", "Psicotécnicos", "psicos"))
+assert not any(E.no_apuntar(x) for x in ("Clase de penal, tema 4", "Simulacro", "Constitución", "Derechos humanos"))
+
 # ---------- fechas dichas ----------
 h = date(2026, 11, 6)   # viernes
 assert E._dia("", h) == E._dia("hoy", h) == "2026-11-06"

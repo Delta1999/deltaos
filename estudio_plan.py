@@ -39,6 +39,8 @@ TRABAJO = Path.home() / "Documentos/Delta/estudio"
 ICAL_VAR = "ESTUDIO_ICAL_SECRET_URL"   # lleva SECRET en el nombre: acciones lo tacha si saliera en una salida
 ICAL_CADA = 30 * 60                    # s entre lecturas del calendario
 ICAL_ATRAS, ICAL_DELANTE = 60, 240     # días de clases que se guardan alrededor de hoy
+# clases de la academia que no se apuntan (lo pidió el usuario el 06/11/2026): inglés, ortografía y psicotécnicos
+NO_APUNTAR = re.compile(r"\b(ingl|orto|psico)")
 REPASO_DIAS = [1, 3, 7, 15, 30, 60]    # repaso espaciado: tras estudiar, a 1 día; tras el repaso N, a REPASO_DIAS[N]
 ESTADOS = ("pendiente", "estudiando", "estudiado")
 
@@ -108,6 +110,11 @@ def fijar_ajuste(clave, valor):
 # ---------- utilidades ----------
 def _sin_tildes(s):
     return "".join(c for c in unicodedata.normalize("NFD", (s or "").lower()) if unicodedata.category(c) != "Mn")
+
+
+def no_apuntar(titulo):
+    """True si la clase es de inglés, ortografía o psicotécnicos, que no van al plan."""
+    return bool(NO_APUNTAR.search(_sin_tildes(titulo)))
 
 
 SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
@@ -451,7 +458,8 @@ async def sincronizar():
         if "BEGIN:VCALENDAR" not in texto:
             raise ValueError("lo descargado no es un calendario iCal")
         hoy = date.today()
-        filas = parsear_ical(texto, hoy - timedelta(days=ICAL_ATRAS), hoy + timedelta(days=ICAL_DELANTE))
+        filas = [f for f in parsear_ical(texto, hoy - timedelta(days=ICAL_ATRAS), hoy + timedelta(days=ICAL_DELANTE))
+                 if not no_apuntar(f[2])]
     except Exception as e:
         fijar_ajuste("cal_error", f"{time.strftime('%d/%m %H:%M')}: {e}")
         return f"No he podido leer el calendario de la academia: {e}."
