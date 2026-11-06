@@ -1,6 +1,11 @@
 [
  {
   "f": "2026-11-06",
+  "t": "El calendario de estudio en la tarjeta de la impresora (rueda del ratón sobre ella; clic abre el plan) y como salvapantallas",
+  "como": "Pon el calendario de fondo"
+ },
+ {
+  "f": "2026-11-06",
   "t": "Plan de estudio de la Guardia Civil en el panel: lo que toca hoy (clases de la academia leídas de Google Calendar, repasos y tu agenda), calendario del mes, los 23 temas con su seguimiento (estado, repasos espaciados, P.D.A., píldoras, notas, sus PDF y si están pasados a apuntes) y preguntas de organización que contesta Gemini",
   "como": "¿Qué me toca estudiar hoy?"
  },

@@ -19,7 +19,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 const hhmm = () => new Date().toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
 const imprime = d => d.impresora && d.impresora.online && ['printing', 'paused'].includes(d.impresora.estado);
 // El orbe primero: es la de por defecto.
-const escenas = d => ['orbe', 'blob', 'reloj'].concat(d.clima ? ['tiempo'] : [], imprime(d) ? ['impresion'] : []);
+const escenas = d => ['orbe', 'blob', 'reloj', 'calendario'].concat(d.clima ? ['tiempo'] : [], imprime(d) ? ['impresion'] : []);
 
 function elegir(d, saltar) {
   if (full && !saltar) return full === 'impresora' ? 'impresion' : 'sistema';
@@ -34,12 +34,13 @@ function elegir(d, saltar) {
 function poner(e) {
   if (e === escena) return;
   escena = e;
-  for (const n of ['orbe', 'blob', 'reloj', 'impresion', 'tiempo', 'sistema']) $('f-' + n).classList.toggle('on', n === e);
+  for (const n of ['orbe', 'blob', 'reloj', 'calendario', 'impresion', 'tiempo', 'sistema']) $('f-' + n).classList.toggle('on', n === e);
   if (e === 'orbe') Orbe.entrar();
   if (e === 'blob') Gota.entrar();  // la gota vuelve a crecer desde una bola lisa
   if (e === 'sistema') Sis.ya();
   if (e === 'impresion') Imp.empezar();
   if (e === 'tiempo') Tiempo.entrar();
+  if (e === 'calendario') calendario();
 }
 
 function mostrar(v) {
@@ -80,6 +81,14 @@ window.miniOrbe = (cv, d) => Gota.mini(cv, d);
 $('miniorbe').addEventListener('click', () => { full = null; manual = 'blob'; forzado = true; fuera = 0; escena = null; window.fondoEspera(D); });
 const salir = () => { const era = full; full = null; manual = null; if (on) { forzado = false; fuera = era ? 0 : performance.now() + PAUSA; mostrar(false); } };
 $('fondo').addEventListener('dblclick', salir);
+// El calendario de estudio (2026-11-06): el mismo mes que la tarjeta de la impresora, en grande y con lo
+// de hoy. Se repinta con cada mensaje (los datos se piden como mucho una vez por minuto); clic = el plan.
+let calHtml = '';
+function calendario() {
+  if (!window.estudioDatos) return;
+  window.estudioDatos().then(d => { const h = window.calEstudio(d, true); if (h !== calHtml) $('f-calendario').innerHTML = calHtml = h; }).catch(() => {});
+}
+$('f-calendario').addEventListener('click', () => { salir(); if (typeof cmd === 'function') cmd('estudio'); });
 // La rueda también lo quita: el reloj tapa el panel en cuanto Delta se duerme, que es justo cuando
 // quieres subir a releer la conversación, y antes solo salía con doble clic o Escape (2026-10-20).
 $('fondo').addEventListener('wheel', salir, { passive: true });
@@ -96,6 +105,7 @@ function textos(d) {
   $('fr-pie').textContent = [w && `${w.temp}° · ${w.desc} · ${w.ciudad}`, a && `${a.t.slice(11, 16)} ${a.texto}`].filter(Boolean).join('   ·   ');
   $('fondo').classList.toggle('noche', new Date().getHours() < 7 && !full);
   $('fondo').classList.toggle('full', !!full);
+  if (escena === 'calendario') calendario();
 }
 
 function bucle(ms) {
@@ -113,7 +123,7 @@ function bucle(ms) {
 // la impresión también en su tarjeta del panel, a pocos fps (no gasta si no se imprime o el panel está tapado)
 (function mini(ms) {
   $('imp3d').style.display = imprime(D) ? '' : 'none';
-  if (!on && imprime(D) && !document.hidden && !document.body.classList.contains('visor') && !document.body.classList.contains('minimizado')) Imp.pintar(ms / 1000, $('imp3d'), true);
+  if (!on && imprime(D) && !document.hidden && !$('imp').classList.contains('cal') && !document.body.classList.contains('visor') && !document.body.classList.contains('minimizado')) Imp.pintar(ms / 1000, $('imp3d'), true);
   requestAnimationFrame(mini);
 })(0);
 

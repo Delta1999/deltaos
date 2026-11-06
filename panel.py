@@ -435,6 +435,9 @@ def _cmd(ST, cmd):
         vista("panel")
     elif cmd == "tiempo":
         acciones.tarea(_abrir_tiempo())
+    elif cmd == "estudio":  # clic en el calendario de la tarjeta de la impresora o en su salvapantallas
+        import estudio_plan
+        acciones.tarea(estudio_plan.estudio_ver("calendario"))
     elif cmd == "cerrar_visor":
         S["visor"] = None
     elif cmd == "quitar_tarjeta":  # la × de la tarjeta del panel completo
@@ -728,7 +731,7 @@ async def _ws(request):
                     import movil
                     r = msg["notif_responder"]
                     await ws.send_str(json.dumps({"notif_res": await movil.responder_id(str(r.get("id")), str(r.get("texto", ""))[:1000])}))
-                if msg.get("cmd") in ("privacidad", "modo", "dormir", "permitir", "denegar", "cerrar_visor", "quitar_tarjeta", "vista_panel", "tiempo", "reset_estable", "tema_nothing", "tema_ios", "cambiar_tema",
+                if msg.get("cmd") in ("privacidad", "modo", "dormir", "permitir", "denegar", "cerrar_visor", "quitar_tarjeta", "vista_panel", "tiempo", "estudio", "reset_estable", "tema_nothing", "tema_ios", "cambiar_tema",
                                       "silencio_on", "silencio_off", "invisible_on", "invisible_off"):
                     _cmd(request.app["ST"], msg["cmd"])
                 g = msg.get("geo")

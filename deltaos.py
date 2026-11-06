@@ -874,10 +874,10 @@ async def quitar_de_tira():
     return "Hecho: quitada la barra; el orbe se queda donde estaba."
 
 
-ESCENAS = ("auto", "orbe1", "orbe2", "reloj", "impresion", "tiempo")
+ESCENAS = ("auto", "orbe1", "orbe2", "reloj", "impresion", "tiempo", "calendario")
 # El usuario los llama «orbe 1» (el de alambre) y «orbe 2» (la gota blanca) desde el 2026-10-21;
 # dentro del panel siguen siendo «orbe» y «blob», que es como se llaman los ficheros y los divs.
-NOMBRES = {"orbe": "el orbe 1", "blob": "el orbe 2"}
+NOMBRES = {"orbe": "el orbe 1", "blob": "el orbe 2", "calendario": "el calendario de estudio"}
 ALIAS = {"orbe1": "orbe", "orbe 1": "orbe", "orbe": "orbe", "esfera": "orbe",
          "orbe2": "blob", "orbe 2": "blob", "blob": "blob", "gota": "blob"}
 
@@ -1114,9 +1114,9 @@ acciones.registrar([
                  {"modo": acciones._s("panel | invisible")}),
     acciones._fn("fondo",
                  "Pone ya a pantalla completa en el panel una escena (y es también la que sale cuando duermes): orbe (una esfera de alambre que se deforma con la voz, «pon el orbe», «pon la esfera»), reloj grande, "
-                 "la estación meteo, o la impresión en vivo (recorrido 3D de la boquilla). auto = va rotando y la impresión manda mientras imprime. "
+                 "la estación meteo, el calendario de estudio (el mes con clases, tareas y repasos, «pon el calendario de fondo»), o la impresión en vivo (recorrido 3D de la boquilla). auto = va rotando y la impresión manda mientras imprime. "
                  "Úsalo cuando diga «pon el reloj de fondo», «fondo de la impresora», «salvapantallas»…",
-                 {"escena": acciones._s("auto | orbe | reloj | impresion | tiempo")}),
+                 {"escena": acciones._s("auto | orbe | reloj | impresion | tiempo | calendario")}),
     acciones._fn("pantalla_completa",
                  "Pone a pantalla completa en el panel: impresora (la pieza en 3D en vivo con TODO: capas, tiempos, "
                  "filamento, temperaturas con gráfica, velocidades, flujo, ventiladores, histórico), tiempo (Nothing Weather "
