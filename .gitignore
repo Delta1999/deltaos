@@ -48,6 +48,8 @@ memoria.db
 notas.db*
 # El calendario de hábitos (habitos.py): lo que hace el usuario cada día, solo en este ordenador.
 habitos.db*
+# El plan de estudio (estudio_plan.py): temario, agenda, horario y preguntas; solo en este ordenador.
+estudio_plan.db*
 tema_elegido.txt
 personalidad_elegida.txt
 antigravity_pendientes.txt

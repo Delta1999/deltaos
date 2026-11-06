@@ -34,6 +34,7 @@ import movil  # noqa: F401
 import deltaos  # noqa: F401  (visor del panel, investigación y skills)
 import secretario  # noqa: F401  (documentos PDF/Word/texto)
 import habitos  # noqa: F401  (calendario de hábitos: registra sus rutas en el panel y sus herramientas)
+import estudio_plan  # noqa: F401  (plan de estudio de la Guardia Civil: rutas /estudio y sus herramientas)
 import estudio  # noqa: F401  (modo estudiante: clase → tema anotado)
 import mcp_puente  # noqa: F401  (conectores MCP: mcp.json → herramienta «conectores»)
 import agentes  # mapa en vivo de los agentes (pantalla completa «Agentes»): ruta /agentes.json
@@ -557,6 +558,7 @@ async def main():
     acciones.adoptar_trabajos()  # los trabajos que siguen vivos de antes de reiniciar vuelven a la barra
     acciones.tarea(avisos.vigilar())
     acciones.tarea(habitos.vigilar())  # recordatorio diario de los hábitos sin marcar
+    acciones.tarea(estudio_plan.vigilar())  # relee el horario de la academia (Google Calendar) cada 30 min
     acciones.tarea(mcp_puente.vigilar())  # sostiene las sesiones MCP; sin conectores activos, sale sola
     acciones.tarea(proactivo.vigilar())
     acciones.tarea(vision_delta.vigilar())

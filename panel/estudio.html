@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="es" data-tema="nothing">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio</title>
+<style>
+@font-face{font-family:Doto;font-weight:900;src:url(/fonts/doto-900.ttf)}
+@font-face{font-family:"Space Grotesk";font-weight:400;src:url(/fonts/spacegrotesk-400.ttf)}
+@font-face{font-family:"Space Grotesk";font-weight:500;src:url(/fonts/spacegrotesk-500.ttf)}
+@font-face{font-family:"Space Mono";font-weight:400;src:url(/fonts/spacemono-400.ttf)}
+
+:root{
+  --bg:#000;--surface:#111;--surface-raised:#1A1A1A;
+  --text-display:#FFF;--fg:#E8E8E8;--dim:#999;--faint:#666;
+  --accent:#D71921;--ok:#3DBE6B;--aviso:#E8A33D;--border:#222;--line:#333;
+  --dot:"Doto","Space Mono",monospace;--mono:"Space Mono",ui-monospace,monospace;--sans:"Space Grotesk",ui-sans-serif,sans-serif;
+  --radio:3px;
+}
+[data-tema="ios"]{
+  --bg:#000;--surface:rgba(28,28,30,.78);--surface-raised:rgba(44,44,46,.82);
+  --text-display:#FFF;--fg:#F5F5F7;--dim:rgba(235,235,245,.62);--faint:rgba(235,235,245,.3);
+  --accent:#0A84FF;--ok:#30D158;--aviso:#FF9F0A;--border:rgba(255,255,255,.09);--line:rgba(255,255,255,.16);
+  --dot:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
+  --radio:7px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;
+     display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px 10px;flex:0 0 auto;flex-wrap:wrap}
+h1{margin:0 8px 0 0;font-family:var(--dot);font-weight:900;font-size:26px;letter-spacing:.06em;
+   text-transform:uppercase;color:var(--text-display)}
+.sp{flex:1}
+button,input,select,textarea{font-family:var(--sans);font-size:13px;color:var(--fg);background:var(--surface-raised);
+       border:1px solid var(--border);border-radius:var(--radio)}
+button{padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--line);color:var(--text-display)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,select{padding:4px 7px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.lbl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.dim{color:var(--dim)} .faint{color:var(--faint)}
+main{flex:1;overflow:auto;padding:0 18px 18px}
+section.vista{display:none} section.vista.on{display:block}
+.caja{background:var(--surface);border:1px solid var(--border);border-radius:calc(var(--radio) + 3px);padding:12px 14px;margin-bottom:12px}
+.caja > .lbl{display:block;margin-bottom:8px}
+.fila{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border)}
+.fila:first-of-type{border-top:0}
+.hora{font-family:var(--mono);font-size:12px;color:var(--dim);min-width:92px}
+.vacio{color:var(--faint);font-size:13px}
+.chk{width:18px;height:18px;flex:0 0 auto;border:1px solid var(--line);border-radius:var(--radio);cursor:pointer;background:transparent;padding:0}
+.chk.si{background:var(--ok);border-color:var(--ok)}
+.hecha .tx{text-decoration:line-through;color:var(--faint)}
+.x{background:none;border:0;color:var(--faint);padding:0 4px;font-size:16px}
+.x:hover{color:var(--accent)}
+.tag{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-radius:99px;padding:1px 7px;color:var(--dim);white-space:nowrap}
+.tag.ok{color:var(--ok);border-color:var(--ok)} .tag.av{color:var(--aviso);border-color:var(--aviso)} .tag.ac{color:var(--accent);border-color:var(--accent)}
+#nav{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+#nav b{font-size:17px;font-weight:500;color:var(--text-display);min-width:230px;text-align:center}
+form.nueva{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+form.nueva input[name=texto]{flex:1;min-width:180px}
+form.nueva input[name=hora]{width:76px}
+form.nueva select{width:90px}
+
+/* calendario */
+#rejilla{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#rejilla .cab{font-family:var(--mono);font-size:10px;color:var(--dim);text-align:center;padding:4px 0}
+.dm{min-height:86px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radio);padding:5px 6px;cursor:pointer;overflow:hidden}
+.dm:hover{border-color:var(--line)}
+.dm.fuera{opacity:.35}
+.dm.hoy{box-shadow:0 0 0 1px var(--accent) inset}
+.dm .n{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.dm.hoy .n{color:var(--accent);font-weight:700}
+.dm .cl{font-size:11px;line-height:1.3;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm .cl i{font-style:normal;color:var(--dim);font-family:var(--mono);font-size:10px}
+.dm .mini{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+
+/* temario */
+table{border-collapse:collapse;width:100%}
+th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:400;text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+td.num{font-family:var(--mono);color:var(--dim)}
+td.tit{min-width:200px}
+td.tit a{color:var(--fg)}
+.pdfs a{display:inline-block;margin:2px 4px 0 0;font-size:11px;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:var(--radio);padding:1px 6px}
+.pdfs a:hover{color:var(--text-display);border-color:var(--line)}
+td input.pda{width:58px}
+td input.txt{width:100%;min-width:120px}
+.barra{height:4px;background:var(--border);border-radius:2px;margin-top:3px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--accent)}
+tr.toca td.num{color:var(--aviso)}
+#resumen{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+#resumen div{background:var(--surface);border:1px solid var(--border);border-radius:var(--radio);padding:8px 12px}
+#resumen b{display:block;font-family:var(--dot);font-size:24px;color:var(--text-display)}
+
+/* preguntas */
+textarea{width:100%;min-height:84px;padding:8px 10px;resize:vertical}
+.resp{white-space:pre-wrap;line-height:1.45;margin:8px 0}
+.preg{font-weight:500;color:var(--text-display)}
+.bloques{font-size:12px;color:var(--dim);margin:6px 0}
+.bloques div{padding:2px 0}
+#estado{font-size:12px;color:var(--dim)}
+#estado.err{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Estudio</h1>
+  <button data-v="hoy">Hoy</button>
+  <button data-v="calendario">Calendario</button>
+  <button data-v="temario">Temario</button>
+  <button data-v="preguntas">Preguntas</button>
+  <span class="sp"></span>
+  <span id="estado"></span>
+  <button id="sinc" title="Volver a leer el horario de la academia de Google Calendar">↻ Calendario</button>
+</header>
+<main>
+  <section class="vista" id="v-hoy">
+    <div id="nav"><button data-d="-1">‹</button><b id="titdia"></b><button data-d="1">›</button><button data-d="0">Hoy</button></div>
+    <div class="caja"><span class="lbl">Clases de la academia</span><div id="clases"></div></div>
+    <div class="caja"><span class="lbl">Repasos que tocan</span><div id="repasos"></div></div>
+    <div class="caja"><span class="lbl">Agenda</span><div id="tareas"></div>
+      <form class="nueva" id="fnueva">
+        <input name="hora" placeholder="hh:mm" autocomplete="off">
+        <input name="texto" placeholder="Qué toca hacer este día…" autocomplete="off">
+        <select name="tema"><option value="">Tema</option></select>
+        <button>Apuntar</button>
+      </form>
+    </div>
+    <div class="caja" id="caja-atr" hidden><span class="lbl">Sin hacer de días anteriores</span><div id="atrasadas"></div></div>
+  </section>
+
+  <section class="vista" id="v-calendario">
+    <div id="nav-mes" style="display:flex;align-items:center;gap:8px;margin:2px 0 12px">
+      <button data-m="-1">‹</button><b id="titmes" style="font-size:17px;font-weight:500;color:var(--text-display);min-width:180px;text-align:center"></b><button data-m="1">›</button>
+    </div>
+    <div id="rejilla"></div>
+  </section>
+
+  <section class="vista" id="v-temario">
+    <div id="resumen"></div>
+    <table>
+      <thead><tr><th>#</th><th>Tema · PDF</th><th>Apuntes</th><th>Estado</th><th>Repasos</th><th>Próx. repaso</th><th>P.D.A.</th><th>Píldoras</th><th>Notas</th></tr></thead>
+      <tbody id="temas"></tbody>
+    </table>
+  </section>
+
+  <section class="vista" id="v-preguntas">
+    <div class="caja">
+      <span class="lbl">Pregunta a Gemini cómo organizarte</span>
+      <textarea id="pregunta" placeholder="Ej.: esta semana tengo clase el martes y el jueves y quiero acabar el tema 5 y repasar el 2. ¿Cómo me lo organizo?"></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button id="enviar">Preguntar</button><span class="dim" style="font-size:12px">Gemini ve tu temario, tus repasos y las clases de las próximas dos semanas.</span></div>
+    </div>
+    <div id="respuestas"></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const q = new URLSearchParams(location.search);
+let vista = q.get("v") || "hoy", dia = q.get("d") || "", mes = "", D = null;
+
+const fecha = s => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
+const iso = f => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+const largo = s => { const f = fecha(s); return `${DIAS[f.getDay()]} ${f.getDate()} de ${MESES[f.getMonth()]}`; };
+const corto = s => { if (!s) return ""; const f = fecha(s); return `${f.getDate()}/${f.getMonth() + 1}`; };
+
+function estado(t, err) { const e = $("#estado"); e.textContent = t || ""; e.className = err ? "err" : ""; }
+
+async function cargar() {
+  const r = await fetch(`/estudio/api/datos?d=${encodeURIComponent(dia)}&m=${encodeURIComponent(mes)}`);
+  pintar(await r.json());
+}
+async function cambiar(cuerpo, aviso) {
+  if (aviso) estado(aviso);
+  const r = await fetch("/estudio/api/cambiar", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({...cuerpo, ver: dia, mes})});
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.error) { estado((j && j.error) || (await r.text().catch(() => "")) || `Error ${r.status}`, true); return false; }
+  estado(""); pintar(j); return true;
+}
+
+function pintar(j) {
+  D = j; dia = j.dia.dia; mes = j.mes.mes;
+  const c = j.calendario;
+  $("#sinc").title = c.conectado ? `Horario leído: ${c.leido || "aún no"}${c.error ? " · " + c.error : ""}` : "Calendario no conectado (falta ESTUDIO_ICAL_SECRET_URL en el .env)";
+  if (!$("#estado").textContent && c.error) estado("Calendario: " + c.error, true);
+  pintarHoy(); pintarMes(); pintarTemario(); pintarPreguntas();
+  document.querySelectorAll("header [data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === vista));
+  document.querySelectorAll("section.vista").forEach(s => s.classList.toggle("on", s.id === "v-" + vista));
+}
+
+function pintarHoy() {
+  const x = D.dia, hoy = dia === D.hoy;
+  $("#titdia").textContent = (hoy ? "Hoy, " : "") + largo(dia);
+  const cal = D.calendario;
+  $("#clases").innerHTML = x.clases.length ? x.clases.map(c => `<div class="fila"><span class="hora">${c.inicio.length > 10 ? esc(c.inicio.slice(11) + "–" + c.fin.slice(11)) : "todo el día"}</span><span>${esc(c.titulo)}</span>${c.lugar ? `<span class="faint">· ${esc(c.lugar)}</span>` : ""}</div>`).join("")
+    : `<div class="vacio">${cal.conectado ? "Sin clases este día." : "Calendario de la academia sin conectar: falta ESTUDIO_ICAL_SECRET_URL en el .env."}</div>`;
+  $("#repasos").innerHTML = x.repasos.length ? x.repasos.map(t => `<div class="fila"><span class="hora">Tema ${t.n}</span><span class="tx">${esc(t.titulo)}</span><span class="sp"></span>${t.fecha_repaso < dia ? `<span class="tag av">atrasado ${corto(t.fecha_repaso)}</span>` : ""}<span class="tag">repaso ${t.repasos + 1}</span><button data-rep="${t.n}">Repasado</button></div>`).join("")
+    : `<div class="vacio">Ningún repaso programado.</div>`;
+  const fila = t => `<div class="fila ${t.hecha ? "hecha" : ""}"><button class="chk ${t.hecha ? "si" : ""}" data-hecha="${t.id}" data-v="${t.hecha ? 0 : 1}" title="Hecho"></button><span class="hora">${esc(t.hora || (t.dia !== dia ? corto(t.dia) : ""))}</span><span class="tx">${esc(t.texto)}</span>${t.tema ? `<span class="tag">tema ${t.tema}</span>` : ""}<span class="sp"></span><button class="x" data-borrar="${t.id}" title="Borrar">×</button></div>`;
+  $("#tareas").innerHTML = x.tareas.length ? x.tareas.map(fila).join("") : `<div class="vacio">Nada apuntado.</div>`;
+  $("#caja-atr").hidden = !x.atrasadas.length;
+  $("#atrasadas").innerHTML = x.atrasadas.map(fila).join("");
+  const sel = $("#fnueva select[name=tema]");
+  if (sel.options.length < 2) D.temario.forEach(t => sel.add(new Option(`${t.n}. ${t.titulo}`, t.n)));
+}
+
+function pintarMes() {
+  const [a, m] = mes.split("-").map(Number);
+  $("#titmes").textContent = `${MESES[m - 1]} ${a}`;
+  const ini = new Date(a, m - 1, 1), desde = new Date(ini);
+  desde.setDate(1 - ((ini.getDay() + 6) % 7));
+  let h = ["L","M","X","J","V","S","D"].map(d => `<div class="cab">${d}</div>`).join("");
+  for (let i = 0; i < 42; i++) {
+    const f = new Date(desde); f.setDate(desde.getDate() + i);
+    if (i >= 35 && f.getMonth() !== m - 1) break;
+    const k = iso(f), x = D.mes.dias[k] || {clases: [], tareas: 0, hechas: 0, repasos: []};
+    h += `<div class="dm ${f.getMonth() !== m - 1 ? "fuera" : ""} ${k === D.hoy ? "hoy" : ""}" data-dia="${k}"><div class="n">${f.getDate()}</div>`
+      + x.clases.slice(0, 3).map(c => `<div class="cl"><i>${esc(c.h)}</i> ${esc(c.t)}</div>`).join("")
+      + (x.clases.length > 3 ? `<div class="cl faint">+${x.clases.length - 3}</div>` : "")
+      + `<div class="mini">${x.tareas ? `<span class="tag ${x.hechas === x.tareas ? "ok" : ""}">${x.hechas}/${x.tareas}</span>` : ""}${x.repasos.length ? `<span class="tag av">rep ${x.repasos.join(",")}</span>` : ""}</div></div>`;
+  }
+  $("#rejilla").innerHTML = h;
+}
+
+function pintarTemario() {
+  const T = D.temario, est = T.filter(t => t.estado === "estudiado").length, proc = T.filter(t => t.procesado.hecho).length;
+  const conPda = T.filter(t => t.pda !== null), media = conPda.length ? Math.round(conPda.reduce((s, t) => s + t.pda, 0) / conPda.length) : null;
+  $("#resumen").innerHTML = `<div><b>${est}/${T.length}</b><span class="lbl">estudiados</span></div><div><b>${T.filter(t => t.toca).length}</b><span class="lbl">toca repaso</span></div><div><b>${proc}/${T.length}</b><span class="lbl">pasados a apuntes</span></div><div><b>${media === null ? "–" : media + "%"}</b><span class="lbl">P.D.A. medio</span></div>`;
+  const activo = document.activeElement && document.activeElement.closest("#temas") ? document.activeElement.dataset.k : null;
+  $("#temas").innerHTML = T.map(t => {
+    const p = t.procesado;
+    const ap = p.en_curso ? `<span class="tag av">procesando…</span>` : p.hecho ? `<span class="tag ok" title="Pasado a apuntes el ${corto(p.fecha)}">✓ ${p.clases} clase${p.clases === 1 ? "" : "s"}</span>` : p.clases ? `<span class="tag">${p.clases} clase${p.clases === 1 ? "" : "s"}, sin PDF</span>` : `<span class="tag faint">no</span>`;
+    return `<tr class="${t.toca ? "toca" : ""}"><td class="num">${t.n}</td>
+      <td class="tit">${esc(t.titulo)}<div class="pdfs">${t.versiones.map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.etq)}</a>`).join("")}</div></td>
+      <td>${ap}</td>
+      <td><select data-n="${t.n}" data-k="estado-${t.n}" class="estado">${["pendiente","estudiando","estudiado"].map(e => `<option ${e === t.estado ? "selected" : ""}>${e}</option>`).join("")}</select></td>
+      <td style="white-space:nowrap"><span class="dim">${t.repasos}</span> <button data-rep="${t.n}" title="Repasado hoy: programa el siguiente repaso">+1</button></td>
+      <td style="white-space:nowrap">${t.fecha_repaso ? `<span class="tag ${t.toca ? "av" : ""}">${corto(t.fecha_repaso)}</span>` : `<span class="faint">–</span>`}</td>
+      <td><input class="pda" type="number" min="0" max="100" step="5" data-n="${t.n}" data-k="pda-${t.n}" data-campo="pda" value="${t.pda ?? ""}" placeholder="%"><div class="barra"><i style="width:${t.pda || 0}%"></i></div></td>
+      <td><input class="txt" data-n="${t.n}" data-k="pil-${t.n}" data-campo="pildoras" value="${esc(t.pildoras)}"></td>
+      <td><input class="txt" data-n="${t.n}" data-k="not-${t.n}" data-campo="notas" value="${esc(t.notas)}"></td></tr>`;
+  }).join("");
+  if (activo) { const e = document.querySelector(`#temas [data-k="${activo}"]`); if (e) e.focus(); }
+}
+
+function pintarPreguntas() {
+  $("#respuestas").innerHTML = D.preguntas.map(p => `<div class="caja"><div style="display:flex;gap:8px"><div class="preg">${esc(p.texto)}</div><span class="sp"></span><button class="x" data-bpreg="${p.id}" title="Borrar">×</button></div>
+    <div class="resp">${esc(p.respuesta).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</div>
+    ${p.bloques.length ? `<div class="bloques">${p.bloques.map(b => `<div>· ${esc(corto(b.dia))} ${esc(b.hora)} — ${esc(b.texto)}</div>`).join("")}</div><button data-bloques="${p.id}">Añadir a la agenda</button>` : ""}</div>`).join("");
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button, .dm");
+  if (!b) return;
+  if (b.dataset.v && b.closest("header")) { vista = b.dataset.v; pintar(D); return; }
+  if (b.dataset.d !== undefined) {
+    const f = b.dataset.d === "0" ? fecha(D.hoy) : fecha(dia); if (b.dataset.d !== "0") f.setDate(f.getDate() + Number(b.dataset.d));
+    dia = iso(f); mes = dia.slice(0, 7); cargar(); return;
+  }
+  if (b.dataset.m) { const [a, m] = mes.split("-").map(Number); const f = new Date(a, m - 1 + Number(b.dataset.m), 1); mes = iso(f).slice(0, 7); cargar(); return; }
+  if (b.dataset.dia) { dia = b.dataset.dia; vista = "hoy"; cargar(); return; }
+  if (b.dataset.hecha) return cambiar({que: "tarea_hecha", id: b.dataset.hecha, hecha: b.dataset.v === "1"});
+  if (b.dataset.borrar) return cambiar({que: "tarea_borrar", id: b.dataset.borrar});
+  if (b.dataset.rep) return cambiar({que: "tema", n: b.dataset.rep, accion: "repasado"});
+  if (b.dataset.bpreg) return cambiar({que: "pregunta_borrar", id: b.dataset.bpreg});
+  if (b.dataset.bloques) { if (await cambiar({que: "bloques", id: b.dataset.bloques})) estado("Añadido a la agenda."); return; }
+  if (b.id === "sinc") return cambiar({que: "sincronizar"}, "Leyendo el calendario…");
+  if (b.id === "enviar") {
+    const t = $("#pregunta").value.trim(); if (!t) return;
+    b.disabled = true;
+    if (await cambiar({que: "preguntar", texto: t}, "Gemini está pensando…")) $("#pregunta").value = "";
+    b.disabled = false;
+  }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (!el.dataset.n) return;
+  if (el.classList.contains("estado")) {
+    const accion = el.value === "estudiado" ? "estudiado" : el.value;   // «estudiado» programa el primer repaso
+    return cambiar({que: "tema", n: el.dataset.n, accion});
+  }
+  if (el.dataset.campo) cambiar({que: "tema", n: el.dataset.n, [el.dataset.campo]: el.value});
+});
+$("#fnueva").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, texto = f.texto.value.trim(); if (!texto) return;
+  cambiar({que: "tarea_nueva", dia, texto, hora: f.hora.value, tema: f.tema.value ? Number(f.tema.value) : null}).then(ok => { if (ok) { f.texto.value = ""; f.hora.value = ""; f.tema.value = ""; } });
+});
+cargar();
+</script>
+</body>
+</html>
