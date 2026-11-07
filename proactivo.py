@@ -134,7 +134,7 @@ async def no_molestar(minutos=""):
     m = str(minutos).strip().replace(",", ".")
     if m in ("", "0", "fin", "ya", "basta"):
         acciones.ST["no_molestar"] = 0
-        return "Hecho: vuelvo a avisar de lo que vea."
+        return "Hecho: vuelvo a avisar de lo que vea. Confírmaselo con una frase muy corta."
     try:
         n = float(m)
     except ValueError:
@@ -142,7 +142,7 @@ async def no_molestar(minutos=""):
     if not 0 < n <= 12 * 60:
         return "Error: entre 1 minuto y 12 horas."
     acciones.ST["no_molestar"] = time.monotonic() + n * 60
-    return f"Hecho: no le molesto durante {n:g} minutos. Lo que me pidió expresamente sigue sonando."
+    return f"Hecho: no le molesto durante {n:g} minutos. Lo que me pidió expresamente sigue sonando. Confírmaselo con una frase muy corta."
 
 
 async def silencio_total(minutos=""):
@@ -156,6 +156,7 @@ async def silencio_total(minutos=""):
         pass
     if m in ("0", "fin", "ya", "basta", "quitar"):
         acciones.ST["silencio"] = 0
+        acciones.ST["confirma"] = time.monotonic() + 10
         perdidos = acciones.ST.pop("silenciados", [])
         if not perdidos:
             return "Hecho: vuelvo a avisar. Mientras tanto no se ha callado nada."
@@ -163,7 +164,8 @@ async def silencio_total(minutos=""):
     if m == "":
         acciones.ST["silencio"] = float("inf")
         acciones.ST.pop("silenciados", None)
-        return "Hecho: silencio total. No aviso ni notifico nada, tampoco alarmas ni recordatorios, hasta que lo quite."
+        acciones.ST["confirma"] = time.monotonic() + 10
+        return "Hecho: silencio total. No aviso ni notifico nada, tampoco alarmas ni recordatorios, hasta que lo quite. Confírmaselo AHORA con una frase muy corta («Entendido, silencio total.»): es lo último que dirás."
     try:
         n = float(m)
     except ValueError:
@@ -172,7 +174,8 @@ async def silencio_total(minutos=""):
         return "Error: entre 1 minuto y 24 horas."
     acciones.ST["silencio"] = time.monotonic() + n * 60
     acciones.ST.pop("silenciados", None)
-    return f"Hecho: silencio total durante {n:g} minutos. No aviso ni notifico nada, tampoco alarmas."
+    acciones.ST["confirma"] = time.monotonic() + 10
+    return f"Hecho: silencio total durante {n:g} minutos. No aviso ni notifico nada, tampoco alarmas. Confírmaselo AHORA con una frase muy corta: es lo último que dirás."
 
 
 acciones.PUERTA = puede  # acciones.avisar() la consulta; sin este módulo cargado, avisa como siempre
