@@ -40,6 +40,10 @@ async def clase_a_apuntes(url="", tema="", audio="", profe=""):
                 url, titulo = abierta
                 detectada = f"Clase detectada en Chrome: «{titulo}». "
             else:
+                from estudio_clase import ultimo_descargado
+                if not ultimo_descargado(6):
+                    return ("Error: no veo ninguna clase de la academia abierta en Chrome ni nada reciente bajado. Dile al usuario "
+                            "que abra la clase en Chrome (basta con que esté cargada) y repita la orden; NO le pidas la URL.")
                 detectada = "No veo ninguna clase abierta en Chrome; cojo lo último que bajó la extensión de Vimeo. "
         if url.strip():
             argv += ["--url", url.strip()]

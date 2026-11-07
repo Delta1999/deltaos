@@ -1200,9 +1200,13 @@ FUSIONES = {
                "enviar_imagen": _r("enviar_imagen_movil", {"ruta": "ruta"})}),
     "apuntes": ("Modo estudiante (solo clases de estudio; «apunta en notas…» NO es esto). clase: transcribe una clase grabada y la pasa a tema PDF anotado en "
                 "segundo plano, en Temario_Guardia_Civil/DeltaOs («descárgate el audio de esta clase y pásalo a "
-                "apuntes», «pasa a apuntes la última clase que bajé», «esta clase es de Paco Arriola»).",
+                "apuntes», «pasa a apuntes la última clase que bajé», «esta clase es de Paco Arriola»). "
+                "«Esta clase», «la que estoy viendo», «pásala/incorpórala a apuntes» = la clase abierta en el navegador: "
+                "llama a clase DIRECTAMENTE sin parámetros, que ella la detecta sola y saca el tema y el profesor del título. "
+                "NUNCA pidas la URL, el tema, el profesor ni «de qué clase se trata» antes de llamarla; "
+                "no mires la pantalla antes. Pregunta solo si la herramienta devuelve que no ve ninguna clase.",
                 {"tema": "clase: número de tema (1-23)",
-                 "url": "clase: dirección web de la clase en vídeo",
+                 "url": "clase: dejar VACÍO salvo que el usuario dicte una dirección; la clase abierta se detecta sola",
                  "audio": "clase: ruta de audio ya descargado",
                  "profe": "clase: nombre del profesor"},
                 {"clase": _r("clase_a_apuntes", {"tema": "tema", "url": "url", "audio": "audio", "profe": "profe"})}),

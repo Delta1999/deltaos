@@ -117,21 +117,63 @@ VIDEO_ACADEMIA = re.compile(r"procivil\.es/content/video/(\d+)")  # el número e
 CHROME = Path.home() / ".config/google-chrome"
 
 
-def clase_abierta(horas=12):
-    """(url, título) de la última clase abierta en Chrome, sacada del historial: leer la barra de una captura no es fiable."""
-    mejor = None
+def _en_historial():
+    """[(url, instante)] de las visitas a clases en el historial de Chrome (copia: la base está bloqueada)."""
+    out = []
     for hist in CHROME.glob("*/History"):
-        with tempfile.TemporaryDirectory() as d:  # Chrome tiene la base bloqueada: se lee una copia
-            shutil.copy(hist, Path(d) / "h")
-            con = sqlite3.connect(Path(d) / "h")
-            fila = con.execute("SELECT url, last_visit_time FROM urls WHERE url LIKE '%procivil.es/content/video/%' "
-                               "ORDER BY last_visit_time DESC LIMIT 1").fetchone()
-            con.close()
-        if fila and (not mejor or fila[1] > mejor[1]):
-            mejor = fila
-    if not mejor or time.time() - (mejor[1] / 1e6 - 11644473600) > horas * 3600:  # tiempos de Chrome: µs desde 1601
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                shutil.copy(hist, Path(d) / "h")
+                con = sqlite3.connect(Path(d) / "h")
+                filas = con.execute("SELECT url, last_visit_time FROM urls WHERE url LIKE '%procivil.es/content/video/%' "
+                                    "ORDER BY last_visit_time DESC LIMIT 5").fetchall()
+                con.close()
+        except (OSError, sqlite3.Error):
+            continue
+        out += [(u, t / 1e6 - 11644473600) for u, t in filas]  # tiempos de Chrome: µs desde 1601
+    return out
+
+
+def _en_pestanas():
+    """[(url, instante)] de las clases en las sesiones de Chrome: el historial se vuelca con retraso y la sesión, al momento,
+    así que la clase recién abierta (o la que lleva horas en una pestaña) sale de aquí."""
+    out = []
+    for f in CHROME.glob("*/Sessions/*"):
+        try:
+            datos, t = f.read_bytes(), f.stat().st_mtime
+        except OSError:
+            continue
+        urls = re.findall(rb"https://app\.procivil\.es/content/video/\d+[^\x00-\x20\"'<>\\]*", datos)
+        out += [(u.decode(), t) for u in dict.fromkeys(urls)]
+    return out
+
+
+def _ventanas():
+    """Títulos de las ventanas abiertas (kdotool): la pestaña que se ve lleva su título en el de la ventana."""
+    try:
+        ids = subprocess.run(["kdotool", "search", "--name", ""], capture_output=True, text=True, timeout=5).stdout.split()
+        return [subprocess.run(["kdotool", "getwindowname", i], capture_output=True, text=True, timeout=5).stdout.strip()
+                for i in ids]
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def clase_abierta(horas=24):
+    """(url, título) de la clase que el usuario tiene abierta en Chrome. Fuentes: pestañas abiertas (sesión) e historial.
+    Si hay varias, gana la que su título aparece en una ventana; si no, la más reciente. Leer la barra de una captura no es fiable."""
+    ahora = time.time()
+    cand = {}
+    for u, t in _en_historial() + _en_pestanas():
+        if ahora - t <= horas * 3600:
+            cand[u] = max(t, cand.get(u, 0))
+    if not cand:
         return None
-    return mejor[0], parse_qs(urlparse(mejor[0]).query).get("title", [""])[0]
+    def titulo(u):
+        return parse_qs(urlparse(u).query).get("title", [""])[0]
+    ventanas = " ".join(_ventanas()).lower()
+    visibles = [u for u in cand if titulo(u) and titulo(u).lower() in ventanas]
+    mejor = max(visibles or cand, key=cand.get)
+    return mejor, titulo(mejor)
 
 
 def profe_de(titulo):
