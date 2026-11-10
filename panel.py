@@ -19,6 +19,7 @@ import httpx
 from aiohttp import web
 
 import acciones
+import disposicion
 import notas
 import umbrales
 from google.genai import types
@@ -182,7 +183,7 @@ def _salud(ST, mic):
 
 def _panel_version():
     try:
-        return max((AQUI / "panel" / f).stat().st_mtime_ns for f in ("index.html", "fondo.js", "orbe.js", "blob.js", "tiempo.js", "visor.js", "tarjeta.js", "notifs.js")) // 1_000_000
+        return max((AQUI / "panel" / f).stat().st_mtime_ns for f in ("index.html", "fondo.js", "orbe.js", "blob.js", "tiempo.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js")) // 1_000_000
     except Exception:
         return 0
 
@@ -213,6 +214,7 @@ def snapshot(ST):
         "nivel": S.get("nivel", 0) if time.monotonic() < _hablando_hasta else 0,
         "hora": time.strftime("%H:%M"),
         "fecha": _fecha(),
+        "disposicion": disposicion.efectiva(time.strftime("%H:%M")),
     }
 
 
@@ -659,7 +661,7 @@ def ip_para_la_tele():
         return None
 
 
-_VERSIONADOS = ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js",
+_VERSIONADOS = ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js",
                 "three.module.js")
 
 
@@ -704,6 +706,8 @@ async def _ws(request):
                 msg = json.loads(m.data)
                 if isinstance(msg.get("llave"), (int, float)):
                     _llave(msg["llave"])
+                if isinstance(msg.get("disposicion"), str):  # «Personalizar» del panel: la misma orden de texto que la voz; solo desde el PC
+                    await ws.send_str(json.dumps({"disposicion_res": disposicion.orden(msg["disposicion"][:80])}))
                 if isinstance(msg.get("pegar"), str):
                     _pegar(request.app["ST"], msg["pegar"])
                 if isinstance(msg.get("encargo"), str) and msg["encargo"].strip():  # delta_pide.py (Claude Code)
@@ -1041,7 +1045,7 @@ async def start(ST, voz):
         app.router.add_get("/", lambda r: _con_version("index.html", "text/html"))
         app.router.add_get("/ws", _ws)
         app.router.add_static("/fonts", AQUI / "panel" / "fonts")
-        for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js"):
+        for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js"):
             app.router.add_get("/" + js, lambda r, js=js: _con_version(js, "application/javascript"))
         for js in ("three.module.js", "novedades.json"):
             app.router.add_get("/" + js, lambda r, js=js: web.FileResponse(AQUI / "panel" / js, headers=nc))

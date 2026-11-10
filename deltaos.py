@@ -657,6 +657,11 @@ async def cambiar_tema(tema=""):
     return f"Hecho: he cambiado el diseño de DeltaOS a {nombre}."
 
 
+async def personalizar_panel(orden=""):
+    import disposicion
+    return disposicion.orden(orden)  # el panel lo recibe por el estado (S["disposicion"]) y se recoloca solo
+
+
 def _con_pegado():
     """Lo que el usuario pegó en el panel, para que los trabajos en segundo plano también lo tengan."""
     txt = panel.pegado()
@@ -886,4 +891,9 @@ acciones.registrar([
                  "Cambia el estilo visual de DeltaOS entre Nothing Design System e iOS / Apple Design (Human Interface Guidelines / Liquid Glass). "
                  "Úsalo cuando diga «pon el diseño ios», «activa el tema apple», «pon el diseño nothing», «cambia al estilo apple», «cambia de tema»…",
                  {"tema": acciones._s("nothing | ios (o apple); vacío para alternar")}),
-], (pasar_cos, mostrar_en_tira, mostrar, buscar, editar_informe, buscar_skills, instalar_skill, usar_skill, sincronizar_skills, cambiar_vista, fondo, pantalla_completa, leer_pegado, ventiladores, energia, reiniciar_delta, mover_a_pantalla, quitar_de_tira, cambiar_tema))
+    acciones._fn("personalizar_panel",
+                 "Oculta, muestra y reordena las tarjetas del panel, y guarda perfiles con horario. Tarjetas: hero (orbe y estado), frases (conversación), imp (impresora), agenda, sis (sistema), clima (tiempo). "
+                 "orden es UNA línea: «ocultar clima» · «mostrar agenda» · «mover imp 1» (posición 1-6) · «restablecer» · «guardar_perfil noche» (guarda lo que ves ahora) · «usar_perfil noche» (o «usar_perfil» solo = sin perfil fijo) · "
+                 "«horario noche 22:00-07:00» (se pone solo a esas horas) · «quitar_horario noche» · «borrar_perfil noche». Solo cambia lo que se ve; no toca nada más.",
+                 {"orden": acciones._s("la orden en una línea, p.ej. «ocultar clima»")}),
+], (pasar_cos, mostrar_en_tira, mostrar, buscar, editar_informe, buscar_skills, instalar_skill, usar_skill, sincronizar_skills, cambiar_vista, fondo, pantalla_completa, leer_pegado, ventiladores, energia, reiniciar_delta, mover_a_pantalla, quitar_de_tira, cambiar_tema, personalizar_panel))

@@ -1149,14 +1149,17 @@ FUSIONES = {
               "tarjeta: enseña algo escrito en una tarjeta que se quita sola (flota sobre el panel; con el orbe, la barra se abre debajo y se queda mientras dure). Para cifras, listas, resultados, lo que salió en la terminal o datos de algo que pidió buscar: lo que se lee mejor que se oye («apúntamelo ahí», «ponlo en pantalla»); solo ENSEÑA, no guarda: «apunta en notas…» es memoria accion=nota_guardar. Con imagen = ruta del disco (Imágenes, Descargas, Escritorio o Documentos/Delta) o URL, enseña además una foto, captura o plano. "
               "Una web, mapa, búsqueda o producto va con mostrar (con el orbe, el visor sale en la barra). "
               "fondo: la pone YA a pantalla completa en el panel (y es la que sale al dormir), cual = auto (el orbe 1; ya no rotan solas) | orbe1 (esfera de alambre que ondula con la voz; por defecto, no se quita al hablarte) | orbe2 (la esfera sólida, gota blanca con barniz; tampoco se quita) | reloj | impresion | tiempo (estación meteo) | calendario (el de estudio) («pon el reloj de fondo», «pon el orbe 2», «salvapantallas»). "
+              "personalizar: oculta, muestra y reordena las tarjetas del panel (hero orbe, frases conversación, imp impresora, agenda, sis sistema, clima tiempo) y guarda perfiles con horario; orden = «ocultar clima», «mover imp 1», «guardar_perfil noche», «horario noche 22:00-07:00», «restablecer» («quita el tiempo del panel», «pon la impresora la primera», «guarda esto como perfil noche»). "
               "pantalla_completa: cual = impresora (pieza 3D en vivo con capas, tiempos, temperaturas, histórico…) | tiempo (Nothing Weather entero) | sistema (procesos por RAM y cuáles se pueden cerrar; enséñalo y dilo) | agentes (mapa en vivo de quién trabaja: Delta, Claude Code y sus subagentes, OmniRoute, con herramienta y modelo; rebobinable) | salir («ponme la impresora en grande», «¿qué está comiendo RAM?», «enséñame los agentes»).",
               {"cual": "tema: nothing | ios | alternar; fondo: auto | orbe1 | orbe2 | reloj | impresion | tiempo | calendario; pantalla_completa: impresora | tiempo | sistema | agentes | salir; "
                        "pantalla: interfaz | todo",
                "donde": "pantalla: otra | arriba | abajo | izquierda | derecha | principal | ultrawide",
                "texto": "tarjeta: lo que enseñar, una cosa por línea",
                "titulo": "tarjeta: rótulo (opcional)",
-               "imagen": "tarjeta: ruta de una imagen del disco o URL, para enseñarla en la tarjeta (opcional)"},
-              {"tarjeta": _r("mostrar_en_tira", {"texto": "texto", "titulo": "titulo", "imagen": "imagen"}),
+               "imagen": "tarjeta: ruta de una imagen del disco o URL, para enseñarla en la tarjeta (opcional)",
+               "orden": "personalizar: UNA línea, p.ej. «ocultar clima», «mover imp 1», «guardar_perfil noche», «horario noche 22:00-07:00»"},
+              {"personalizar": _r("personalizar_panel", {"orden": "orden"}),
+               "tarjeta": _r("mostrar_en_tira", {"texto": "texto", "titulo": "titulo", "imagen": "imagen"}),
                "panel": _r("cambiar_vista", fijo={"modo": "panel"}),
                "invisible": _r("cambiar_vista", fijo={"modo": "invisible"}),
                "tema": _r("cambiar_tema", {"tema": "cual"}),

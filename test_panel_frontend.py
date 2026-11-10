@@ -21,7 +21,7 @@ AQUI = Path(__file__).resolve().parent
 HTML_PATH = AQUI / "panel" / "index.html"
 FONDO_PATH = AQUI / "panel" / "fondo.js"
 # scripts clásicos que index.html carga tras el principal (comparten su ámbito global)
-MODULOS_CLASICOS = ("visor.js", "tarjeta.js", "notifs.js")
+MODULOS_CLASICOS = ("visor.js", "tarjeta.js", "notifs.js", "disposicion.js")
 PANEL_PY = AQUI / "panel.py"
 
 

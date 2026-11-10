@@ -1,5 +1,15 @@
 [
  {
+  "f": "2026-11-10",
+  "t": "Panel personalizable: oculta o reordena las tarjetas (orbe, conversación, impresora, agenda, sistema, tiempo), guarda perfiles y haz que se pongan solos a ciertas horas",
+  "como": "Quita el tiempo del panel"
+ },
+ {
+  "f": "2026-11-10",
+  "t": "Las skills quedan fijadas a una versión (SHA) y, antes de sincronizar, te enseña qué cambia y qué desaparece en origen",
+  "como": "Actualiza las skills"
+ },
+ {
   "f": "2026-11-06",
   "t": "El calendario de estudio en la tarjeta de la impresora (rueda del ratón sobre ella; clic abre el plan) y como salvapantallas",
   "como": "Pon el calendario de fondo"
