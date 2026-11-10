@@ -513,6 +513,13 @@ def test_render_headless():
         Path(tmp_name).unlink(missing_ok=True)
 
 
+def test_onmessage_reasigna_d():
+    """El handler del WebSocket reasigna `d` al aplicar un estado por diferencias: no puede ser const."""
+    h = HTML_PATH.read_text()
+    i = h.index("w.onmessage=m=>{")
+    assert "let d=JSON.parse(m.data)" in h[i:i + 80], "d debe ser let: se reasigna con d=n"
+
+
 if __name__ == "__main__":
     print("Iniciando suite de validación de frontend de DeltaOS...")
     test_python_ast()
@@ -526,4 +533,5 @@ if __name__ == "__main__":
     test_sala_y_ficha_en_vivo()
     test_teclado_se_oculta_al_enviar()
     test_render_headless()
+    test_onmessage_reasigna_d()
     print("🎉 TODAS LAS PRUEBAS DE FRONTEND SUPERADAS CORRECTAMENTE.")
