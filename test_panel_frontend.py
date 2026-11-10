@@ -20,6 +20,8 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 HTML_PATH = AQUI / "panel" / "index.html"
 FONDO_PATH = AQUI / "panel" / "fondo.js"
+# scripts clásicos que index.html carga tras el principal (comparten su ámbito global)
+MODULOS_CLASICOS = ("visor.js", "tarjeta.js", "notifs.js")
 PANEL_PY = AQUI / "panel.py"
 
 
@@ -62,9 +64,10 @@ def test_js_syntax():
             tmp_f.write_text(scr, encoding="utf-8")
             res = subprocess.run(["node", "--check", str(tmp_f)], capture_output=True, text=True)
             assert res.returncode == 0, f"Error de sintaxis en script #{idx}: {res.stderr}"
-        if FONDO_PATH.exists():
-            res = subprocess.run(["node", "--check", str(FONDO_PATH)], capture_output=True, text=True)
-            assert res.returncode == 0, f"Error de sintaxis en fondo.js: {res.stderr}"
+        for extra in [FONDO_PATH, *(AQUI / "panel" / f for f in MODULOS_CLASICOS)]:
+            if extra.exists():
+                res = subprocess.run(["node", "--check", str(extra)], capture_output=True, text=True)
+                assert res.returncode == 0, f"Error de sintaxis en {extra.name}: {res.stderr}"
     print("✓ JavaScript: Sintaxis de todos los bloques script y fondo.js verificada con Node.js")
 
 
@@ -174,6 +177,7 @@ def test_render_headless():
     # Extraer el bloque de script principal
     scripts = re.findall(r"<script(?:\s+[^>]*)?>(.*?)</script>", html, re.DOTALL)
     main_script = scripts[1]  # Bloque principal de la app
+    main_script += "\n" + "\n".join((AQUI / "panel" / f).read_text(encoding="utf-8") for f in MODULOS_CLASICOS)
 
     node_test_runner = f"""
     const domIds = {json.dumps(dom_ids)};

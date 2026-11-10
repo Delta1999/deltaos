@@ -1303,7 +1303,7 @@ function ejemploPon(){const e=$('frases').querySelector('.rep .ej');if(e&&EJ.len
 setInterval(()=>{const e=$('frases').querySelector('.rep .ej');if(!e||EJ.length<2)return;
   e.classList.add('fuera');setTimeout(()=>{EJI++;ejemploPon();e.classList.remove('fuera')},400)},20000);
 // alertas: la más nueva arriba, con scroll; la llave encola el arreglo para cuando el PC esté libre
-let FH='',TJ=null,WB=null,TW=null,PT=null;
+let FH='',TW=null;
 const LLAVE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
 const ESTADO_ARR={pendiente:'en cola: se arregla cuando el PC esté libre',['en curso']:'Claude lo está arreglando',hecho:'arreglado',falló:'falló el arreglo'};
 function alertas(d){const ar=d.arreglos||[],por=new Map(ar.map(a=>[a.id,a]));
@@ -1490,44 +1490,12 @@ function _pintar(d){
       d.vivo?`<b class="r">● REC</b>`:'',
     ].filter(Boolean).join(''));
 
-    const tar=d.tarjeta,card=$('t-card'),foto=$('t-foto');
-    if(card){
-      card.className=tar?'on':'';
-      if(tar&&TJ!==JSON.stringify([tar.titulo,tar.lineas,tar.img])){TJ=JSON.stringify([tar.titulo,tar.lineas,tar.img]);
-        const tc=card.querySelector('.tcab b'),cu=card.querySelector('.cuerpo');
-        if(tc)tc.textContent=tar.titulo||'DELTA';
-        if(cu)cu.innerHTML=tar.lineas.map(l=>`<div><span>·</span><span>${esc(l)}</span></div>`).join('');
-        if(foto){if(tar.img){foto.src=tar.img;foto.style.display='block'}else{foto.removeAttribute('src');foto.style.display='none'}}
-      }
-      if(!tar&&foto){TJ=null;foto.removeAttribute('src');foto.style.display='none'}
-    }
-
-    const vw=(!tar&&d.visor)?d.visor:null,web=$('t-web');
-    if(web){
-      web.className=vw?'on':'';
-      const ifr=web.querySelector('iframe'),tc=web.querySelector('.tcab b');
-      if(vw&&WB!==vw.id){WB=vw.id;
-        if(tc)tc.textContent=vw.titulo||'VISOR';
-        if(ifr)ifr.src=vw.url;}
-      if(!vw&&WB!==null){WB=null;if(ifr)ifr.removeAttribute('src');}
-    }
+    pintaTarjetaTira(d);
   }
 
-  const pt=!inv?d.tarjeta:null,pc=$('p-card'),pf=$('p-foto');
-  if(pc){
-    pc.className=pt?'on':'';
-    if(pt&&PT!==JSON.stringify([pt.titulo,pt.lineas,pt.img])){PT=JSON.stringify([pt.titulo,pt.lineas,pt.img]);
-      const tc=pc.querySelector('.tcab b'),cu=pc.querySelector('.cuerpo'),br=pc.querySelector('.barra');
-      if(tc)tc.textContent=pt.titulo||'DELTA';
-      if(cu){cu.innerHTML=pt.lineas.map(l=>`<div><span>·</span><span>${esc(l)}</span></div>`).join('');cu.style.display=pt.lineas.length?'':'none';}
-      if(pf){if(pt.img){pf.src=pt.img;pf.style.display='block'}else{pf.removeAttribute('src');pf.style.display='none'}}
-      if(br){br.style.animation='none';br.offsetWidth;br.style.animation='';br.style.animationDuration=(pt.quedan||40)+'s'}
-    }
-    if(!pt&&PT!==null){PT=null;if(pf){pf.removeAttribute('src');pf.style.display='none'}}
-  }
+  pintaTarjeta(d,inv);
 
-  const v=d.visor||null;
-  if((v&&v.id)!==VID){VID=v&&v.id;v?abrirVisor(v):cerrarVisor()}
+  pintaVisor(d);
   const vest=$('vest');
   if(vest){vest.textContent=d.confirma?'¿PERMITIR?':est+(d.herramienta?' · '+d.herramienta:'');vest.className='lbl'+(d.confirma?' mal':'');}
 }
@@ -1620,42 +1588,7 @@ function relojes(){const k=devicePixelRatio||1,isIos=(S.tema==='ios');
     }
   }}
 
-/* ---------- DeltaOS: visor y reloj de arena ---------- */
-let VID=null,VTOK=0;
-function abrirVisor(v){const tok=++VTOK,t0=performance.now();
-  document.body.classList.add('espera');$('espera').classList.add('on');arena();
-  $('etxt').textContent=v.titulo;$('vtit').textContent=v.titulo;
-  const listo=()=>{if(tok!==VTOK)return;VTOK++;try{const vf=$('vif');if(vf&&vf.contentDocument&&vf.contentDocument.documentElement){vf.contentDocument.documentElement.setAttribute('data-tema',S.tema||'nothing')}}catch(e){}setTimeout(()=>{document.body.classList.add('visor');document.body.classList.remove('espera');$('espera').classList.remove('on')},Math.max(0,1800-(performance.now()-t0)))};
-  $('vif').onload=listo;setTimeout(listo,9000);$('vif').src=v.url}
-function cerrarVisor(){VTOK++;document.body.classList.remove('visor','espera');$('espera').classList.remove('on');$('vif').src='about:blank';setTimeout(fit,50)}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('visor')){cmd('cerrar_visor');cerrarVisor()}});
-
-// reloj de arena de puntos: autómata de arena (cada grano cae, si no puede resbala en diagonal); al vaciarse, se da la vuelta
-const AW=17,AH=29,AM=14,hw=y=>Math.round(7*Math.abs(y-AM)/(AM-1)),dentro=(x,y)=>y>=1&&y<=AH-2&&Math.abs(x-8)<=hw(y);
-let AG=null,AB=null,AV=null,Aon=false,Aquieto=0,Agiro=false;
-const VIDRIO=[];for(let y=0;y<AH;y++)for(let x=0;x<AW;x++)if(!dentro(x,y)&&(y===0||y===AH-1||[-1,0,1].some(a=>[-1,0,1].some(b=>dentro(x+a,y+b)))))VIDRIO.push([x,y]);
-function arena(){if(Aon)return;Aon=true;AG=new Uint8Array(AW*AH);AB=new Float32Array(AW*AH);AV=new Uint8Array(AW*AH);
-  for(let y=4;y<AM;y++)for(let x=0;x<AW;x++)if(dentro(x,y)){AG[y*AW+x]=1;AB[y*AW+x]=.55+.45*Math.random()}
-  let ult=0;(function f(t){if(!$('espera').classList.contains('on')){Aon=false;return}
-    if(t-ult>65&&!Agiro){ult=t;paso()}pintaArena(t/1000);requestAnimationFrame(f)})(0)}
-function mover(i,j){AG[j]=1;AB[j]=AB[i];AG[i]=0;AV[j]=1}
-function paso(){AV.fill(0);let mov=0;
-  for(let y=AH-2;y>=1;y--){const xs=[...Array(AW).keys()].sort(()=>Math.random()-.5);
-    for(const x of xs){const i=y*AW+x;if(!AG[i]||AV[i])continue;
-      if(dentro(x,y+1)&&!AG[i+AW]){mover(i,i+AW);mov++;continue}
-      const d=Math.random()<.5?[-1,1]:[1,-1];
-      for(const k of d)if(dentro(x+k,y+1)&&!AG[i+AW+k]){mover(i,i+AW+k);mov++;break}}}
-  Aquieto=mov?0:Aquieto+1;
-  if(Aquieto>12){Agiro=true;const c=$('arena');c.style.transform='rotate(180deg)';
-    setTimeout(()=>{const G=AG.slice(),B=AB.slice();for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){AG[y*AW+x]=G[(AH-1-y)*AW+(AW-1-x)];AB[y*AW+x]=B[(AH-1-y)*AW+(AW-1-x)]}
-      c.style.transition='none';c.style.transform='';void c.offsetWidth;c.style.transition='';Agiro=false;Aquieto=0},950)}}
-function pintaArena(t){const c=$('arena'),k=devicePixelRatio||1,h=Math.round(c.getBoundingClientRect().height*k),u=h/AH;
-  if(c.height!==h){c.height=h;c.width=Math.round(u*AW)}
-  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const dot=(i,j,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(i*u+u/2,j*u+u/2,u*r,0,7);x.fill()};
-  for(const [i,j] of VIDRIO)dot(i,j,.28,'rgba(242,242,242,.55)');
-  for(let j=0;j<AH;j++)for(let i=0;i<AW;i++){if(!dentro(i,j))continue;const n=j*AW+i;
-    if(AG[n]){const b=AB[n]*(.8+.2*Math.sin(t*4+n*1.7));dot(i,j,AV[n]?.44:.38,`rgba(215,25,33,${AV[n]?1:b})`)}else dot(i,j,.11,'#1c1c1c')}
-  $('ehora').textContent=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+/* el visor y el reloj de arena viven en visor.js; la tarjeta, en tarjeta.js; las notificaciones del móvil, en notifs.js */
 
 /* ---------- celebración de impresión ---------- */
 function celebrar(ev){
@@ -1674,19 +1607,6 @@ if(location.hash==='#celebra')setTimeout(()=>celebrar({archivo:'demo.gcode',tota
 /* ---------- conexión ---------- */
 function geo(w){try{navigator.geolocation.getCurrentPosition(p=>w.readyState===1&&w.send(JSON.stringify({geo:[p.coords.latitude,p.coords.longitude,p.coords.accuracy]})),()=>{},{maximumAge:36e5,timeout:20000})}catch(e){}}
 let WS=null;window.enviarWS=o=>{if(!WS||WS.readyState!==1)return false;WS.send(JSON.stringify(o));return true};
-// notificaciones del móvil: clic en una de la agenda → ventana con su texto y, si admite respuesta, para contestarla
-let NID=null;
-const notifCerrar=()=>{document.body.classList.remove('notif');NID=null};
-const notifAbrir=n=>{if(!n){$('ninfo').textContent='Ya no está (o hay privacidad).';return}
-  NID=n.id;$('ntit').textContent=`${n.app} · ${n.quien}`;$('ntxt').textContent=n.texto||'(sin texto)';$('nresp').value='';$('ninfo').textContent='';
-  $('nresp').style.display=$('n-enviar').style.display=n.resp?'':'none';document.body.classList.add('notif');if(n.resp)$('nresp').focus()};
-const notifEnviar=()=>{const t=$('nresp').value.trim();if(!t||NID==null||!WS||WS.readyState!==1)return;
-  WS.send(JSON.stringify({notif_responder:{id:NID,texto:t}}));$('ninfo').textContent='Enviando…'};
-window.addEventListener('click',e=>{const r=e.target.closest('.nt');if(r&&WS&&WS.readyState===1)WS.send(JSON.stringify({notif_abrir:r.dataset.nid}))});
-$('n-cerrar').addEventListener('click',notifCerrar);$('n-enviar').addEventListener('click',notifEnviar);
-$('nresp').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();notifEnviar()}});
-$('notif').addEventListener('click',e=>{if(e.target===$('notif'))notifCerrar()});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('notif'))notifCerrar()});
 const cmd=c=>WS&&WS.readyState===1&&WS.send(JSON.stringify({cmd:c}));
 
 /* ---------- el orbe flotante (?widget=1) ----------
@@ -1710,7 +1630,6 @@ window.deltaWidget={
     tiraWidget(S)},
   panel(){cmd('vista_panel')},
 };
-const elBCerrar = $('b-cerrar'); if(elBCerrar) elBCerrar.addEventListener('click', cerrarVisor);
 // lápiz: pegar texto como contexto (va por el WebSocket, que solo acepta el propio panel)
 function pinfo(){const g=S.pegado;const lp=$('lapiz');if(lp)lp.classList.toggle('lleno',!!g);$txt('pinfo',g?`Delta tiene ${g.n.toLocaleString('es-ES')} caracteres: «${g.ini.slice(0,60)}…»`:'Delta no tiene ningún texto pegado.')}
 const elLapiz=$('lapiz'); if(elLapiz) elLapiz.addEventListener('click',()=>{document.body.classList.add('pegar');pinfo();const pt=$('ptxt');if(pt)pt.focus()});
@@ -1782,6 +1701,9 @@ function ws(){const w=WS=new WebSocket(`ws://${location.host}/ws`);w.onopen=()=>
   w.onclose=()=>{if(S.conexion){S.sinPanel=true;pintar(S)}setTimeout(ws,2000)}}
 fit();ws();requestAnimationFrame(t=>dibuja(t/1000));
 </script>
+<script src="/visor.js"></script>
+<script src="/tarjeta.js"></script>
+<script src="/notifs.js"></script>
 <script type="module" src="/fondo.js"></script>
 <script type="module" src="/agentes.js"></script>
 <script type="module" src="/teclado.js"></script>
