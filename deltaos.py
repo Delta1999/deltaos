@@ -1,10 +1,9 @@
-"""DeltaOS: webs incrustadas en el panel, investigación profunda multi-salto y skills instalables en caliente.
+"""DeltaOS: webs incrustadas en el panel, búsqueda en internet, edición de informes y skills instalables en caliente.
 
-Se registra en acciones al importarse (como claude_acp). El panel pinta S["visor"]; la investigación
-corre en segundo plano con gemini-3.8-flash + Google Search (nivel gratis) y deja un informe HTML.
+Se registra en acciones al importarse (como claude_acp). El panel pinta S["visor"]; la búsqueda usa
+gemini-3.8-flash + Google Search (nivel gratis).
 """
 import asyncio
-import html
 import json
 import re
 import subprocess
@@ -24,17 +23,36 @@ import panel
 from acciones import ST, HOME, AQUI, avisar, paso, _run, _clip
 
 DELTA = HOME / "Documentos" / "Delta"
-BIBLIOTECA, INFORMES = DELTA / "biblioteca", DELTA / "informes"
+INFORMES = DELTA / "informes"
 SKILLS = AQUI / "skills"
 MODELO = "gemini-3.8-flash"
-MAX_LOCAL = 150_000  # caracteres de la biblioteca local que entran en la síntesis
-for d in (BIBLIOTECA, INFORMES, SKILLS):
+for d in (INFORMES, SKILLS):
     d.mkdir(parents=True, exist_ok=True)
 
 
 # ---------- visor ----------
 def _ver(url, titulo):
     panel.S["visor"] = {"url": url, "titulo": titulo[:90], "id": time.time()}
+
+
+def _prohibe_marco(cabeceras):
+    """True si la web no se deja incrustar: X-Frame-Options o CSP frame-ancestors (salvo que admita a cualquiera)."""
+    if re.search(r"deny|sameorigin", cabeceras.get("x-frame-options", ""), re.I):
+        return True
+    m = re.search(r"frame-ancestors([^;]*)", cabeceras.get("content-security-policy", ""), re.I)
+    return bool(m) and "*" not in m.group(1).split()
+
+
+async def _se_queda_en_blanco(url):
+    """La ventana del panel (Chromium con la extensión sinmarcos) quita esas cabeceras y lo incrusta todo. Si el
+    panel se está viendo sin ella (otro navegador), una web que prohíbe el marco saldría en blanco sin avisar."""
+    if (await _run(["pgrep", "-f", "load-extension=.*sinmarcos"], timeout=5))[0] == 0:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=6, follow_redirects=True) as c, c.stream("GET", url) as resp:
+            return _prohibe_marco(resp.headers)
+    except httpx.HTTPError:
+        return False  # si no contesta, que lo intente el visor y se vea el error
 
 
 async def mostrar(que, consulta=""):
@@ -64,6 +82,9 @@ async def mostrar(que, consulta=""):
         url, q = f"/{hay[-1].parent.name}/{quote(hay[-1].name)}", hay[-1].stem
     elif que == "web":
         url = q if re.match(r"https?://", q) else f"https://{q}"
+        if await _se_queda_en_blanco(url):
+            return (await acciones.abrir(url)) + (" en el navegador: esa web no se deja incrustar en el panel. "
+                                                  "Díselo así al usuario.")
     else:
         return "Error: que debe ser web, google, youtube, wikipedia, mapa, informe o cerrar."
     _ver(url, f"{que.upper()} · {q}")
@@ -127,7 +148,7 @@ async def _archivo(request):
 panel.RUTAS.append(("/archivo", _archivo))
 
 
-# ---------- investigación profunda ----------
+# ---------- Gemini: búsqueda con Google ----------
 _cli = None
 
 
@@ -162,10 +183,7 @@ def _gem():
     return _Medido(_cli.aio.models)
 
 
-LLAMADA_MAX = 150    # s por llamada a Gemini: sin tope, una colgada dejó la investigación muda 20 min (21/10)
-INVESTIGA_MAX = 600  # s la investigación entera; pasado eso falla y lo dice, en vez de quedarse «en curso» para siempre
-SUBS, SUBS_HUECOS = 5, 3  # búsquedas por ronda: la primera reparte la pregunta, la segunda cubre huecos
-BUSQUEDAS_MAX = SUBS + SUBS_HUECOS  # lo que Delta dice en voz alta antes de empezar: la búsqueda tiene cuota aparte
+LLAMADA_MAX = 150  # s por llamada a Gemini: sin tope, una colgada dejó a Delta mudo 20 min (21/10)
 
 
 async def _json(prompt):
@@ -191,99 +209,6 @@ async def _salto(pregunta, pedir="Investiga con búsquedas y responde con datos 
     gm = r.candidates[0].grounding_metadata if r.candidates else None
     fuentes = [(c.web.title or c.web.uri, c.web.uri) for c in (gm.grounding_chunks or []) if c.web] if gm else []
     return pregunta, r.text or "", fuentes
-
-
-async def _biblioteca():
-    """Texto de los documentos locales (txt, md, pdf), recortado para que quepa."""
-    docs, total = [], 0
-    for f in sorted(BIBLIOTECA.rglob("*")):
-        if f.suffix.lower() in (".txt", ".md"):
-            t = f.read_text(errors="replace")
-        elif f.suffix.lower() == ".pdf":
-            t = (await _run(["pdftotext", "-layout", str(f), "-"], timeout=60))[1]
-        else:
-            continue
-        t = t[: max(0, min(40_000, MAX_LOCAL - total))]
-        if t:
-            docs.append((str(f.relative_to(BIBLIOTECA)), t))
-            total += len(t)
-    return docs
-
-
-async def _investigar(pregunta):
-    """Con su trabajo en ST["trabajos"] y la etapa en ST["progreso"]: así «¿cómo va?» tiene una respuesta
-    de verdad (taller → trabajos) y no la que se invente el modelo, que el 21/10 dijo «ultimando» 20 min
-    sobre una investigación colgada."""
-    nombre = time.strftime("investigación-%H%M")
-    ST["trabajos"][nombre] = "en curso"
-    prog = ST.setdefault("progreso", {})[nombre] = {"etapa": "preparando", "pct": 0, "ini": time.time(), "fin": None}
-    try:
-        await asyncio.wait_for(_investigar_(pregunta, prog), INVESTIGA_MAX)
-        ST["trabajos"][nombre] = "terminó bien"
-    except Exception as e:
-        ST["trabajos"][nombre] = "falló"
-        prog["etapa"] = f"falló en «{prog['etapa']}»"
-        porque = f"tardaba más de {INVESTIGA_MAX // 60} minutos" if isinstance(e, asyncio.TimeoutError) else str(e) or type(e).__name__
-        await avisar(f"La investigación sobre «{pregunta}» ha fallado ({porque}) y no hay informe. "
-                     "Díselo al usuario tal cual y ofrécele repetirla.")
-    finally:
-        prog["fin"] = time.time()
-
-
-async def _investigar_(pregunta, prog):
-    t0 = time.time()
-    p = paso(f"Investigo · {pregunta[:60]}")
-    try:
-        docs = await _biblioteca()
-        if pg := panel.pegado():  # lo pegado en el panel cuenta como un documento local más, citable como [Ln]
-            docs = docs + [("texto pegado en el panel", pg[:60000])]
-        indice = "\n".join(f"- {n}: {t[:300]!r}" for n, t in docs) or "(vacía)"
-        plan = await _json(f"Vas a investigar a fondo: «{pregunta}». Documentos locales disponibles:\n{indice}\n"
-                           f'Devuelve JSON {{"subpreguntas": [3 a {SUBS} preguntas web concretas que juntas la respondan]}}.')
-        notas = []
-        for salto in (1, 2):
-            subs = plan["subpreguntas"][:SUBS if salto == 1 else SUBS_HUECOS]
-            prog.update(etapa=f"búsquedas web, ronda {salto} de 2 ({len(subs)})", pct=15 + 30 * (salto - 1))
-            paso(f"Salto {salto}: {len(subs)} búsquedas", "hecho")
-            notas += await asyncio.gather(*(_salto(s) for s in subs))
-            if salto == 1:  # segundo salto: lo que falta o se contradice
-                resumen = "\n\n".join(f"P: {q}\nR: {r[:1500]}" for q, r, _ in notas)
-                plan = await _json(f"Pregunta original: «{pregunta}». Notas hasta ahora:\n{resumen}\n"
-                                   f'Devuelve JSON {{"subpreguntas": [1 a {SUBS_HUECOS} preguntas para cubrir huecos, contradicciones o verificar cifras clave]}}.')
-        fuentes = list({u: (t, u) for _, _, fs in notas for t, u in fs}.values())  # sin repetir URL, en orden
-        num = {u: i + 1 for i, (_, u) in enumerate(fuentes)}
-        web_ = "\n\n".join(f"P: {q}\nR: {r}\nFuentes: {', '.join(f'[{num[u]}]' for _, u in fs)}" for q, r, fs in notas)
-        loc = "\n\n".join(f"[L{i + 1}] {n}:\n{t}" for i, (n, t) in enumerate(docs))
-        paso("Sintetizo y cruzo fuentes", "hecho")
-        prog.update(etapa="redactando el informe", pct=80)
-        r = await asyncio.wait_for(_gem().generate_content(model=MODELO, contents=(
-            f"Escribe un informe de investigación en español sobre: «{pregunta}».\n"
-            "Cruza las notas web y los documentos locales; señala acuerdos y contradicciones entre fuentes. "
-            "Cita CADA afirmación con [n] (web) o [Ln] (documento local), solo con los números dados. "
-            "Primera línea: RESUMEN: <dos frases para decir en voz alta>. Después, solo un fragmento HTML "
-            "(h1, h2, p, ul, li, strong, table) sin estilos, sin scripts y sin lista de fuentes.\n\n"
-            f"NOTAS WEB:\n{web_}\n\nDOCUMENTOS LOCALES:\n{loc or '(ninguno)'}")), LLAMADA_MAX)
-        texto = (r.text or "").strip().removeprefix("```html").removesuffix("```")
-        resumen, _, cuerpo = texto.partition("\n")
-        cuerpo = re.sub(r"\[(L?\d+)\]", r'<a href="#f\1" class="c">[\1]</a>', cuerpo.strip().removeprefix("```html"))
-        citadas = set(re.findall(r'href="#f(L?\d+)"', cuerpo))  # la lista solo enseña lo que el texto cita
-        lista = "".join(f'<li id="f{num[u]}">[{num[u]}] <a href="{html.escape(u)}">{html.escape(t)}</a></li>'
-                        for t, u in fuentes if str(num[u]) in citadas)
-        lista += "".join(f'<li id="fL{i + 1}">[L{i + 1}] {html.escape(n)} (biblioteca local)</li>'
-                         for i, (n, _) in enumerate(docs) if f"L{i + 1}" in citadas)
-        nombre = time.strftime("%Y%m%d-%H%M-") + (re.sub(r"[^\w]+", "-", pregunta.lower())[:50].strip("-") or "informe") + ".html"
-        tema_act = panel.S.get("tema", "nothing")
-        (INFORMES / nombre).write_text(PLANTILLA.format(tema=tema_act, t=html.escape(pregunta), cuerpo=cuerpo, fuentes=lista,
-                                                        meta=f"{len(citadas)} fuentes citadas de {len(fuentes)} consultadas · {len(docs)} locales · {round(time.time() - t0)} s"))
-        p["e"] = "hecho"
-        prog.update(etapa="listo", pct=100)
-        _ver(f"/informes/{quote(nombre)}", f"INFORME · {pregunta}")
-        panel.notificar("info", f"Investigación lista: {pregunta[:80]}")
-        await avisar(f"La investigación sobre «{pregunta}» ha terminado y el informe está en el panel. "
-                     f"Díselo al usuario en una o dos frases: {resumen.removeprefix('RESUMEN:').strip()}")
-    except BaseException:
-        p["e"] = "falló"
-        raise  # el aviso lo da _investigar, que también ve el tiempo agotado
 
 
 # ---------- edición de informes ----------
@@ -331,14 +256,14 @@ async def _editar(f, orden):
     try:
         doc = f.read_text()
         antes, cuerpo, despues = _partes(doc)
-        r = await _gem().generate_content(model=MODELO, contents=(
+        r = await asyncio.wait_for(_gem().generate_content(model=MODELO, contents=(
             f"Eres el editor de este informe HTML, que escribiste tú. Aplica esta orden del usuario: «{orden}».\n"
             "Formato disponible: <span class=\"sr\">…</span> subrayado rojo; <span class=\"rojo\">…</span> texto rojo; "
             "<mark>…</mark> resaltado; <strong>; <div class=\"nota\">…</div> anotación o comentario. Si la orden lo pide, "
             "reescribe, añade o quita frases, párrafos, secciones, listas o tablas (h2, p, ul, li, table). Todo lo que la "
             "orden no toque queda idéntico, incluidos los enlaces de cita <a href=\"#f…\" class=\"c\">. Sin scripts, sin "
             "atributos style ni on*. Primera línea: CAMBIOS: <una frase con lo que has hecho>. Después, solo el fragmento "
-            f"HTML completo ya editado.{_con_pegado()}\n\nFRAGMENTO:\n{cuerpo}"))
+            f"HTML completo ya editado.{_con_pegado()}\n\nFRAGMENTO:\n{cuerpo}")), LLAMADA_MAX)
         texto = (r.text or "").strip()
         cambios, _, nuevo = texto.partition("\n")
         nuevo = re.sub(r"(?is)<script.*?</script>|\son\w+\s*=\s*(\"[^\"]*\"|'[^']*')", "",
@@ -356,7 +281,8 @@ async def _editar(f, orden):
                      f"{cambios.removeprefix('CAMBIOS:').strip()}")
     except Exception as e:
         p["e"] = "falló"
-        await avisar(f"No pude editar el informe «{f.stem[14:]}»: {e}")
+        porque = f"Gemini tardaba más de {LLAMADA_MAX} s" if isinstance(e, asyncio.TimeoutError) else str(e) or type(e).__name__
+        await avisar(f"No pude editar el informe «{f.stem[14:]}»: {porque}")
 
 
 async def editar_informe(orden, informe=""):
@@ -373,298 +299,6 @@ async def buscar(consulta):
     _, texto, fuentes = await _salto(consulta, "Busca en internet y responde en español en 3-5 frases con los datos más "
                                      "relevantes (cifras, fechas, nombres), sin relleno")
     return (texto or "Error: la búsqueda no devolvió nada.") + ("\nFuentes: " + ", ".join(t for t, _ in fuentes[:3]) if fuentes else "")
-
-
-async def investigar(pregunta):
-    acciones.tarea(_investigar(pregunta))
-    return (f"Investigación profunda en marcha (web + {BIBLIOTECA}). Suele tardar de 2 a 5 minutos y como mucho "
-            f"{INVESTIGA_MAX // 60}; te llegará un aviso al terminar o al fallar. Díselo al usuario en una frase, "
-            f"y en esa misma frase dile que vas a hacer hasta {BUSQUEDAS_MAX} búsquedas en Google, porque esas tienen "
-            "cuota aparte y quiere saber lo que gasta (pedido el 25/10/2026). "
-            "Si pregunta cómo va o cuánto falta, mira taller → trabajos y dile la etapa que pone: NUNCA inventes "
-            "progreso ni plazos («ultimando», «menos de un minuto») sin haberlo mirado.")
-
-
-PLANTILLA = """<!doctype html><html lang="es" data-tema="{tema}"><meta charset="utf-8"><title>{t}</title>
-<style>
-@font-face{{font-family:Doto;font-weight:900;src:url(/fonts/doto-900.ttf)}}
-@font-face{{font-family:'Space Grotesk';font-weight:400;src:url(/fonts/spacegrotesk-400.ttf)}}
-@font-face{{font-family:'Space Grotesk';font-weight:500;src:url(/fonts/spacegrotesk-500.ttf)}}
-@font-face{{font-family:'Space Grotesk';font-weight:700;src:url(/fonts/spacegrotesk-700.ttf)}}
-@font-face{{font-family:'Space Mono';font-weight:400;src:url(/fonts/spacemono-400.ttf)}}
-@font-face{{font-family:'Space Mono';font-weight:700;src:url(/fonts/spacemono-700.ttf)}}
-
-:root{{
-  --black:#000000;
-  --surface:#111111;
-  --surface-raised:#1A1A1A;
-  --border:#222222;
-  --border-visible:#333333;
-  --text-disabled:#666666;
-  --text-secondary:#999999;
-  --text-primary:#E8E8E8;
-  --text-display:#FFFFFF;
-  --accent:#D71921;
-}}
-
-[data-tema="ios"]{{
-  --black:#000000;
-  --surface:rgba(28, 28, 30, 0.78);
-  --surface-raised:rgba(44, 44, 46, 0.85);
-  --border:rgba(255, 255, 255, 0.12);
-  --border-visible:rgba(255, 255, 255, 0.20);
-  --text-disabled:rgba(235, 235, 245, 0.35);
-  --text-secondary:rgba(235, 235, 245, 0.65);
-  --text-primary:#F2F2F7;
-  --text-display:#FFFFFF;
-  --accent:#0A84FF;
-}}
-
-body{{
-  background:var(--black);
-  color:var(--text-primary);
-  font:16px/1.65 'Space Grotesk',ui-sans-serif,sans-serif;
-  max-width:860px;
-  margin:0 auto;
-  padding:48px 32px 96px;
-  -webkit-font-smoothing:antialiased;
-}}
-
-[data-tema="ios"] body{{
-  font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;
-  letter-spacing:-0.011em;
-}}
-
-.meta{{
-  font-family:'Space Mono',monospace;
-  font-size:11px;
-  letter-spacing:.12em;
-  text-transform:uppercase;
-  color:var(--text-secondary);
-  margin-bottom:24px;
-  border-bottom:1px solid var(--border);
-  padding-bottom:12px;
-}}
-
-[data-tema="ios"] .meta{{
-  font-family:ui-monospace,"SF Mono",Menlo,monospace;
-  letter-spacing:.08em;
-  font-size:11px;
-  border-bottom:1px solid rgba(255,255,255,0.12);
-}}
-
-h1{{
-  font-family:Doto,'Space Mono',monospace;
-  font-weight:900;
-  font-size:36px;
-  line-height:1.15;
-  letter-spacing:-.01em;
-  color:var(--text-display);
-  margin:0 0 28px;
-}}
-
-[data-tema="ios"] h1{{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
-  font-weight:700;
-  font-size:34px;
-  line-height:1.2;
-  letter-spacing:-0.025em;
-}}
-
-h2{{
-  font-family:'Space Mono',monospace;
-  font-size:13px;
-  font-weight:700;
-  letter-spacing:.14em;
-  text-transform:uppercase;
-  color:var(--accent);
-  margin-top:42px;
-  margin-bottom:16px;
-  padding-bottom:6px;
-  border-bottom:1px solid var(--border-visible);
-}}
-
-[data-tema="ios"] h2{{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
-  font-size:14px;
-  font-weight:700;
-  letter-spacing:.06em;
-  text-transform:uppercase;
-  color:var(--accent);
-  border-bottom:1px solid rgba(255,255,255,0.12);
-}}
-
-h3{{
-  font-family:'Space Grotesk',sans-serif;
-  font-size:18px;
-  font-weight:700;
-  color:var(--text-display);
-  margin:28px 0 10px;
-}}
-
-[data-tema="ios"] h3{{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
-  font-size:18px;
-  font-weight:600;
-  letter-spacing:-0.015em;
-}}
-
-p{{margin:14px 0;color:var(--text-primary)}}
-ul,ol{{padding-left:22px;margin:14px 0}}
-li{{margin-bottom:6px}}
-strong,b{{color:var(--text-display);font-weight:700}}
-
-a{{color:var(--text-display);text-decoration-color:var(--border-visible)}}
-a:hover{{text-decoration-color:var(--text-display)}}
-
-a.c{{
-  font-family:'Space Mono',monospace;
-  color:var(--accent);
-  text-decoration:none;
-  font-size:11px;
-  font-weight:700;
-  padding:0 3px;
-  border:1px solid var(--border-visible);
-  border-radius:4px;
-  margin:0 2px;
-  vertical-align:baseline;
-  transition:border-color .15s ease,background-color .15s ease;
-}}
-a.c:hover{{border-color:var(--accent);background:rgba(215,25,33,.12)}}
-
-[data-tema="ios"] a.c{{
-  font-family:ui-monospace,"SF Mono",Menlo,monospace;
-  color:#0A84FF;
-  border:1px solid rgba(10,132,255,.35);
-  background:rgba(10,132,255,.14);
-  border-radius:9999px;
-  padding:1px 6px;
-  font-size:11px;
-  font-weight:600;
-}}
-[data-tema="ios"] a.c:hover{{
-  background:#0A84FF;
-  color:#FFFFFF;
-  border-color:#0A84FF;
-}}
-
-table{{
-  border-collapse:collapse;
-  width:100%;
-  margin:24px 0;
-  font-size:14px;
-  border:1px solid var(--border);
-}}
-
-[data-tema="ios"] table{{
-  border-radius:14px;
-  overflow:hidden;
-  border:1px solid rgba(255,255,255,0.12);
-  background:rgba(28,28,30,0.65);
-  backdrop-filter:blur(20px);
-}}
-
-th{{
-  font-family:'Space Mono',monospace;
-  font-size:11px;
-  letter-spacing:.1em;
-  text-transform:uppercase;
-  color:var(--text-secondary);
-  border-bottom:1px solid var(--border-visible);
-  border-right:1px solid var(--border);
-  padding:10px 14px;
-  text-align:left;
-  background:var(--surface);
-}}
-
-[data-tema="ios"] th{{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
-  font-size:11px;
-  font-weight:600;
-  letter-spacing:.05em;
-  background:rgba(44,44,46,0.85);
-  border-bottom:1px solid rgba(255,255,255,0.14);
-  border-right:1px solid rgba(255,255,255,0.08);
-}}
-
-td{{
-  border:1px solid var(--border);
-  padding:10px 14px;
-  color:var(--text-primary);
-}}
-
-[data-tema="ios"] td{{
-  border:1px solid rgba(255,255,255,0.08);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
-}}
-
-ul.f{{
-  list-style:none;
-  padding:0;
-  margin:18px 0 0;
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  font-family:'Space Mono',monospace;
-  font-size:12px;
-}}
-
-[data-tema="ios"] ul.f{{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
-  gap:10px;
-}}
-
-ul.f li{{
-  padding:10px 14px;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:8px;
-  color:var(--text-secondary);
-  line-height:1.45;
-  word-break:break-all;
-  margin:0;
-}}
-
-[data-tema="ios"] ul.f li{{
-  background:rgba(28,28,30,0.75);
-  border:1px solid rgba(255,255,255,0.12);
-  border-radius:14px;
-  backdrop-filter:blur(20px);
-  -webkit-backdrop-filter:blur(20px);
-  color:rgba(235,235,245,0.7);
-}}
-
-ul.f li:target{{
-  border-color:var(--accent);
-  background:var(--surface-raised);
-}}
-
-[data-tema="ios"] ul.f li:target{{
-  border-color:#0A84FF;
-  background:rgba(10,132,255,0.15);
-}}
-
-ul.f a{{
-  color:var(--text-primary);
-  text-decoration:none;
-}}
-ul.f a:hover{{
-  color:var(--text-display);
-  text-decoration:underline;
-}}
-
-@media print{{
-  @page{{size:A4;margin:18mm}}
-  body{{background:#fff;color:#111;padding:0;font-size:11pt}}
-  a,ul.f a{{color:#111}}
-  td,th{{border-color:#999}}
-  h1{{font-size:28px;color:#000}}
-  h2{{color:#D71921}}
-  [data-tema="ios"] h2{{color:#0A84FF}}
-  ul.f li{{background:#f9f9f9;border-color:#ddd}}
-}}
-</style>
-<div class="meta">INVESTIGACIÓN · {meta}</div>{cuerpo}<h2>Fuentes</h2><ul class="f">{fuentes}</ul></html>"""
 
 
 # ---------- skills (formato agentskills.io: carpeta con SKILL.md) ----------
@@ -1005,7 +639,8 @@ _ENERGIA = {"suspender": "suspend", "apagar": "poweroff", "reiniciar": "reboot"}
 _PROGRAMADO = {}  # "t": la tarea pendiente (solo una a la vez)
 
 
-async def energia(accion, minutos="0"):
+async def energia(accion, minutos="0", sin_preguntar=False):
+    """sin_preguntar: solo el botón «Apagar el PC» de /movil (excepción pedida el 26/10/2026)."""
     if accion == "cancelar":
         t = _PROGRAMADO.pop("t", None)
         if t:
@@ -1020,7 +655,10 @@ async def energia(accion, minutos="0"):
     ocupado = [n for n, e in ST["trabajos"].items() if e == "en curso"]
     if ST.get("claude", {}).get("estado") in ("trabajando", "esperando permiso"):
         ocupado.append("Claude Code")
-    # Sin preguntar (lo pidió el usuario: lo que él pide no se autoriza; «apagar es apagar»)
+    # De viva voz no pregunta (lo pidió el usuario: «apagar es apagar»); si la orden no viene de su voz —un texto
+    # leído en una web o en la pantalla—, sale la ventana de permiso como con cualquier otra orden que cambia algo.
+    if not sin_preguntar and not await acciones._confirmar(f"{accion} el ordenador", voz=True):
+        return f"El usuario no quiso {accion} el ordenador."
     if viejo := _PROGRAMADO.pop("t", None):
         viejo.cancel()
     _PROGRAMADO["t"] = acciones.tarea(_energia_luego(_ENERGIA[accion], minutos * 60))
@@ -1035,6 +673,8 @@ async def reiniciar_delta():
     ocupado = [n for n, e in ST["trabajos"].items() if e == "en curso"]
     if ST.get("claude", {}).get("estado") in ("trabajando", "esperando permiso"):
         ocupado.append("Claude Code")
+    if not await acciones._confirmar("reiniciar Delta", voz=True):  # como energia: solo pregunta si no lo pide su voz
+        return "El usuario no quiso reiniciar Delta."
     acciones.tarea(_reiniciar_luego())
     return ("Hecho: me reinicio en unos segundos. Despídete en una frase muy corta («Enseguida vuelvo»)." +
             (f" Ojo, se queda a medias: {', '.join(ocupado)}." if ocupado else ""))
@@ -1078,8 +718,9 @@ acciones.registrar([
     acciones._fn("mostrar_en_tira",
         "Enseña un texto corto en una tarjeta que se quita sola: en el panel completo flota sobre él; en modo invisible la abre el orbe flotante debajo de sí. Para cifras, listas o resultados que se leen mejor escritos que dichos («apúntamelo ahí», «ponlo en pantalla»).",
         {"texto": acciones._s("lo que enseñar, una cosa por línea"),
+         "imagen": acciones._s("foto, captura o plano que enseñar además (opcional): ruta de un fichero de Imágenes, Descargas, Escritorio, Documentos/Delta o capturas, o una URL http"),
          "titulo": acciones._s("rótulo de la tarjeta (opcional)"),
-         "segundos": acciones._s("cuánto dejarla puesta, 5-180 (por defecto 40)")}, req=["texto"]),
+         "segundos": acciones._s("cuánto dejarla puesta, 5-180 (por defecto 40)")}),
     acciones._fn("mostrar",
                  "Muestra contenido en la pantalla del panel (DeltaOS), integrado y sin marcos: webs, búsquedas de Google, "
                  "un vídeo de YouTube (lo reproduce), Wikipedia, Google Maps o un informe. Úsalo cuando el usuario diga "
@@ -1091,7 +732,7 @@ acciones.registrar([
                  "cuando te pidan buscar o averiguar algo.",
                  {"consulta": acciones._s("qué buscar")}),
     acciones._fn("editar_informe",
-                 "Edita un informe que generaste con investigar (por defecto el que está en el visor): subrayar en rojo, "
+                 "Edita un informe guardado (por defecto el que está en el visor): subrayar en rojo, "
                  "poner en rojo, resaltar, añadir notas o comentarios, reescribir, añadir o quitar datos o secciones. "
                  "Úsalo cuando diga «subraya en rojo…», «resalta…», «añade al informe…», «quita…», «cámbialo por…». "
                  "orden=«deshacer» recupera la versión anterior.",
@@ -1107,23 +748,23 @@ acciones.registrar([
                  {"nombre": acciones._s("nombre de la skill")}),
     acciones._fn("sincronizar_skills", "Actualiza todas las skills instaladas desde su origen."),
     acciones._fn("cambiar_vista",
-                 "Cambia la interfaz: panel completo o invisible (sin panel: solo el orbe flotando en una "
+                 "Cambia la interfaz: panel completo, invisible (sin panel: solo el orbe flotando en una "
                  "esquina del escritorio; un clic encima enseña la barra de estado 5 s y el doble clic abre el "
-                 "panel). Úsalo cuando el usuario diga «panel completo», «abre el panel», «modo invisible», "
-                 "«quítate de en medio»…",
-                 {"modo": acciones._s("panel | invisible")}),
+                 "panel) u oculto (ni panel ni orbe; sigues escuchando). Úsalo cuando el usuario diga «panel completo», "
+                 "«abre el panel», «modo invisible», «quítate de en medio», «quita el orbe», «desaparece»…",
+                 {"modo": acciones._s("panel | invisible | oculto")}),
     acciones._fn("fondo",
-                 "Pone ya a pantalla completa en el panel una escena (y es también la que sale cuando duermes): orbe (una esfera de alambre que se deforma con la voz, «pon el orbe», «pon la esfera»), reloj grande, "
-                 "la estación meteo, el calendario de estudio (el mes con clases, tareas y repasos, «pon el calendario de fondo»), o la impresión en vivo (recorrido 3D de la boquilla). auto = va rotando y la impresión manda mientras imprime. "
+                 "Pone ya a pantalla completa en el panel una escena (y es también la que sale cuando duermes): orbe1 (una esfera de alambre que se deforma con la voz, «pon el orbe», «pon la esfera»), orbe2 (la gota blanca, «pon el orbe 2»), reloj grande, "
+                 "la estación meteo, el calendario de estudio (el mes con clases, tareas y repasos, «pon el calendario de fondo»), o la impresión en vivo (recorrido 3D de la boquilla). auto = vuelve al fondo de siempre, el orbe 1 (ya no rotan solas). "
                  "Úsalo cuando diga «pon el reloj de fondo», «fondo de la impresora», «salvapantallas»…",
-                 {"escena": acciones._s("auto | orbe | reloj | impresion | tiempo | calendario")}),
+                 {"escena": acciones._s("auto | orbe1 | orbe2 | reloj | impresion | tiempo | calendario")}),
     acciones._fn("pantalla_completa",
                  "Pone a pantalla completa en el panel: impresora (la pieza en 3D en vivo con TODO: capas, tiempos, "
                  "filamento, temperaturas con gráfica, velocidades, flujo, ventiladores, histórico), tiempo (Nothing Weather "
-                 "entero) o sistema (procesos por RAM y cuáles se pueden cerrar). salir = volver al panel. Úsalo cuando diga "
+                 "entero), sistema (procesos por RAM y cuáles se pueden cerrar) o agentes (los agentes de Claude Code). salir = volver al panel. Úsalo cuando diga "
                  "«ponme la impresora en grande / a pantalla completa», «enséñame el tiempo completo», «¿qué está comiendo RAM?» "
                  "(enséñalo y dilo)…",
-                 {"que": acciones._s("impresora | tiempo | sistema | salir")}),
+                 {"que": acciones._s("impresora | tiempo | sistema | agentes | salir")}),
     acciones._fn("leer_pegado",
                  "Lee el texto que el usuario pegó en el panel (botón del lápiz). Ya lo tienes como contexto; úsalo solo "
                  "si era largo y necesitas el resto, a partir de un carácter.",

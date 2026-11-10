@@ -1030,7 +1030,7 @@ DECLARATIONS = [
 # Sin google_search (2026-10-25): la búsqueda integrada tiene cuota aparte de la del modelo, y
 # cuando se agota el servidor no falla la búsqueda: rechaza el setup entero con un 1011 «exceeded
 # your current quota» y Delta no llega a abrir sesión. Buscar sigue estando, pero por la herramienta
-# `buscar`/`investigar` de deltaos, donde un fallo de cuota es un error de herramienta y nada más.
+# `buscar` de deltaos, donde un fallo de cuota es un error de herramienta y nada más.
 TOOLS = [types.Tool(function_declarations=DECLARATIONS)]
 
 def registrar(declaraciones, handlers):
@@ -1052,7 +1052,7 @@ HANDLERS["cherry"] = mejorar_delta_cherry
 
 ETIQUETAS = {"estado_impresora": "Miro la impresora", "historial_impresora": "Leo el historial de la impresora",
              "poner_musica": "Pongo música", "controlar_musica": "Música", "poner_tele": "Pongo la tele", "mostrar": "Abro en pantalla",
-             "buscar": "Busco en internet", "cambiar_vista": "Cambio de vista", "energia": "Energía del ordenador", "investigar": "Investigación profunda", "buscar_skills": "Busco skills", "instalar_skill": "Instalo skill",
+             "buscar": "Busco en internet", "cambiar_vista": "Cambio de vista", "energia": "Energía del ordenador", "buscar_skills": "Busco skills", "instalar_skill": "Instalo skill",
              "usar_skill": "Leo la skill", "mirar_detalle": "Miro la pantalla en alta resolución",
              "hablar_con_claude": "Encargo a Claude Code", "ejecutar_shell": "Comando", "recordar": "Guardo en memoria",
              "buscar_memoria": "Rebusco en la memoria",

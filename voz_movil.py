@@ -176,7 +176,7 @@ async def _ws(request):
                     acciones.tarea(avisos_web.push("Prueba: los avisos de Delta te llegan a este móvil"))
                 elif cmd == "apagar":  # a petición del dueño (26/10/2026): desde su móvil se apaga sin preguntar
                     import deltaos
-                    print(f"📱 móvil: {await deltaos.energia('apagar')}")
+                    print(f"📱 móvil: {await deltaos.energia('apagar', sin_preguntar=True)}")
     except Exception as e:
         print(f"📱 móvil: {e}")
     finally:

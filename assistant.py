@@ -31,7 +31,7 @@ import gemini_uso
 import claude_acp  # noqa: F401  (registra sus herramientas en acciones)
 import avisos
 import movil  # noqa: F401
-import deltaos  # noqa: F401  (visor del panel, investigación y skills)
+import deltaos  # noqa: F401  (visor del panel, búsqueda y skills)
 import secretario  # noqa: F401  (documentos PDF/Word/texto)
 import habitos  # noqa: F401  (calendario de hábitos: registra sus rutas en el panel y sus herramientas)
 import estudio_plan  # noqa: F401  (plan de estudio de la Guardia Civil: rutas /estudio y sus herramientas)

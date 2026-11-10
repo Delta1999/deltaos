@@ -20,7 +20,8 @@ avisos_web.CLAVE, avisos_web.SUSCR = _d / "clave.pem", _d / "suscr.json"
 APAGADOS = []
 
 
-async def _energia(accion, minutos='0'):
+async def _energia(accion, minutos='0', sin_preguntar=False):
+    assert sin_preguntar  # el botón del móvil apaga sin ventana de permiso (26/10/2026)
     APAGADOS.append(accion)
     return 'Hecho'
 

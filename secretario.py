@@ -1,5 +1,5 @@
 """Secretario: redacta documentos (PDF, Word, ODT, texto, Markdown), con búsquedas web si hace falta,
-y convierte los informes de la investigación a PDF o Word. Todo en ~/Documentos/Delta/documentos.
+y convierte los informes guardados a PDF o Word. Todo en ~/Documentos/Delta/documentos.
 
 PDF con Chromium sin cabeza, Word/ODT con LibreOffice sin cabeza: los dos ya están instalados.
 Se registra en acciones al importarse (como deltaos).
