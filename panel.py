@@ -692,9 +692,10 @@ async def _ws(request):
         raise web.HTTPForbidden()
     ws = web.WebSocketResponse()
     await ws.prepare(request)
+    ws["visto"] = _por_clave(snapshot(request.app["ST"]))
     _clientes.add(ws)
     try:
-        await ws.send_str(json.dumps(snapshot(request.app["ST"])))  # estado completo al conectar
+        await ws.send_str("{" + ",".join(f"{json.dumps(k)}:{v}" for k, v in ws["visto"].items()) + "}")  # completo al conectar; luego, solo diferencias
         async for m in ws:
             if _de_la_tele(request):
                 continue  # la tele solo mira
@@ -747,8 +748,35 @@ async def _ws(request):
     return ws
 
 
+def _por_clave(sn):
+    """El estado con cada clave ya en JSON: se compara y se envía por claves, y no depende de que ST cambie por dentro."""
+    return {k: json.dumps(v) for k, v in sn.items()}
+
+
+def _dif(antes, ahora):
+    """Mensaje con solo lo que cambia entre dos estados de _por_clave ({"dif": {...}, "quita": [...]}); None si son iguales.
+    La hora, el nivel del micro o un paso nuevo ya no arrastran el plan de estudio, los agentes y las notificaciones."""
+    cambia = [k for k in ahora if antes.get(k) != ahora[k]]
+    quita = [k for k in antes if k not in ahora]
+    if not (cambia or quita):
+        return None
+    return ('{"dif":{' + ",".join(f"{json.dumps(k)}:{ahora[k]}" for k in cambia) + "}"
+            + (',"quita":' + json.dumps(quita) if quita else "") + "}")
+
+
+async def _difundir(sn):
+    """A cada cliente, lo que ha cambiado desde lo último que ÉL recibió (el estado completo se le dio al conectar)."""
+    ahora, envios = _por_clave(sn), []
+    for c in list(_clientes):
+        m = _dif(c.get("visto", {}), ahora)
+        if m:
+            c["visto"] = ahora
+            envios.append(c.send_str(m))
+    await asyncio.gather(*envios, return_exceptions=True)
+
+
 async def _difusor(ST):
-    ultimo, volver = None, None
+    volver = None
     while True:
         await asyncio.sleep(0.4)
         try:
@@ -766,10 +794,7 @@ async def _difusor(ST):
                 volver = None
             if S["modo"] == "alertas":
                 sn["nuevas"] = S["nuevas"] = 0
-            msg = json.dumps(sn)
-            if msg != ultimo and _clientes:
-                ultimo = msg
-                await asyncio.gather(*(c.send_str(msg) for c in list(_clientes)), return_exceptions=True)
+            await _difundir(sn)
         except Exception as e:
             print(f"panel: {e}")
 

@@ -26,7 +26,8 @@ async def main(texto, segundos):
                 if not isinstance(m.data, str):  # el panel se ha ido: Delta se ha reiniciado o ha muerto
                     print("(el panel se ha cerrado: Delta se está reiniciando)", flush=True)
                     return
-                d = json.loads(m.data)
+                n = json.loads(m.data)
+                d = {**d, **n["dif"]} if "dif" in n else n  # tras el estado completo, el panel solo manda lo que cambia
             except asyncio.TimeoutError:
                 pass
             for p in d.get("pasos", []):
