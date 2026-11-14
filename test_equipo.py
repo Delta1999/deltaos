@@ -194,6 +194,47 @@ def test_panorama_para_el_panel():
     print("✓ panorama: 5 agentes con cuota, tareas recientes primero y pizarra sin cabecera")
 
 
+def test_cuaderno_y_fabricante():
+    q._apuntar_cuaderno("delta", ["usa .venv/bin/python"])
+    q._apuntar_cuaderno("delta", ["usa .venv/bin/python", "no reinicies Delta desde un hijo"])
+    m = q.memoria_equipo("delta")
+    assert m.count("usa .venv/bin/python") == 1 and "no reinicies Delta" in m      # sin duplicados
+    assert q.fabricante("claude-sonnet-5-5") == q.fabricante("opus") == "anthropic"
+    assert q.fabricante("openai/gpt-5") == "openai" != q.fabricante("gemini-3-pro")
+    r = q.con_candidatos("revisar", lambda m, pv: {"texto": m}, excluir_fab="openai")
+    assert q.fabricante(r["modelo"]) != "openai"                                  # el revisor no es de la casa del autor
+    print("✓ cuaderno sin duplicados; fabricante; con_candidatos excluye al fabricante del autor")
+
+
+def test_continuar_puerta_3d_y_reanudar():
+    tid = q.crear_tarea("diseña una caja", None)
+    q._poner(tid, estado="en_marcha", i=0, modo="normal", tres_d=True,
+             pasos=[{"capacidad": c, "que": n} for c, n in (("implementar", "G3"), ("revisar", "G3"), ("implementar", "G4"), ("revisar", "G4"))])
+    llam = []
+    ej = {"implementar": lambda t, que: llam.append(("impl", que)) or {"agente": "claude", "texto": "ok", "tokens": 1, "modelo": "claude-x"},
+          "revisar": lambda t, que: llam.append(("rev", que)) or {"agente": "codex", "texto": "bien", "ok": True, "comentarios": []}}
+    e = q.continuar(tid, ej)
+    assert e["estado"] == "espera_por_ti" and e["pregunta"] == "puerta" and e["i"] == 2 and e["autor_modelo"] == "claude-x"
+    assert llam == [("impl", "G3"), ("rev", "G3")]
+    e = q.continuar(tid, ej)                                  # «adelante»: sigue desde el paso guardado
+    assert e["estado"] == "hecha" and llam[2:] == [("impl", "G4"), ("rev", "G4")]
+    print("✓ continuar: la puerta del diseño 3D espera al usuario y reanuda desde el paso guardado")
+
+
+def test_planes_persisten_en_disco():
+    import equipo_delta as d
+    d._guardar_planes({"1": {"texto": "x", "plan": {"tipo": "tarea", "pasos": [{"capacidad": "pesado", "que": "x"}]}, "t": 1.0}})
+    assert d._planes()["1"]["texto"] == "x"                   # sobrevive a un reinicio (otra lectura desde disco)
+    d._OCUPADO["peticion"] = "otra cosa"
+    try:
+        assert "ya está con" in d.lanzar("1")["error"]
+        d._OCUPADO["peticion"] = None
+        assert "ya no existe" in d.lanzar("99")["error"]
+    finally:
+        d._OCUPADO["peticion"] = None
+    print("✓ planes: persisten en disco; ocupado y plan inexistente dan error claro")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

@@ -5,16 +5,30 @@ El usuario pide algo → el coordinador (Gemini) propone un plan → «Adelante�
 Una sola ejecución a la vez. La pantalla «Equipo» del panel (panel/equipo.js) lo pide todo por el WebSocket.
 """
 import asyncio
-import itertools
+import json
 import time
 
 import acciones
 import equipo
 
-_PLANES = {}              # id → {"texto", "plan", "t"}: planes propuestos esperando «Adelante»
-_ids = itertools.count(1)
 _OCUPADO = {"peticion": None, "desde": 0}
 MAX_PLANES = 20
+ESPERA_ARRANQUE = 30      # s: OmniRoute tarda ~20 s en arrancar antes de retomar tareas cortadas
+
+
+def _fich():
+    return equipo.raiz() / "planes.json"
+
+
+def _planes() -> dict:
+    """Planes propuestos (persisten en disco: antes vivían en memoria y un reinicio dejaba «ese plan ya no existe»)."""
+    return equipo._leer(_fich(), {})
+
+
+def _guardar_planes(d: dict):
+    for viejo in sorted(d, key=lambda k: d[k]["t"])[:-MAX_PLANES]:
+        d.pop(viejo, None)
+    equipo._escribir(_fich(), d)
 
 
 async def pedir(texto: str) -> dict:
@@ -23,31 +37,82 @@ async def pedir(texto: str) -> dict:
     if not texto:
         return {"error": "Petición vacía."}
     plan = await asyncio.to_thread(equipo.coordinar, texto)
-    pid = str(next(_ids))
-    _PLANES[pid] = {"texto": texto, "plan": plan, "t": time.time()}
-    for viejo in sorted(_PLANES, key=lambda k: _PLANES[k]["t"])[:-MAX_PLANES]:
-        _PLANES.pop(viejo, None)
+    pid = str(int(time.time() * 1000))
+    d = _planes()
+    d[pid] = {"texto": texto, "plan": plan, "t": time.time()}
+    _guardar_planes(d)
     return {"id": pid, "texto": texto, "plan": plan}
 
 
 def lanzar(pid: str) -> dict:
     """Ejecuta un plan propuesto. Devuelve enseguida; el aviso llega por voz al terminar."""
-    p = _PLANES.get(str(pid))
+    d = _planes()
+    p = d.get(str(pid))
     if not p:
         return {"error": "Ese plan ya no existe; pídelo otra vez."}
+    if p.get("lanzado"):
+        return {"error": "Ese plan ya está lanzado."}
     if p["plan"].get("tipo") != "tarea" or not p["plan"].get("pasos"):
         return {"error": "Eso no es una tarea que el equipo pueda hacer."}
     if _OCUPADO["peticion"]:
         return {"error": f"El equipo ya está con «{_OCUPADO['peticion'][:60]}». Espera a que termine."}
-    _PLANES.pop(str(pid))
+    p["lanzado"] = True
+    d[str(pid)] = p
+    _guardar_planes(d)
     _OCUPADO.update(peticion=p["texto"], desde=time.time())
-    acciones.tarea(_ejecutar(p["plan"], p["texto"]))
+    acciones.tarea(_ejecutar(equipo.ejecutar_plan, p["texto"], p["plan"], p["texto"]))
     return {"ok": True, "peticion": p["texto"]}
 
 
-async def _ejecutar(plan: dict, texto: str):
+def reanudar(tid: str, paralelo: bool | None = None) -> dict:
+    """Retoma una tarea que espera al usuario (paralelo/puerta) o quedó cortada. paralelo=True/False responde a «¿competir?»."""
+    e = equipo.estado(tid)
+    if not e or e.get("estado") not in ("espera_por_ti", "en_marcha", "interrumpida"):
+        return {"error": "Esa tarea no está esperando nada."}
+    if _OCUPADO["peticion"]:
+        return {"error": f"El equipo ya está con «{_OCUPADO['peticion'][:60]}». Espera a que termine."}
+    _OCUPADO.update(peticion=e.get("peticion", tid), desde=time.time())
+    acciones.tarea(_ejecutar(equipo.continuar, e.get("peticion", tid), tid, None, paralelo))
+    return {"ok": True, "peticion": e.get("peticion")}
+
+
+def _esperando(pregunta: str | None = None):
+    """Tarea más reciente que espera al usuario (con esa pregunta, si se da)."""
+    for t in equipo.panorama()["tareas"]:
+        if t.get("estado") == "espera_por_ti" and (pregunta is None or equipo.estado(t["id"]).get("pregunta") == pregunta):
+            return t
+    return None
+
+
+def adelante(paralelo: bool | None = None) -> dict:
+    """«Adelante» por voz: reanuda la tarea que espera tu visto bueno; si no hay, lanza el último plan sin lanzar."""
+    t = _esperando("paralelo") or _esperando("puerta")
+    if t:
+        pr = equipo.estado(t["id"]).get("pregunta")
+        return reanudar(t["id"], (paralelo if paralelo is not None else True) if pr == "paralelo" else None)
+    d = _planes()
+    pend = [k for k, v in d.items() if not v.get("lanzado") and v["plan"].get("tipo") == "tarea"]
+    if not pend:
+        return {"error": "No hay nada esperando tu «adelante»."}
+    return lanzar(max(pend, key=lambda k: d[k]["t"]))
+
+
+async def retomar_al_arrancar():
+    """Tras un reinicio: arranca OmniRoute y reanuda solas las tareas que quedaron «en_marcha» (cortadas)."""
+    await asyncio.to_thread(equipo.arrancar_omniroute)
+    await asyncio.sleep(ESPERA_ARRANQUE)
+    for t in equipo.panorama(n=20)["tareas"]:
+        e = equipo.estado(t["id"])
+        if e.get("estado") == "en_marcha" and e.get("pasos") and not _OCUPADO["peticion"]:
+            await acciones.avisar(f"Retomo la tarea cortada por el reinicio: «{e.get('peticion', '')[:80]}».")
+            r = reanudar(t["id"])
+            if r.get("ok"):
+                return          # una sola a la vez; las demás esperan a la siguiente vez
+
+
+async def _ejecutar(fn, texto: str, *args):
     try:
-        e = await asyncio.to_thread(equipo.ejecutar_plan, plan, texto)
+        e = await asyncio.to_thread(fn, *args)
         frase = {"hecha": "ha terminado", "parada": "se ha parado", "al_usuario": "necesita que decidas",
                  "espera_por_ti": "te está esperando"}.get(e["estado"], e["estado"])
         aviso = f"El equipo {frase} con «{texto[:80]}»: {e.get('resumen', '')[:200]}"
@@ -66,7 +131,7 @@ def panorama() -> dict:
             t["estado"], t["ahora"] = "interrumpida", None
     p["ocupado"] = dict(_OCUPADO) if _OCUPADO["peticion"] else None
     # lo que espera tu «Adelante» o tu decisión: planes propuestos sin lanzar + tareas que esperan al usuario
-    p["planes"] = sum(1 for v in _PLANES.values() if v["plan"].get("tipo") == "tarea")
+    p["planes"] = sum(1 for v in _planes().values() if v["plan"].get("tipo") == "tarea" and not v.get("lanzado"))
     p["pendientes"] = (p["planes"]
                        + sum(1 for t in p["tareas"] if t.get("estado") in ("espera_por_ti", "al_usuario")))
     return p
@@ -91,6 +156,12 @@ async def equipo_agentes(accion: str = "estado", peticion: str = ""):
         return (("Trabajando en: " + oc["peticion"] if oc else "El equipo está libre.")
                 + (f" Última tarea: «{ult['peticion']}», {ult['estado']}. {ult.get('resumen', '')}" if ult else "")
                 + f" Con cuota: {', '.join(libres) or 'ninguno'}." + (f" Agotados: {', '.join(agot)}." if agot else ""))
+    if accion in ("adelante", "sin_paralelo"):
+        r = adelante(False if accion == "sin_paralelo" else None)
+        if r.get("error"):
+            return "Error: " + r["error"]
+        _abrir_pantalla()
+        return f"En marcha otra vez con «{r.get('peticion', '')[:80]}». Te aviso al terminar."
     if accion == "pedir":
         r = await pedir(peticion)
         if r.get("error"):
@@ -104,7 +175,7 @@ async def equipo_agentes(accion: str = "estado", peticion: str = ""):
             return "Error: " + l["error"]
         pasos = " → ".join(s["capacidad"] for s in plan["pasos"])
         return f"En marcha ({pasos}). {plan.get('respuesta', '')} Te aviso al terminar."
-    return "Error: accion es pedir | estado | abrir."
+    return "Error: accion es pedir | estado | abrir | adelante | sin_paralelo."
 
 
 acciones.registrar([
@@ -112,7 +183,8 @@ acciones.registrar([
                  "Equipo de agentes de programación (coordinador Gemini, Claude implementa, Codex revisa, Antigravity verifica la "
                  "interfaz, OmniRoute lo pesado) sobre los repos de Delta y WORMHOLE. accion=pedir: le encarga la petición y la pone "
                  "en marcha (trabaja en ramas propias, nunca hace push); avisa al terminar. accion=estado: qué hace y cuánta cuota "
-                 "queda. accion=abrir: enseña su pantalla en el panel («enséñame el equipo»).",
-                 {"accion": acciones._s("pedir | estado | abrir"), "peticion": acciones._s("lo que tiene que hacer el equipo (para pedir)")},
+                 "queda. accion=abrir: enseña su pantalla en el panel («enséñame el equipo»). Si una tarea te pregunta algo (¿los dejo competir?, "
+                 "puerta del diseño 3D) o hay un plan sin lanzar: accion=adelante (sí, sigue) o accion=sin_paralelo (no compitan).",
+                 {"accion": acciones._s("pedir | estado | abrir | adelante | sin_paralelo"), "peticion": acciones._s("lo que tiene que hacer el equipo (para pedir)")},
                  req=["accion"]),
 ], [equipo_agentes])

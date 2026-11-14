@@ -15,6 +15,8 @@ const AG = {
   codex: ['Codex', 'revisa', '#5FD38D'], antigravity: ['Antigravity', 'verifica la interfaz', '#3CC8C8'],
   omniroute: ['OmniRoute', 'lo pesado', '#5B9BF6'],
 };
+// Lo que el director/explorador/juez hacen dentro de una tarea (aparecen en el historial con estos textos).
+const BOTONES = {paralelo: [['Que compitan', {paralelo: true}], ['Sin competir', {paralelo: false}]], puerta: [['Adelante', {}]]};
 const ORDEN = Object.keys(AG);
 const ESTADOS = {nueva: 'nueva', en_marcha: 'en marcha', hecha: 'hecha', parada: 'parada', al_usuario: 'te toca decidir',
                  cerrada: 'cerrada', interrumpida: 'interrumpida', espera_por_ti: 'espera por ti'};
@@ -173,7 +175,9 @@ function pintaTareas() {
     const det = abierta === t.id ? `${hist}<pre>${esc(t.pizarra || '(pizarra vacía)')}</pre>${t.resultado ? `<pre>${esc(t.resultado)}</pre>` : ''}` : '';
     return `<div class="eq-t" data-id="${esc(t.id)}"><div class="eq-t-cab"><span>${esc(corto(t.peticion, 120))}</span>`
       + `<span class="eq-t-e ${esc(t.estado)}">${esc(ESTADOS[t.estado] || t.estado)}</span></div><div class="eq-t-meta">${esc(meta)}</div>`
-      + (t.resumen ? `<div class="eq-t-res">${esc(corto(t.resumen, 300))}</div>` : '') + cap + det + '</div>';
+      + (t.resumen ? `<div class="eq-t-res">${esc(corto(t.resumen, 300))}</div>` : '') + cap + det
+      + (t.estado === 'espera_por_ti' && BOTONES[t.pregunta] ? `<div class="eq-bot">${BOTONES[t.pregunta].map(([n, o]) =>
+        `<button class="eq-ok" data-reanudar="${esc(t.id)}" data-par='${esc(JSON.stringify(o))}'>${esc(n)}</button>`).join('')}</div>` : '') + '</div>';
   }).join('') : '<div class="eq-vacio">Aún no hay tareas.</div>';
 }
 
@@ -228,6 +232,12 @@ $('eq-f').addEventListener('submit', e => {
   $('eq-in').value = ''; pintaChat();
 });
 $('eq-in').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('eq-f').requestSubmit(); } });
+$('eq-tareas').addEventListener('click', e => {
+  const b = e.target.closest('[data-reanudar]'); if (!b) return;
+  b.parentNode.querySelectorAll('button').forEach(x => x.disabled = true);
+  const o = JSON.parse(b.dataset.par || '{}');
+  window.enviarWS && window.enviarWS({equipo_reanudar: {id: b.dataset.reanudar, ...o}});
+});
 $('eq-msgs').addEventListener('click', e => {
   const b = e.target.closest('[data-plan]'); if (!b) return;
   b.disabled = true; b.textContent = 'Lanzado';

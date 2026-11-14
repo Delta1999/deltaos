@@ -739,6 +739,11 @@ async def _ws(request):
                 if isinstance(msg.get("equipo_lanzar"), str):  # el «Adelante» de ese plan: solo su id
                     import equipo_delta
                     await ws.send_str(json.dumps({"equipo_lanzado": equipo_delta.lanzar(msg["equipo_lanzar"][:20])}))
+                if isinstance(msg.get("equipo_reanudar"), dict):  # «Adelante»/«Que compitan»/«Sin competir» de una tarea que espera
+                    import equipo_delta
+                    r = msg["equipo_reanudar"]
+                    par = r.get("paralelo") if isinstance(r.get("paralelo"), bool) else None
+                    await ws.send_str(json.dumps({"equipo_lanzado": equipo_delta.reanudar(str(r.get("id"))[:40], par)}))
                 if isinstance(msg.get("notif_abrir"), str):  # clic en una notificación del móvil: su texto, solo a quien pregunta
                     import movil
                     await ws.send_str(json.dumps({"notif": await movil.notificacion(msg["notif_abrir"])}))

@@ -1,8 +1,10 @@
 [
+ {"f": "2026-11-14", "t": "Equipo: un director (Claude) repasa el reparto de Gemini tras un reconocimiento previo del repo, puede hacer competir a dos agentes en ramas distintas (te pregunta antes, gasta el doble) o abrir un abanico de modelos con un juez que sintetiza; en WORMHOLE el diseño 3D pasa por las puertas del design-protocol y te consulta en cada una. El revisor es siempre de otro fabricante que el autor. Cuaderno por proyecto, planes que sobreviven a reinicios y tareas cortadas que se retoman solas.", "como": "Delta, dile al equipo que arregle esto y que compitan dos agentes"},
+ {"f": "2026-11-14", "t": "Equipo: cuando una tarea espera tu visto bueno, basta decir «adelante» (o «sin competir») en vez de pulsar el botón.", "como": "Adelante"},
  {"f": "2026-11-14", "t": "«Minimízate» deja solo el orbe flotando (lo que antes era el modo invisible); «modo invisible» ahora no deja nada en pantalla, ni panel ni orbe, y sigue escuchando; «abre la terminal» devuelve el panel completo.", "como": "Delta, modo invisible"},
  {"f": "2026-11-14", "t": "Equipo: tarjeta viva por agente (paso actual y lo que espera tu «Adelante»), historial de actividad por tarea y, si un agente falla dos veces, la tarea pasa a «espera por ti». Intro aprueba el último plan.", "como": "Enséñame el equipo"},
  {"f": "2026-11-14", "t": "Al abrir la pantalla «Equipo» arranca OmniRoute si está parado (tras un reinicio del PC el coordinador no respondía).", "como": "Enséñame el equipo", "voz": true},
-  {"f": "2026-11-14", "t": "El equipo de agentes recuerda las tareas y la conversación anteriores, lee los ficheros y URLs que menciones y ya no se cuelga cuando el coordinador intenta usar herramientas", "como": "¿qué hizo el equipo en la última tarea?"},
+ {"f": "2026-11-14", "t": "El equipo de agentes recuerda las tareas y la conversación anteriores, lee los ficheros y URLs que menciones y ya no se cuelga cuando el coordinador intenta usar herramientas", "como": "¿qué hizo el equipo en la última tarea?"},
 {
   "f": "2026-11-14",
   "t": "Pantalla «Equipo»: las tarjetas de los agentes (coordinador Gemini, Claude, Codex, Antigravity y OmniRoute) con su cuota de 24 h, chat con el coordinador que propone un plan antes de hacer nada, las últimas tareas con su pizarra y un salvapantallas con los agentes en órbita",
@@ -27,6 +29,21 @@
   "f": "2026-11-06",
   "t": "Plan de estudio de la Guardia Civil en el panel: lo que toca hoy (clases de la academia leídas de Google Calendar, repasos y tu agenda), calendario del mes, los 23 temas con su seguimiento (estado, repasos espaciados, P.D.A., píldoras, notas, sus PDF y si están pasados a apuntes) y preguntas de organización que contesta Gemini",
   "como": "¿Qué me toca estudiar hoy?"
+ },
+ {
+  "f": "2026-11-04",
+  "t": "Resume en pocas frases lo que has hecho hasta ahora.",
+  "como": "vía Delta → Claude"
+ },
+ {
+  "f": "2026-11-04",
+  "t": "Cuando inicie Claude, que no tiene por qué iniciar Omni-Route.",
+  "como": "vía Delta → Claude"
+ },
+ {
+  "f": "2026-11-04",
+  "t": "No necesito que se me abra Omni-Route cuando abro Claude.",
+  "como": "vía Delta → Claude"
  },
  {
   "f": "2026-11-03",

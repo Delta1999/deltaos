@@ -553,6 +553,7 @@ async def main():
     if sys.stdin.isatty():
         loop.add_reader(sys.stdin.fileno(), lambda: acciones.entrada_stdin(sys.stdin.readline()))
     acciones.tarea(vigilante())
+    acciones.tarea(equipo_delta.retomar_al_arrancar())  # tareas del equipo cortadas por un reinicio: se retoman solas
     if not args.sin_panel:
         await panel.start(acciones.ST, args.voice)
     acciones.tarea(acciones.vigilar_impresora())
