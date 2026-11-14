@@ -128,8 +128,9 @@ def _dir(tid: str) -> Path:
     return raiz() / "tareas" / tid
 
 
-def crear_tarea(peticion: str, repo: str = "delta") -> str:
-    if repo not in REPOS:
+def crear_tarea(peticion: str, repo: str | None = "delta") -> str:
+    """repo None = tarea solo de texto (pesado), sin worktrees."""
+    if repo is not None and repo not in REPOS:
         raise ValueError(f"repo desconocido: {repo}")
     peticion = " ".join(peticion.split())[:MAX_LINEA]
     tid = time.strftime("%Y%m%d-%H%M%S")
@@ -205,7 +206,8 @@ def preparar_worktree(tid: str, agente: str) -> Path:
     repo, destino, rama = REPOS[e["repo"]], _dir(tid) / agente, f"equipo/{tid}/{agente}"
     if not destino.exists():
         _git(repo, "worktree", "add", "-b", rama, str(destino), "HEAD")
-    e["agentes"][agente] = {"rama": rama, "worktree": str(destino)}
+    base = e["agentes"].get(agente, {}).get("base") or _git(destino, "rev-parse", "HEAD").strip()
+    e["agentes"][agente] = {"rama": rama, "worktree": str(destino), "base": base}
     _escribir(_dir(tid) / "estado.json", e)
     return destino
 
@@ -213,7 +215,7 @@ def preparar_worktree(tid: str, agente: str) -> Path:
 def cerrar_tarea(tid: str, borrar_ramas: bool = False):
     """Quita los worktrees (la pizarra y el estado se quedan como registro)."""
     e = estado(tid)
-    repo = REPOS[e["repo"]]
+    repo = REPOS.get(e.get("repo"))
     for ag, info in e.get("agentes", {}).items():
         if Path(info["worktree"]).exists():
             _git(repo, "worktree", "remove", "--force", info["worktree"])
@@ -289,7 +291,8 @@ def normalizar_plan(p: dict) -> dict:
         out.append(s)
         if s["capacidad"] == "implementar" and not any(x["capacidad"] == "revisar" for x in pasos[i + 1:]):
             out.append({"capacidad": "revisar", "que": "revisar el diff de: " + s["que"]})
-    repo = p.get("repo") if p.get("repo") in REPOS else ("delta" if tipo == "tarea" else None)
+    solo_texto = all(s["capacidad"] == "pesado" for s in out)   # resumir, redactar…: no toca ningún repo
+    repo = None if solo_texto else p.get("repo") if p.get("repo") in REPOS else ("delta" if tipo == "tarea" else None)
     return {"tipo": tipo, "respuesta": " ".join(str(p.get("respuesta", "")).split())[:300], "repo": repo, "pasos": out}
 
 
@@ -304,26 +307,235 @@ def asignar(plan: dict, ahora: float | None = None) -> dict:
     return plan
 
 
-def coordinar(peticion: str, llamar=_llamar) -> dict:
-    """Petición del usuario → plan repartido. Prueba los modelos de 'coordinar' por orden de cuota."""
-    mensajes = [{"role": "system", "content": SISTEMA_COORD}, {"role": "user", "content": peticion}]
+class SinModelo(RuntimeError):
+    """Ningún candidato de la capacidad tiene cuota o responde: hay que avisar al usuario."""
+    def __init__(self, capacidad: str, errores: list):
+        super().__init__(f"sin modelo para {capacidad}: " + "; ".join(errores)[:300])
+        self.errores = errores
+
+
+def con_candidatos(capacidad: str, fn) -> dict:
+    """Prueba fn(modelo, proveedor) con cada candidato con cuota, en orden. fn devuelve un dict con
+    'tokens'; si falla por cuota, ese proveedor sale del reparto y se pasa al siguiente."""
     errores = []
-    for _, modelo, prov in CAPACIDADES["coordinar"]:
+    for agente, modelo, prov in CAPACIDADES[capacidad]:
         if not disponible(prov):
             continue
         t0 = time.time()
         try:
-            r = llamar(modelo, mensajes)
-            texto = r["choices"][0]["message"].get("content") or ""
-            plan = normalizar_plan(_extraer_json(texto))
+            r = fn(modelo, prov)
         except Exception as e:
             msg = str(e)
-            if es_error_de_cuota(msg):
+            if prov == "openrouter_free":
+                apuntar_uso(prov)               # las fallidas también cuentan para su tope diario
+            elif es_error_de_cuota(msg):        # (un 429 de un :free suele ser de ese modelo, no del proveedor)
                 marcar_agotado(prov, horas=1)
             errores.append(f"{modelo}: {msg[:120]}")
             continue
-        apuntar_uso(prov, (r.get("usage") or {}).get("total_tokens", 0))
-        plan.update(coordinador=modelo, segundos=round(time.time() - t0, 1))
-        return asignar(plan)
-    return {"tipo": "error", "respuesta": "No puedo repartir ahora: ningún coordinador responde.",
-            "repo": None, "pasos": [], "errores": errores}
+        apuntar_uso(prov, r.get("tokens", 0))
+        return {**r, "agente": agente, "modelo": modelo, "proveedor": prov, "segundos": round(time.time() - t0, 1)}
+    raise SinModelo(capacidad, errores or ["ninguno con cuota"])
+
+
+def _texto(llamar, modelo, mensajes, parse=lambda t: t) -> dict:
+    r = llamar(modelo, mensajes)
+    t = r["choices"][0]["message"].get("content") or ""
+    return {"valor": parse(t), "tokens": (r.get("usage") or {}).get("total_tokens", 0)}
+
+
+def coordinar(peticion: str, llamar=_llamar) -> dict:
+    """Petición del usuario → plan repartido. Prueba los modelos de 'coordinar' por orden de cuota."""
+    mensajes = [{"role": "system", "content": SISTEMA_COORD}, {"role": "user", "content": peticion}]
+    try:
+        r = con_candidatos("coordinar", lambda m, p: _texto(llamar, m, mensajes, lambda t: normalizar_plan(_extraer_json(t))))
+    except SinModelo as e:
+        return {"tipo": "error", "respuesta": "No puedo repartir ahora: ningún coordinador responde.",
+                "repo": None, "pasos": [], "errores": e.errores}
+    plan = r["valor"]
+    plan.update(coordinador=r["modelo"], segundos=r["segundos"])
+    return asignar(plan)
+
+
+# ── Ejecución (fase 3): cada capacidad con su agente y la revisión cruzada ─────
+SISTEMA_CLAUDE = """Trabajas en un equipo de agentes, dentro de un worktree propio del repo {repo}.
+Reglas: toca solo ficheros de este directorio; no hagas commit, push ni instales nada; nunca mandes comandos a la impresora.
+Lee el CLAUDE.md del repo si existe. Haz el cambio mínimo que resuelva el encargo y compruébalo si puedes
+(Python: {python}). Responde al final en 3 líneas como mucho: qué hiciste, qué falta y si hay algo visual que verificar."""
+
+SISTEMA_REV = """Eres revisor de código en un equipo de agentes. Recibes un encargo y el diff que hizo otro agente.
+Busca solo fallos reales: lógica, seguridad, algo existente que se rompe, o que no cumpla el encargo.
+También son fallo: push, instalar programas o mandar comandos a la impresora. No pidas cambios de estilo.
+Devuelve SOLO JSON: {"ok": true|false, "comentarios": ["fichero:línea — qué cambiar"]} con 5 comentarios como mucho.
+Español de España."""
+
+SISTEMA_PESADO = "Haz el encargo con cuidado y sin relleno. Español de España."
+
+HERRAMIENTAS_CLAUDE = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git diff:*)", "Bash(git status:*)",
+                       "Bash(git log:*)", f"Bash({REPOS['delta']}/.venv/bin/python:*)"]
+PROHIBIDAS_CLAUDE = ["Bash(git push:*)", "Bash(git commit:*)", "WebFetch", "WebSearch"]
+TIEMPO_CLAUDE = 1200     # s por encargo
+MAX_DIFF = 60_000        # caracteres del diff que se mandan al revisor
+
+
+def _claude(tid: str, encargo: str, modelo: str, prov: str, solo_planear: bool = False) -> dict:
+    """claude -p dentro del worktree del agente 'claude'. claude_pro = login Pro directo; si no, por OmniRoute."""
+    from teclado import BASE
+    wt = preparar_worktree(tid, "claude")
+    ajustes = ({"ANTHROPIC_BASE_URL": "https://api.anthropic.com", "ANTHROPIC_AUTH_TOKEN": "",
+                "ANTHROPIC_API_KEY": "", "ANTHROPIC_MODEL": ""} if prov == "claude_pro"
+               else {"ANTHROPIC_BASE_URL": BASE, "ANTHROPIC_MODEL": modelo})
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "OMNIROUTE_"))}
+    sist = SISTEMA_CLAUDE.format(repo=estado(tid)["repo"], python=f"{REPOS['delta']}/.venv/bin/python")
+    cmd = ["claude", "-p", "--output-format", "json", "--settings", json.dumps({"env": ajustes}),
+           "--permission-mode", "plan" if solo_planear else "acceptEdits",
+           "--allowedTools", ",".join(HERRAMIENTAS_CLAUDE), "--disallowedTools", ",".join(PROHIBIDAS_CLAUDE),
+           "--append-system-prompt", sist]
+    try:
+        p = subprocess.run(cmd, input=encargo, cwd=wt, env=env, capture_output=True, text=True, timeout=TIEMPO_CLAUDE)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"claude no terminó en {TIEMPO_CLAUDE} s") from None
+    try:
+        r = json.loads(p.stdout)
+    except ValueError:
+        raise RuntimeError(f"claude salió con {p.returncode}: {(p.stderr or p.stdout)[-200:]}") from None
+    if r.get("is_error"):
+        raise RuntimeError(str(r.get("result") or r.get("subtype"))[:300])
+    u = r.get("usage") or {}
+    # la caché leída (cache_read_input_tokens) no cuenta: es casi gratis y se comería el tope de 400k en dos turnos
+    gasto = ("input_tokens", "output_tokens", "cache_creation_input_tokens")
+    return {"texto": r.get("result") or "", "tokens": sum(u.get(k) or 0 for k in gasto)}
+
+
+def _commit(tid: str, mensaje: str) -> bool:
+    wt = Path(estado(tid)["agentes"]["claude"]["worktree"])
+    _git(wt, "add", "-A")
+    if not _git(wt, "status", "--porcelain").strip():
+        return False
+    _git(wt, "-c", "user.name=equipo-claude", "-c", "user.email=equipo@localhost", "commit", "-qm", mensaje[:200])
+    return True
+
+
+def diff_de(tid: str) -> str:
+    info = estado(tid)["agentes"].get("claude")
+    return _git(Path(info["worktree"]), "diff", info["base"], "HEAD") if info else ""
+
+
+def ejecutar_implementar(tid: str, que: str) -> dict:
+    plan = _dir(tid) / "plan.md"
+    encargo = que + (f"\nHay un plan previo en {plan}: síguelo." if plan.exists() else "")
+    r = con_candidatos("implementar", lambda m, p: _claude(tid, encargo, m, p))
+    _commit(tid, f"equipo({tid}): {que}")
+    return r
+
+
+def ejecutar_planificar(tid: str, que: str) -> dict:
+    r = con_candidatos("planificar", lambda m, p: _claude(tid, "Solo planifica, no cambies nada: " + que, m, p, solo_planear=True))
+    (_dir(tid) / "plan.md").write_text(r["texto"])
+    return r
+
+
+def ejecutar_revisar(tid: str, que: str, llamar=_llamar) -> dict:
+    d = diff_de(tid)
+    if not d.strip():
+        return {"texto": "no hay diff que revisar", "ok": False, "vacio": True, "comentarios": [], "tokens": 0}
+    if len(d) > MAX_DIFF:
+        d = d[:MAX_DIFF] + f"\n… (diff recortado: {len(d) - MAX_DIFF} caracteres más)"
+    mensajes = [{"role": "system", "content": SISTEMA_REV}, {"role": "user", "content": f"Encargo: {que}\n\nDiff:\n{d}"}]
+    r = con_candidatos("revisar", lambda m, p: _texto(llamar, m, mensajes, _extraer_json))
+    v = r.pop("valor")
+    com = [" ".join(str(c).split())[:MAX_LINEA] for c in (v.get("comentarios") or [])][:5]
+    return {**r, "ok": v.get("ok") is True, "comentarios": com, "texto": ("OK. " if v.get("ok") is True else "Cambios: ") + " | ".join(com)}
+
+
+def ejecutar_verificar_ui(tid: str, que: str) -> dict:
+    """Antigravity en modo plan (solo lectura) sobre el worktree del implementador."""
+    info = estado(tid)["agentes"].get("claude")
+    if not info:
+        return {"texto": "no hay cambios que verificar", "tokens": 0}
+    def correr(modelo, prov):
+        cmd = ["agy", "-p", f"Verifica la interfaz tras este cambio (git diff {info['base']} HEAD): {que}. "
+               "No cambies nada. Responde en 3 líneas: qué miraste, qué está bien y qué falla.",
+               "--model", modelo.removeprefix("antigravity/"), "--mode", "plan", "--output-format", "json",
+               "--print-timeout", "600s"]
+        try:
+            p = subprocess.run(cmd, cwd=info["worktree"], capture_output=True, text=True, timeout=660)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("agy no terminó en 600 s") from None
+        if p.returncode:
+            raise RuntimeError(f"agy salió con {p.returncode}: {(p.stderr or p.stdout)[-200:]}")
+        try:
+            j = json.loads(p.stdout)
+            texto = j.get("result") or j.get("response") or j.get("text") or p.stdout
+        except ValueError:
+            texto = p.stdout
+        return {"texto": str(texto), "tokens": 0}
+    return con_candidatos("verificar_ui", correr)
+
+
+def ejecutar_pesado(tid: str, que: str, llamar=_llamar) -> dict:
+    mensajes = [{"role": "system", "content": SISTEMA_PESADO},
+                {"role": "user", "content": f"Petición del usuario: {estado(tid)['peticion']}\nEncargo: {que}"}]
+    r = con_candidatos("pesado", lambda m, p: _texto(llamar, m, mensajes))
+    r["texto"] = r.pop("valor")
+    with (_dir(tid) / "resultado.md").open("a") as f:
+        f.write(f"## {que}\n\n{r['texto']}\n\n")
+    return r
+
+
+EJECUTORES = {"implementar": ejecutar_implementar, "planificar": ejecutar_planificar, "revisar": ejecutar_revisar,
+              "verificar_ui": ejecutar_verificar_ui, "pesado": ejecutar_pesado}
+
+
+def _cerrar_con(tid: str, est: str, resumen: str) -> dict:
+    e = estado(tid)
+    e.update(estado=est, resumen=" ".join(resumen.split())[:500], terminada=time.time())
+    _escribir(_dir(tid) / "estado.json", e)
+    apuntar_pizarra(tid, "equipo", f"{est}: {resumen}")
+    return e
+
+
+def ejecutar_plan(plan: dict, peticion: str, ejecutores: dict | None = None) -> dict:
+    """Ejecuta el plan del coordinador. La revisión cruzada: si el revisor pide cambios, Claude corrige,
+    como mucho LIMITES['rondas'] veces; luego decide el usuario. Las ramas quedan para que el usuario las mire."""
+    ej = {**EJECUTORES, **(ejecutores or {})}
+    tid = crear_tarea(peticion, plan.get("repo"))
+    e = estado(tid)
+    e.update(estado="en_marcha", pasos=[{"capacidad": s["capacidad"], "que": s["que"]} for s in plan["pasos"]])
+    _escribir(_dir(tid) / "estado.json", e)
+
+    def paso(cap, que):
+        """Un turno de un agente: pizarra + contadores. Devuelve (resultado, motivo de parada o None)."""
+        try:
+            r = ej[cap](tid, que)
+        except SinModelo as x:
+            return None, f"no queda cuota para {cap} ({'; '.join(x.errores)[:200]})"
+        except Exception as x:
+            return None, f"{cap} falló: {str(x)[:200]}"
+        if not apuntar_pizarra(tid, r.get("agente", cap), r.get("texto", "")):
+            return r, "la pizarra está llena"
+        return r, contar(tid, turnos=1, tokens=r.get("tokens", 0))
+
+    encargo = None   # último 'implementar', el que revisa el revisor
+    for s in plan["pasos"]:
+        cap, que = s["capacidad"], s["que"]
+        if cap == "revisar" and not encargo:
+            continue
+        r, motivo = paso(cap, que if cap != "revisar" else encargo)
+        if motivo:
+            return _cerrar_con(tid, "parada", motivo)
+        if cap == "implementar":
+            encargo = que
+        if cap != "revisar":
+            continue
+        while not r["ok"]:
+            if r.get("vacio"):
+                return _cerrar_con(tid, "al_usuario", "el implementador no cambió nada; mira la pizarra")
+            if contar(tid, rondas=1):
+                return _cerrar_con(tid, "al_usuario", f"sin acuerdo tras {LIMITES['rondas']} rondas: " + " | ".join(r["comentarios"]))
+            arreglo = f"Corrige lo que pide la revisión de tu cambio anterior.\nEncargo: {encargo}\nRevisión: " + " | ".join(r["comentarios"])
+            for cap2, que2 in (("implementar", arreglo), ("revisar", encargo)):
+                r, motivo = paso(cap2, que2)
+                if motivo:
+                    return _cerrar_con(tid, "parada", motivo)
+    rama = estado(tid)["agentes"].get("claude", {}).get("rama")
+    return _cerrar_con(tid, "hecha", f"rama {rama} lista para revisar" if rama else "resultado en resultado.md")

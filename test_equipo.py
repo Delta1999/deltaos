@@ -84,6 +84,41 @@ def test_coordinador_valida_y_salta_si_no_hay_cuota():
     print("✓ coordinador: valida el plan, añade la revisión y salta al siguiente si hay 429")
 
 
+def test_revision_cruzada_y_tope_de_rondas():
+    plan = {"repo": None, "pasos": [{"capacidad": "implementar", "que": "botón"}, {"capacidad": "revisar", "que": "botón"}]}
+    llam = []
+    def impl(tid, que):
+        llam.append(("impl", que[:9]))
+        return {"agente": "claude", "texto": "hecho", "tokens": 100}
+    def rev_que_cede(tid, que, n=[0]):
+        n[0] += 1
+        llam.append(("rev", n[0]))
+        return {"agente": "codex", "ok": n[0] > 1, "comentarios": ["a.py:3 — falta el caso vacío"], "texto": "x", "tokens": 10}
+    e = q.ejecutar_plan(plan, "pon un botón", {"implementar": impl, "revisar": rev_que_cede})
+    assert e["estado"] == "hecha" and e["rondas"] == 1 and e["turnos"] == 4
+    assert llam == [("impl", "botón"), ("rev", 1), ("impl", "Corrige l"), ("rev", 2)]
+    nunca = lambda tid, que: {"agente": "codex", "ok": False, "comentarios": ["no"], "texto": "no", "tokens": 1}
+    e = q.ejecutar_plan(plan, "otro", {"implementar": impl, "revisar": nunca})
+    assert e["estado"] == "al_usuario" and "sin acuerdo tras 2 rondas" in e["resumen"]
+    print("✓ revisión cruzada: corrige con los comentarios y a las 2 rondas decide el usuario")
+
+
+def test_sin_cuota_para_y_solo_texto():
+    def sin(tid, que):
+        raise q.SinModelo("pesado", ["x: 429"])
+    e = q.ejecutar_plan({"repo": None, "pasos": [{"capacidad": "pesado", "que": "resume"}]}, "resume el log", {"pesado": sin})
+    assert e["estado"] == "parada" and "no queda cuota para pesado" in e["resumen"] and e["repo"] is None
+    def falso(modelo, mensajes):
+        if "llama" in modelo or modelo.endswith(":free"):
+            raise RuntimeError("HTTP 429: rate limit")
+        return {"choices": [{"message": {"content": "resumen corto"}}], "usage": {"total_tokens": 7}}
+    e = q.ejecutar_plan({"repo": None, "pasos": [{"capacidad": "pesado", "que": "resume"}]}, "resume",
+                        {"pesado": lambda tid, que: q.ejecutar_pesado(tid, que, llamar=falso)})
+    assert e["estado"] == "hecha", e
+    assert "resumen corto" in (q.raiz() / "tareas" / e["id"] / "resultado.md").read_text()
+    print("✓ ejecución: sin cuota se para con motivo; lo solo de texto va a resultado.md sin repo")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
