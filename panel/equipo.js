@@ -1,10 +1,13 @@
 // Pantalla completa «Equipo» (fase 4): el equipo de agentes de programación (equipo.py vía equipo_delta.py).
-// Tarjetas de los 5 agentes con su cuota, chat con el coordinador (propone un plan → «Adelante» lo ejecuta),
-// las últimas tareas con su pizarra y su resultado, y un salvapantallas cuando nadie la toca.
+// Tarjetas vivas de los 5 agentes (estado, paso actual, último resultado y su cuota), chat con el coordinador (propone un plan → «Adelante» lo ejecuta),
+// las últimas tareas con su historial de actividad (cápsula con lo último; al abrirla, todo con el id de la tarea),
+// la pizarra y el resultado, un contador de lo que espera tu «Adelante» (Intro aprueba el último plan), y un salvapantallas cuando nadie la toca.
 // Todo va por el WebSocket del panel: {equipo:1} → equipo_res, {equipo_pedir} → equipo_plan, {equipo_lanzar} → equipo_lanzado.
 // Se abre con el botón «Equipo» de la cabecera o por voz (herramienta equipo_agentes → S.equipo_abrir); se cierra con Esc, × o «quita eso».
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const hace = t => { const s = Math.max(0, Date.now() / 1000 - t);
+  return s < 60 ? 'hace un momento' : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
 const corto = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 const AG = {
@@ -14,7 +17,7 @@ const AG = {
 };
 const ORDEN = Object.keys(AG);
 const ESTADOS = {nueva: 'nueva', en_marcha: 'en marcha', hecha: 'hecha', parada: 'parada', al_usuario: 'te toca decidir',
-                 cerrada: 'cerrada', interrumpida: 'interrumpida'};
+                 cerrada: 'cerrada', interrumpida: 'interrumpida', espera_por_ti: 'espera por ti'};
 const REPOSO = 90_000;  // sin tocar nada → salvapantallas
 
 let D = null, abierto = false, timer = 0, vigia = 0, raf = 0, ultToque = 0, abierta = null, ultAbrir = null, ultCompleta = null;
@@ -33,9 +36,9 @@ body.equipo #equipo{display:flex}
 #equipo .eq-lbl{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-disabled)}
 #equipo .eq-ag{border:1px solid var(--border);background:var(--surface);padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;position:relative}
 #equipo .eq-ag.trab{border-color:var(--c)}
-#equipo .eq-ag.trab::after{content:'TRABAJANDO';position:absolute;top:10px;right:12px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--c);animation:eqLat 1.4s infinite}
+#equipo .eq-ag.trab::after{content:'TRABAJANDO';position:absolute;top:10px;right:12px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--c);animation:eqLat 2.4s cubic-bezier(.4,0,.6,1) infinite}
 #equipo .eq-pt{width:12px;height:12px;border-radius:50%;background:var(--c);margin-top:6px;grid-row:span 2}
-#equipo .eq-ag.trab .eq-pt{box-shadow:0 0 0 0 var(--c);animation:eqPulso 1.4s infinite}
+#equipo .eq-ag.trab .eq-pt{box-shadow:0 0 0 0 var(--c);animation:eqPulso 2.4s cubic-bezier(.4,0,.6,1) infinite}
 #equipo .eq-nom{font-size:18px;color:var(--text-display)}
 #equipo .eq-rol{font-size:12px;color:var(--text-secondary)}
 #equipo .eq-mods{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;margin-top:6px}
@@ -45,6 +48,18 @@ body.equipo #equipo{display:flex}
 #equipo .eq-bar i{position:absolute;inset:0 auto 0 0;background:var(--c)}
 #equipo .eq-mod.no .eq-bar i{background:var(--text-disabled)}
 #equipo .eq-num{text-align:right}
+#equipo .eq-ah{grid-column:1/-1;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-disabled);margin-top:2px;line-height:1.5}
+#equipo .eq-ah b{font-weight:400;color:var(--text-secondary)}
+#equipo .eq-ag.trab .eq-ah b{color:var(--c)}
+#equipo .eq-ah .mal,#equipo .eq-act .mal,#equipo .eq-cap .mal{color:#D9785A}
+#equipo .eq-pend{color:#D9785A}
+#equipo .eq-cap{font-family:var(--mono);font-size:11px;color:var(--text-secondary);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#equipo .eq-act{margin:8px 0 0;padding:0;list-style:none;font:11px/1.55 var(--mono);color:var(--text-secondary);border:1px solid var(--border);background:var(--bg);max-height:220px;overflow:auto}
+#equipo .eq-act li{padding:3px 8px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:auto auto 1fr;gap:8px}
+#equipo .eq-act li:last-child{border-bottom:none}
+#equipo .eq-act .tid{color:var(--text-disabled)}
+#equipo .eq-ok,#equipo .eq-t,#equipo form button{transition:transform .18s cubic-bezier(.2,.8,.2,1),border-color .3s}
+#equipo .eq-ok:active,#equipo .eq-t:active,#equipo form button:active{transform:scale(.98)}
 #equipo .eq-chat{border:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;min-height:260px;flex:1}
 #equipo .eq-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 #equipo .eq-m{max-width:88%;padding:8px 12px;font-size:14px;line-height:1.4;white-space:pre-wrap}
@@ -65,7 +80,8 @@ body.equipo #equipo{display:flex}
 #equipo .eq-t-e{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--border-visible);white-space:nowrap}
 #equipo .eq-t-e.hecha{color:#5FD38D;border-color:#5FD38D}
 #equipo .eq-t-e.en_marcha{color:var(--accent);border-color:var(--accent)}
-#equipo .eq-t-e.parada,#equipo .eq-t-e.interrumpida,#equipo .eq-t-e.al_usuario{color:#E8A33D;border-color:#E8A33D}
+#equipo .eq-t-e.interrumpida,#equipo .eq-t-e.al_usuario{color:#E8A33D;border-color:#E8A33D}
+#equipo .eq-t-e.parada,#equipo .eq-t-e.espera_por_ti{color:#D9785A;border-color:#D9785A}
 #equipo .eq-t-meta{font-family:var(--mono);font-size:11px;color:var(--text-disabled);margin-top:4px}
 #equipo .eq-t-res{font-size:13px;color:var(--text-secondary);margin-top:6px}
 #equipo .eq-t pre{white-space:pre-wrap;font:12px/1.45 var(--mono);background:var(--bg);border:1px solid var(--border);padding:8px;margin:8px 0 0;max-height:260px;overflow:auto;color:var(--text-primary)}
@@ -111,11 +127,22 @@ document.body.insertAdjacentHTML('beforeend', `
 const trabajando = () => {
   const t = D && D.ocupado && (D.tareas || []).find(t => t.estado === 'en_marcha');
   if (!t || !t.ahora) return null;
-  return (D.agentes || []).find(a => a.capacidades.includes(t.ahora))?.nombre || null;
+  return t.ahora_agente || (D.agentes || []).find(a => a.capacidades.includes(t.ahora))?.nombre || null;
 };
+const tareaViva = () => D && D.ocupado ? (D.tareas || []).find(t => t.estado === 'en_marcha') : null;
+// última entrada terminada (ok true/false) de cada agente en el historial de las tareas recientes
+const ultimos = () => {
+  const u = {};
+  for (const t of D.tareas || []) for (const a of t.actividad || [])
+    if (a.ok !== null && a.ok !== undefined && (!u[a.quien] || u[a.quien].t < a.t)) u[a.quien] = a;
+  return u;
+};
+const lineaAct = a => `<li><span class="tid">${esc(a.tid)}</span><span>${esc(new Date(a.t * 1000).toLocaleTimeString('es-ES'))} ${esc(a.quien)}</span>`
+  + `<span${a.ok === false ? ' class="mal"' : ''}>${a.ok === false ? '✗ ' : a.ok ? '✓ ' : '… '}${esc(corto(a.que, 160))}`
+  + `${a.intento ? ` (intento ${a.intento})` : ''}${a.segundos ? ` · ${Math.round(a.segundos)} s` : ''}${a.tokens ? ` · ${a.tokens} tok` : ''}${a.modelo ? ` · ${esc(a.modelo)}` : ''}</span></li>`;
 
 function pintaAgentes() {
-  const quien = trabajando();
+  const quien = trabajando(), tv = tareaViva(), ult = ultimos();
   const ags = [...(D.agentes || [])].sort((a, b) => ORDEN.indexOf(a.nombre) - ORDEN.indexOf(b.nombre));
   $('eq-ags').innerHTML = ags.map(a => {
     const [nom, rol, c] = AG[a.nombre] || [a.nombre, '', '#8A8A8A'];
@@ -126,8 +153,12 @@ function pintaAgentes() {
       return `<div class="eq-mod${m.disponible ? '' : ' no'}" title="${esc(m.proveedor)}"><span>${esc(corto(m.modelo.split('/').pop(), 34))}</span>`
         + `<span class="eq-bar"><i style="width:${pct}%"></i></span><span class="eq-num">${esc(num)}</span></div>`;
     }).join('');
-    return `<div class="eq-ag${quien === a.nombre ? ' trab' : ''}" style="--c:${c}"><span class="eq-pt"></span><span class="eq-nom">${esc(nom)}</span>`
-      + `<span class="eq-rol">${esc(rol)} · ${esc(a.capacidades.join(', '))}</span><div class="eq-mods">${mods}</div></div>`;
+    const vivo = quien === a.nombre, u = ult[a.nombre];
+    const ahora = vivo ? `<b>${esc(tv.ahora)}${tv.ahora_paso ? ' · paso ' + esc(tv.ahora_paso) : ''}</b> · ${esc(corto(tv.ahora_que || '', 90))}`
+      : a.nombre === 'gemini' && (D.planes || 0) ? `<b>plan propuesto</b> · espera tu «Adelante»` : 'libre';
+    const ultimo = u ? `<br>último: <span class="${u.ok ? '' : 'mal'}">${u.ok ? 'bien' : 'falló'}</span> ${esc(hace(u.t))} · ${esc(corto(u.que, 60))}` : '';
+    return `<div class="eq-ag${vivo ? ' trab' : ''}" style="--c:${c}"><span class="eq-pt"></span><span class="eq-nom">${esc(nom)}</span>`
+      + `<span class="eq-rol">${esc(rol)} · ${esc(a.capacidades.join(', '))}</span><div class="eq-ah">${ahora}${ultimo}</div><div class="eq-mods">${mods}</div></div>`;
   }).join('');
 }
 
@@ -136,17 +167,20 @@ function pintaTareas() {
   $('eq-tareas').innerHTML = ts.length ? ts.map(t => {
     const meta = [t.repo ? 'repo ' + t.repo : 'sin repo', `${t.turnos || 0} turnos`, `${Math.round((t.tokens || 0) / 1000)}k tokens`,
                   t.rondas ? `${t.rondas} rondas` : '', t.ahora ? 'ahora: ' + t.ahora : ''].filter(Boolean).join(' · ');
-    const det = abierta === t.id ? `<pre>${esc(t.pizarra || '(pizarra vacía)')}</pre>${t.resultado ? `<pre>${esc(t.resultado)}</pre>` : ''}` : '';
+    const act = t.actividad || [], ua = act[act.length - 1];
+    const cap = ua && abierta !== t.id ? `<div class="eq-cap">${ua.ok === false ? '<span class="mal">✗</span> ' : ''}${esc(ua.quien)} · ${esc(corto(ua.que, 110))} · ${esc(hace(ua.t))}</div>` : '';
+    const hist = act.length ? `<ul class="eq-act">${act.map(lineaAct).join('')}</ul>` : '';
+    const det = abierta === t.id ? `${hist}<pre>${esc(t.pizarra || '(pizarra vacía)')}</pre>${t.resultado ? `<pre>${esc(t.resultado)}</pre>` : ''}` : '';
     return `<div class="eq-t" data-id="${esc(t.id)}"><div class="eq-t-cab"><span>${esc(corto(t.peticion, 120))}</span>`
       + `<span class="eq-t-e ${esc(t.estado)}">${esc(ESTADOS[t.estado] || t.estado)}</span></div><div class="eq-t-meta">${esc(meta)}</div>`
-      + (t.resumen ? `<div class="eq-t-res">${esc(corto(t.resumen, 300))}</div>` : '') + det + '</div>';
+      + (t.resumen ? `<div class="eq-t-res">${esc(corto(t.resumen, 300))}</div>` : '') + cap + det + '</div>';
   }).join('') : '<div class="eq-vacio">Aún no hay tareas.</div>';
 }
 
 function pintaEstado() {
-  const oc = D && D.ocupado;
-  $('eq-est').innerHTML = !D ? '…' : oc ? `Trabajando en <b>«${esc(corto(oc.peticion, 70))}»</b> · ${Math.round((Date.now() / 1000 - oc.desde) / 60)} min`
-    : 'Libre';
+  const oc = D && D.ocupado, n = (D && D.pendientes) || 0;
+  $('eq-est').innerHTML = (!D ? '…' : oc ? `Trabajando en <b>«${esc(corto(oc.peticion, 70))}»</b> · ${Math.round((Date.now() / 1000 - oc.desde) / 60)} min`
+    : 'Libre') + (n ? ` · <span class="eq-pend">esperan tu «Adelante» o tu decisión: ${n}</span>` : '');
 }
 
 function pintaChat() {
@@ -200,7 +234,7 @@ $('eq-msgs').addEventListener('click', e => {
   window.enviarWS && window.enviarWS({equipo_lanzar: b.dataset.plan});
 });
 $('eq-tareas').addEventListener('click', e => {
-  const t = e.target.closest('.eq-t'); if (!t || e.target.closest('pre')) return;
+  const t = e.target.closest('.eq-t'); if (!t || e.target.closest('pre, .eq-act')) return;
   abierta = abierta === t.dataset.id ? null : t.dataset.id; pintaTareas();
 });
 $('eq-x').onclick = () => cerrar();
@@ -246,7 +280,14 @@ function cerrar() {
   abierto = false; clearInterval(timer); cancelAnimationFrame(raf);
   $('equipo').classList.remove('reposo'); document.body.classList.remove('equipo');
 }
-addEventListener('keydown', e => { if (e.key === 'Escape' && abierto) cerrar(); });
+addEventListener('keydown', e => {
+  if (!abierto) return;
+  if (e.key === 'Escape') cerrar();
+  else if (e.key === 'Enter' && !e.target.closest('textarea, input, button')) {
+    const oks = [...$('eq-msgs').querySelectorAll('.eq-ok[data-plan]:not(:disabled)')];
+    if (oks.length) { e.preventDefault(); oks[oks.length - 1].click(); }
+  }
+});
 
 // Por voz: equipo_agentes pone S.equipo_abrir; «quita eso» manda completa.que='salir'. Se vigila el estado
 // del panel (ESTADO, del script principal); lo que ya estaba al cargar la página no cuenta.

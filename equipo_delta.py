@@ -48,7 +48,8 @@ def lanzar(pid: str) -> dict:
 async def _ejecutar(plan: dict, texto: str):
     try:
         e = await asyncio.to_thread(equipo.ejecutar_plan, plan, texto)
-        frase = {"hecha": "ha terminado", "parada": "se ha parado", "al_usuario": "necesita que decidas"}.get(e["estado"], e["estado"])
+        frase = {"hecha": "ha terminado", "parada": "se ha parado", "al_usuario": "necesita que decidas",
+                 "espera_por_ti": "te está esperando"}.get(e["estado"], e["estado"])
         aviso = f"El equipo {frase} con «{texto[:80]}»: {e.get('resumen', '')[:200]}"
     except Exception as x:
         aviso = f"El equipo falló con «{texto[:80]}»: {str(x)[:200]}"
@@ -64,6 +65,10 @@ def panorama() -> dict:
         if t.get("estado") == "en_marcha" and not _OCUPADO["peticion"]:
             t["estado"], t["ahora"] = "interrumpida", None
     p["ocupado"] = dict(_OCUPADO) if _OCUPADO["peticion"] else None
+    # lo que espera tu «Adelante» o tu decisión: planes propuestos sin lanzar + tareas que esperan al usuario
+    p["planes"] = sum(1 for v in _PLANES.values() if v["plan"].get("tipo") == "tarea")
+    p["pendientes"] = (p["planes"]
+                       + sum(1 for t in p["tareas"] if t.get("estado") in ("espera_por_ti", "al_usuario")))
     return p
 
 

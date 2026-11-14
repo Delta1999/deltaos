@@ -128,7 +128,7 @@ def panorama(n: int = 8, ahora: float | None = None) -> dict:
             continue
         piz = (t / "pizarra.md").read_text() if (t / "pizarra.md").exists() else ""
         res = (t / "resultado.md").read_text()[:4000] if (t / "resultado.md").exists() else ""
-        tareas.append({**e, "pizarra": piz.split("---\n", 1)[-1].strip(), "resultado": res})
+        tareas.append({**e, "pizarra": piz.split("---\n", 1)[-1].strip(), "resultado": res, "actividad": actividad(t.name)})
     return {"agentes": list(agentes.values()), "cuotas": cuotas, "tareas": tareas, "limites": LIMITES}
 
 
@@ -172,6 +172,31 @@ def crear_tarea(peticion: str, repo: str | None = "delta") -> str:
 
 def estado(tid: str) -> dict:
     return _leer(_dir(tid) / "estado.json", {})
+
+
+MAX_ACTIVIDAD = 30       # entradas del historial que se mandan al panel por tarea
+
+
+def apuntar_actividad(tid: str, quien: str, que: str, ok: bool | None = None, **extra):
+    """Historial de la tarea (actividad.jsonl, solo añade): quién hizo qué, con qué modelo, cuánto tardó y si falló.
+    ok None = empieza; True/False = terminó bien/mal. Cada entrada lleva el id de la tarea."""
+    ent = {"t": round(time.time(), 1), "tid": tid, "quien": quien, "que": " ".join(str(que).split())[:200], "ok": ok,
+           **{k: v for k, v in extra.items() if v is not None}}
+    with open(_dir(tid) / "actividad.jsonl", "a") as f:
+        f.write(json.dumps(ent, ensure_ascii=False) + "\n")
+
+
+def actividad(tid: str, n: int = MAX_ACTIVIDAD) -> list[dict]:
+    p = _dir(tid) / "actividad.jsonl"
+    if not p.exists():
+        return []
+    out = []
+    for l in p.read_text().splitlines()[-n:]:
+        try:
+            out.append(json.loads(l))
+        except ValueError:
+            pass
+    return out
 
 
 def recortar(texto: str) -> list[str]:
@@ -724,6 +749,7 @@ def _cerrar_con(tid: str, est: str, resumen: str) -> dict:
     e.update(estado=est, resumen=" ".join(resumen.split())[:500], terminada=time.time(), ahora=None)
     _escribir(_dir(tid) / "estado.json", e)
     apuntar_pizarra(tid, "equipo", f"{est}: {resumen}")
+    apuntar_actividad(tid, "equipo", resumen, ok=est == "hecha", fin=est)
     return e
 
 
@@ -736,29 +762,46 @@ def ejecutar_plan(plan: dict, peticion: str, ejecutores: dict | None = None) -> 
     e.update(estado="en_marcha", pasos=[{"capacidad": s["capacidad"], "que": s["que"]} for s in plan["pasos"]])
     _escribir(_dir(tid) / "estado.json", e)
 
-    def paso(cap, que):
-        """Un turno de un agente: pizarra + contadores. Devuelve (resultado, motivo de parada o None)."""
+    def paso(cap, que, n=None):
+        """Un turno de un agente: pizarra + contadores + historial. Si el agente falla se reintenta una vez;
+        si vuelve a fallar (o no queda cuota) la tarea espera al usuario. Devuelve (resultado, (estado, motivo) o None)."""
         e = estado(tid)
-        e["ahora"] = cap          # el panel enseña qué agente está trabajando
+        quien = (elegir(cap) or {}).get("agente", cap)
+        e.update(ahora=cap, ahora_agente=quien, ahora_que=" ".join(que.split())[:160], ahora_paso=n)  # para las tarjetas
         _escribir(_dir(tid) / "estado.json", e)
-        try:
-            r = ej[cap](tid, que)
-        except SinModelo as x:
-            return None, f"no queda cuota para {cap} ({'; '.join(x.errores)[:200]})"
-        except Exception as x:
-            return None, f"{cap} falló: {str(x)[:200]}"
-        if not apuntar_pizarra(tid, r.get("agente", cap), r.get("texto", "")):
-            return r, "la pizarra está llena"
-        return r, contar(tid, turnos=1, tokens=r.get("tokens", 0))
+        for intento in (1, 2):
+            apuntar_actividad(tid, quien, f"{cap}: {que}", intento=intento if intento > 1 else None)
+            try:
+                r = ej[cap](tid, que)
+                break
+            except SinModelo as x:
+                motivo = f"no queda cuota para {cap} ({'; '.join(x.errores)[:200]})"
+                apuntar_actividad(tid, quien, motivo, ok=False)
+                return None, ("espera_por_ti", motivo)
+            except Exception as x:
+                motivo = f"{cap} falló: {str(x)[:200]}"
+                apuntar_actividad(tid, quien, motivo, ok=False, intento=intento)
+        else:
+            return None, ("espera_por_ti", motivo + " (también al reintentarlo)")
+        quien = r.get("agente", quien)
+        apuntar_actividad(tid, quien, f"{cap} terminado", ok=r.get("ok", True) is not False, modelo=r.get("modelo"),
+                          segundos=r.get("segundos"), tokens=r.get("tokens"))
+        if not apuntar_pizarra(tid, quien, r.get("texto", "")):
+            return r, ("parada", "la pizarra está llena")
+        m = contar(tid, turnos=1, tokens=r.get("tokens", 0))
+        return r, ("parada", m) if m else None
 
+    apuntar_actividad(tid, "coordinador", " → ".join(s["capacidad"] for s in plan["pasos"]), ok=True,
+                      modelo=plan.get("coordinador"))
     encargo = None   # último 'implementar', el que revisa el revisor
-    for s in plan["pasos"]:
+    total = len(plan["pasos"])
+    for i, s in enumerate(plan["pasos"], 1):
         cap, que = s["capacidad"], s["que"]
         if cap == "revisar" and not encargo:
             continue
-        r, motivo = paso(cap, que if cap != "revisar" else encargo)
-        if motivo:
-            return _cerrar_con(tid, "parada", motivo)
+        r, corte = paso(cap, que if cap != "revisar" else encargo, f"{i}/{total}")
+        if corte:
+            return _cerrar_con(tid, *corte)
         if cap == "implementar":
             encargo = que
         if cap != "revisar":
@@ -770,8 +813,8 @@ def ejecutar_plan(plan: dict, peticion: str, ejecutores: dict | None = None) -> 
                 return _cerrar_con(tid, "al_usuario", f"sin acuerdo tras {LIMITES['rondas']} rondas: " + " | ".join(r["comentarios"]))
             arreglo = f"Corrige lo que pide la revisión de tu cambio anterior.\nEncargo: {encargo}\nRevisión: " + " | ".join(r["comentarios"])
             for cap2, que2 in (("implementar", arreglo), ("revisar", encargo)):
-                r, motivo = paso(cap2, que2)
-                if motivo:
-                    return _cerrar_con(tid, "parada", motivo)
+                r, corte = paso(cap2, que2, f"ronda {estado(tid).get('rondas', 0)}")
+                if corte:
+                    return _cerrar_con(tid, *corte)
     rama = estado(tid)["agentes"].get("claude", {}).get("rama")
     return _cerrar_con(tid, "hecha", f"rama {rama} lista para revisar" if rama else "resultado en resultado.md")

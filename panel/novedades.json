@@ -1,4 +1,5 @@
 [
+ {"f": "2026-11-14", "t": "Equipo: tarjeta viva por agente (paso actual y lo que espera tu «Adelante»), historial de actividad por tarea y, si un agente falla dos veces, la tarea pasa a «espera por ti». Intro aprueba el último plan.", "como": "Enséñame el equipo"},
  {"f": "2026-11-14", "t": "Al abrir la pantalla «Equipo» arranca OmniRoute si está parado (tras un reinicio del PC el coordinador no respondía).", "como": "Enséñame el equipo", "voz": true},
   {"f": "2026-11-14", "t": "El equipo de agentes recuerda las tareas y la conversación anteriores, lee los ficheros y URLs que menciones y ya no se cuelga cuando el coordinador intenta usar herramientas", "como": "¿qué hizo el equipo en la última tarea?"},
 {

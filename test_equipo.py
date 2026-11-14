@@ -130,7 +130,7 @@ def test_sin_cuota_para_y_solo_texto():
     def sin(tid, que):
         raise q.SinModelo("pesado", ["x: 429"])
     e = q.ejecutar_plan({"repo": None, "pasos": [{"capacidad": "pesado", "que": "resume"}]}, "resume el log", {"pesado": sin})
-    assert e["estado"] == "parada" and "no queda cuota para pesado" in e["resumen"] and e["repo"] is None
+    assert e["estado"] == "espera_por_ti" and "no queda cuota para pesado" in e["resumen"] and e["repo"] is None
     def falso(modelo, mensajes):
         if "llama" in modelo or modelo.endswith(":free"):
             raise RuntimeError("HTTP 429: rate limit")
@@ -139,7 +139,33 @@ def test_sin_cuota_para_y_solo_texto():
                         {"pesado": lambda tid, que: q.ejecutar_pesado(tid, que, llamar=falso)})
     assert e["estado"] == "hecha", e
     assert "resumen corto" in (q.raiz() / "tareas" / e["id"] / "resultado.md").read_text()
-    print("✓ ejecución: sin cuota se para con motivo; lo solo de texto va a resultado.md sin repo")
+    print("✓ ejecución: sin cuota espera por ti con motivo; lo solo de texto va a resultado.md sin repo")
+
+
+def test_reintento_y_espera_por_ti_con_historial():
+    plan = {"repo": None, "pasos": [{"capacidad": "implementar", "que": "x"}]}
+    def falla_una(tid, que, n=[0]):
+        n[0] += 1
+        if n[0] == 1:
+            raise RuntimeError("se cayó la red")
+        return {"agente": "claude", "texto": "hecho", "tokens": 5, "modelo": "opus"}
+    e = q.ejecutar_plan(plan, "reintenta", {"implementar": falla_una})
+    assert e["estado"] == "hecha", e
+    act = q.actividad(e["id"])
+    assert all(a["tid"] == e["id"] for a in act)
+    assert [(a["quien"], a["ok"]) for a in act] == [("coordinador", True), ("claude", None), ("claude", False),
+                                                     ("claude", None), ("claude", True), ("equipo", True)], act
+    assert act[3]["intento"] == 2 and act[4]["modelo"] == "opus" and act[-1]["fin"] == "hecha"
+
+    def siempre(tid, que):
+        raise RuntimeError("roto")
+    e = q.ejecutar_plan(plan, "no sale", {"implementar": siempre})
+    assert e["estado"] == "espera_por_ti" and "también al reintentarlo" in e["resumen"], e
+    act = q.actividad(e["id"])
+    assert sum(a["ok"] is False and a["quien"] == "claude" for a in act) == 2 and act[-1]["fin"] == "espera_por_ti"
+    t = next(t for t in q.panorama(n=50)["tareas"] if t["id"] == e["id"])
+    assert t["actividad"] == act
+    print("✓ reintento: un fallo se reintenta; dos fallos → espera por ti; historial con el id de la tarea en cada entrada")
 
 
 def test_leer_agy_respuesta_vacia_es_error():
