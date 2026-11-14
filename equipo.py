@@ -23,18 +23,20 @@ CAPACIDADES = {
                      ("claude", "antigravity/claude-opus-5-5-medium", "antigravity")],
     "revisar":      [("codex", "codex/gpt-5.6-terra", "chatgpt_go"),
                      ("codex", "grok-cli/grok-4.7", "grok"),
+                     ("codex", "openrouter/cohere/north-mini-code:free", "openrouter_free"),
                      ("codex", "groq/openai/gpt-oss-120b", "groq")],
     "verificar_ui": [("antigravity", "antigravity/gemini-3.8-flash-medium", "antigravity")],
-    "pesado":       [("omniroute", "cerebras/gpt-oss-120b", "cerebras"),
+    "pesado":       [("omniroute", "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter_free"),
+                     ("omniroute", "cerebras/gpt-oss-120b", "cerebras"),
                      ("omniroute", "groq/qwen/qwen3.8-27b", "groq"),
                      ("omniroute", "mistral/mistral-medium-3-5", "mistral"),
                      ("omniroute", "nvidia/nvidia/nemotron-3-super-120b-a12b", "nvidia"),
-                     ("omniroute", "cloudflare-ai/@cf/moonshotai/kimi-k2.6", "cloudflare"),
-                     ("omniroute", "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter_free")],
+                     ("omniroute", "cloudflare-ai/@cf/moonshotai/kimi-k2.6", "cloudflare")],
 }
 
 # Topes conocidos de peticiones (los de suscripción no publican cifra: se marcan agotados al recibir el error).
-TOPES = {"openrouter_free": {"dia": 50, "minuto": 20}}
+# OpenRouter: con 10 créditos comprados (14/11/2026) los modelos :free pasan de 50 a 1000 al día; no gastan saldo.
+TOPES = {"openrouter_free": {"dia": 1000, "minuto": 20}}
 
 LIMITES = {"turnos": 12, "tokens": 400_000, "rondas": 2, "lineas_pizarra": 40}
 MAX_RELEVO = 3          # líneas por entrada de la pizarra

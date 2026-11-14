@@ -22,12 +22,14 @@ def test_tope_openrouter_gratis():
         q.apuntar_uso("openrouter_free", ahora=t + i)
     assert not q.disponible("openrouter_free", ahora=t + 21)      # 20 por minuto
     assert q.disponible("openrouter_free", ahora=t + 90)
-    for i in range(30):
+    for i in range(980):
         q.apuntar_uso("openrouter_free", ahora=t + 100 + i * 61)
-    assert not q.disponible("openrouter_free", ahora=t + 3000)    # 50 al día
-    r = q.resumen_cuotas(ahora=t + 3000)["openrouter_free"]
-    assert r["usos_24h"] == 50 and r["tope_dia"] == 50 and not r["disponible"]
-    print("✓ cuotas: OpenRouter gratis respeta 20/min y 50/día")
+    fin = t + 100 + 980 * 61
+    assert not q.disponible("openrouter_free", ahora=fin)          # 1000 al día
+    r = q.resumen_cuotas(ahora=fin)["openrouter_free"]
+    assert r["usos_24h"] == 1000 and r["tope_dia"] == 1000 and not r["disponible"]
+    assert q.elegir("pesado", ahora=fin)["proveedor"] == "cerebras"   # agotado → siguiente
+    print("✓ cuotas: OpenRouter gratis respeta 20/min y 1000/día")
 
 
 def test_pizarra_solo_añade_recorta_y_se_llena():
