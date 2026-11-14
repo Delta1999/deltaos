@@ -66,6 +66,24 @@ def test_worktree_por_agente():
     print("✓ worktrees: uno por agente en su rama, y se quitan al cerrar")
 
 
+def test_coordinador_valida_y_salta_si_no_hay_cuota():
+    # respuesta simulada: capacidad inventada, implementar sin revisar y JSON envuelto en ```
+    bueno = '```json\n{"tipo":"tarea","repo":"delta","respuesta":"ok","pasos":[{"capacidad":"volar","que":"x"},{"capacidad":"implementar","que":"botón"}]}\n```'
+    llamadas = []
+    def falso(modelo, mensajes):
+        llamadas.append(modelo)
+        if len(llamadas) == 1:
+            raise RuntimeError("HTTP 429: quota exceeded")
+        return {"choices": [{"message": {"content": bueno}}], "usage": {"total_tokens": 50}}
+    q.marcar_agotado("antigravity", horas=0)   # deja antigravity libre por si otro test lo agotó
+    plan = q.coordinar("pon un botón", llamar=falso)
+    assert [s["capacidad"] for s in plan["pasos"]] == ["implementar", "revisar"]
+    assert plan["coordinador"] == q.CAPACIDADES["coordinar"][1][1] and not q.disponible("antigravity")
+    assert q.normalizar_plan({"tipo": "tarea", "pasos": []})["tipo"] == "duda"
+    assert q.coordinar("x", llamar=lambda m, s: 1 / 0)["tipo"] == "error"
+    print("✓ coordinador: valida el plan, añade la revisión y salta al siguiente si hay 429")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
