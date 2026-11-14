@@ -60,6 +60,7 @@ body.equipo #equipo{display:flex}
 
 /* cabecera */
 #equipo .eq-top{position:relative;z-index:4;display:flex;align-items:center;gap:22px;padding:18px 28px;border-bottom:1px solid var(--linea)}
+#equipo header{background:none;border:0;border-radius:0;box-shadow:none}
 #equipo .eq-tit{display:flex;flex-direction:column;gap:5px;min-width:0}
 #equipo h2{margin:0;font:700 26px/1.1 var(--sf);color:var(--t1)}
 #equipo .eq-est{font:600 13px/1.3 var(--sfm);letter-spacing:.08em;text-transform:uppercase;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
