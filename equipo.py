@@ -108,6 +108,29 @@ def resumen_cuotas(ahora: float | None = None) -> dict:
     return out
 
 
+def panorama(n: int = 8, ahora: float | None = None) -> dict:
+    """Todo lo que pinta la pantalla «Equipo» del panel: agentes con sus modelos y cuota, y las últimas n tareas."""
+    cuotas = resumen_cuotas(ahora)
+    agentes = {}
+    for cap, cands in CAPACIDADES.items():
+        for ag, modelo, prov in cands:
+            a = agentes.setdefault(ag, {"nombre": ag, "capacidades": [], "modelos": []})
+            if cap not in a["capacidades"]:
+                a["capacidades"].append(cap)
+            if all(m["modelo"] != modelo for m in a["modelos"]):
+                a["modelos"].append({"modelo": modelo, "proveedor": prov, **cuotas.get(prov, {})})
+    tareas = []
+    d = raiz() / "tareas"
+    for t in sorted((x for x in d.iterdir() if x.is_dir()), reverse=True)[:n] if d.exists() else []:
+        e = _leer(t / "estado.json", {})
+        if not e:
+            continue
+        piz = (t / "pizarra.md").read_text() if (t / "pizarra.md").exists() else ""
+        res = (t / "resultado.md").read_text()[:4000] if (t / "resultado.md").exists() else ""
+        tareas.append({**e, "pizarra": piz.split("---\n", 1)[-1].strip(), "resultado": res})
+    return {"agentes": list(agentes.values()), "cuotas": cuotas, "tareas": tareas, "limites": LIMITES}
+
+
 def elegir(capacidad: str, ahora: float | None = None):
     """Primer candidato con cuota. None = no queda ninguno: hay que avisar al usuario."""
     for agente, modelo, prov in CAPACIDADES[capacidad]:
@@ -501,7 +524,7 @@ EJECUTORES = {"implementar": ejecutar_implementar, "planificar": ejecutar_planif
 
 def _cerrar_con(tid: str, est: str, resumen: str) -> dict:
     e = estado(tid)
-    e.update(estado=est, resumen=" ".join(resumen.split())[:500], terminada=time.time())
+    e.update(estado=est, resumen=" ".join(resumen.split())[:500], terminada=time.time(), ahora=None)
     _escribir(_dir(tid) / "estado.json", e)
     apuntar_pizarra(tid, "equipo", f"{est}: {resumen}")
     return e
@@ -518,6 +541,9 @@ def ejecutar_plan(plan: dict, peticion: str, ejecutores: dict | None = None) -> 
 
     def paso(cap, que):
         """Un turno de un agente: pizarra + contadores. Devuelve (resultado, motivo de parada o None)."""
+        e = estado(tid)
+        e["ahora"] = cap          # el panel enseña qué agente está trabajando
+        _escribir(_dir(tid) / "estado.json", e)
         try:
             r = ej[cap](tid, que)
         except SinModelo as x:

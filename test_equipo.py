@@ -131,6 +131,20 @@ def test_leer_agy_respuesta_vacia_es_error():
     print("✓ agy: lee respuesta y tokens; vacía con acciones denegadas → error")
 
 
+def test_panorama_para_el_panel():
+    impl = lambda tid, que: (q.estado(tid)["ahora"] == "implementar" or 1 / 0) and {"agente": "claude", "texto": "hecho", "tokens": 3}
+    e = q.ejecutar_plan({"repo": None, "pasos": [{"capacidad": "implementar", "que": "x"}]}, "panorama", {"implementar": impl})
+    assert e["estado"] == "hecha" and e["ahora"] is None
+    p = q.panorama(n=50)
+    nombres = {a["nombre"] for a in p["agentes"]}
+    assert nombres == {"gemini", "claude", "codex", "antigravity", "omniroute"}
+    t = next(t for t in p["tareas"] if t["id"] == e["id"])
+    assert "claude] hecho" in t["pizarra"] and "Reglas:" not in t["pizarra"]
+    assert p["tareas"] == sorted(p["tareas"], key=lambda t: t["id"], reverse=True)
+    assert all("disponible" in m for a in p["agentes"] for m in a["modelos"])
+    print("✓ panorama: 5 agentes con cuota, tareas recientes primero y pizarra sin cabecera")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

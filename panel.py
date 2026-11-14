@@ -662,7 +662,7 @@ def ip_para_la_tele():
 
 
 _VERSIONADOS = ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js",
-                "three.module.js")
+                "equipo.js", "three.module.js")
 
 
 def _con_version(nombre, tipo):
@@ -687,6 +687,17 @@ async def _teclado(ws, texto, modelo):
         r = {"ok": False, "msg": f"Error: {e}"}
     if not ws.closed:
         await ws.send_str(json.dumps({"teclado_res": r}))
+
+
+async def _equipo_pedir(ws, texto):
+    """Pregunta al coordinador del equipo aparte del bucle del WebSocket: tarda unos segundos."""
+    import equipo_delta
+    try:
+        r = await equipo_delta.pedir(texto)
+    except Exception as e:
+        r = {"error": str(e)[:300]}
+    if not ws.closed:
+        await ws.send_str(json.dumps({"equipo_plan": r}))
 
 
 async def _ws(request):
@@ -730,6 +741,14 @@ async def _ws(request):
                     import agentes
                     r = msg["nueva"]
                     await ws.send_str(json.dumps({"nueva_res": await agentes.nueva(str(r.get("id")), str(r.get("texto", ""))[:2000], r.get("combo"))}))
+                if msg.get("equipo"):  # la pantalla «Equipo»: agentes, cuotas y tareas (solo lectura)
+                    import equipo_delta
+                    await ws.send_str(json.dumps({"equipo_res": await asyncio.to_thread(equipo_delta.panorama)}))
+                if isinstance(msg.get("equipo_pedir"), str):  # su chat: el coordinador propone un plan, no ejecuta nada
+                    acciones.tarea(_equipo_pedir(ws, msg["equipo_pedir"][:1000]))
+                if isinstance(msg.get("equipo_lanzar"), str):  # el «Adelante» de ese plan: solo su id
+                    import equipo_delta
+                    await ws.send_str(json.dumps({"equipo_lanzado": equipo_delta.lanzar(msg["equipo_lanzar"][:20])}))
                 if isinstance(msg.get("notif_abrir"), str):  # clic en una notificación del móvil: su texto, solo a quien pregunta
                     import movil
                     await ws.send_str(json.dumps({"notif": await movil.notificacion(msg["notif_abrir"])}))
@@ -1045,7 +1064,7 @@ async def start(ST, voz):
         app.router.add_get("/", lambda r: _con_version("index.html", "text/html"))
         app.router.add_get("/ws", _ws)
         app.router.add_static("/fonts", AQUI / "panel" / "fonts")
-        for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js"):
+        for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js", "equipo.js"):
             app.router.add_get("/" + js, lambda r, js=js: _con_version(js, "application/javascript"))
         for js in ("three.module.js", "novedades.json"):
             app.router.add_get("/" + js, lambda r, js=js: web.FileResponse(AQUI / "panel" / js, headers=nc))

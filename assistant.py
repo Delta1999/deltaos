@@ -37,6 +37,7 @@ import habitos  # noqa: F401  (calendario de hábitos: registra sus rutas en el 
 import estudio_plan  # noqa: F401  (plan de estudio de la Guardia Civil: rutas /estudio y sus herramientas)
 import estudio  # noqa: F401  (modo estudiante: clase → tema anotado)
 import mcp_puente  # noqa: F401  (conectores MCP: mcp.json → herramienta «conectores»)
+import equipo_delta  # noqa: F401  (equipo de agentes: herramienta equipo_agentes y la pantalla «Equipo» del panel)
 import agentes  # mapa en vivo de los agentes (pantalla completa «Agentes»): ruta /agentes.json
 import firetv  # tele del salón (Fire TV por ADB): herramienta tele_salon y estado en el panel
 import voz_movil  # hablar desde el móvil por Tailscale: la web /movil hace de micro y altavoz
