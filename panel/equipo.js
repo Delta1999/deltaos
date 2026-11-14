@@ -61,26 +61,26 @@ body.equipo #equipo{display:flex}
 /* cabecera */
 #equipo .eq-top{position:relative;z-index:4;display:flex;align-items:center;gap:22px;padding:18px 28px;border-bottom:1px solid var(--linea)}
 #equipo .eq-tit{display:flex;flex-direction:column;gap:5px;min-width:0}
-#equipo h2{margin:0;font:600 22px/1.1 var(--sf);color:var(--t1)}
-#equipo .eq-est{font:500 11px/1.3 var(--sfm);letter-spacing:.1em;text-transform:uppercase;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#equipo h2{margin:0;font:700 26px/1.1 var(--sf);color:var(--t1)}
+#equipo .eq-est{font:600 13px/1.3 var(--sfm);letter-spacing:.08em;text-transform:uppercase;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #equipo .eq-est .tuyo{color:var(--err)}
 #equipo .eq-tira{flex:1;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
-#equipo .eq-ag{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;font-size:13px;color:var(--t2);cursor:default;outline:none}
+#equipo .eq-ag{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;font-size:15px;font-weight:500;color:var(--t1);cursor:default;outline:none}
 #equipo .eq-ag:hover,#equipo .eq-ag:focus{background:var(--g2);color:var(--t1)}
 #equipo .eq-ag.trab{color:var(--t1)}
-#equipo .eq-pt{width:8px;height:8px;border-radius:50%;background:var(--g3);flex:none}
+#equipo .eq-pt{width:10px;height:10px;border-radius:50%;background:var(--g3);flex:none}
 #equipo .eq-ag.trab .eq-pt{background:var(--c);animation:eqRespira 2.8s cubic-bezier(.45,0,.55,1) infinite}
 #equipo .eq-ag.sin .eq-pt{background:transparent;border:1px solid var(--t3)}
-#equipo .eq-tip{position:absolute;top:calc(100% + 10px);left:50%;width:330px;transform:translate(-50%,-4px);opacity:0;pointer-events:none;z-index:3;
-  transition:opacity .25s var(--ease),transform .25s var(--ease);padding:16px 18px;border-radius:16px;background:var(--cristal);
+#equipo .eq-tip{position:absolute;top:calc(100% + 10px);left:50%;width:390px;transform:translate(-50%,-4px);opacity:0;pointer-events:none;z-index:3;
+  transition:opacity .25s var(--ease),transform .25s var(--ease);padding:16px 18px;border-radius:16px;background:var(--g2);
   border:1px solid var(--linea);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
   box-shadow:0 18px 50px rgba(0,0,0,.3);color:var(--t1);cursor:default}
 #equipo .eq-ag:hover .eq-tip,#equipo .eq-ag:focus .eq-tip{opacity:1;transform:translate(-50%,0)}
-#equipo .eq-tip h4{margin:0 0 3px;font:600 15px/1.2 var(--sf);letter-spacing:-.01em}
-#equipo .eq-tip p{margin:0 0 12px;font-size:12px;line-height:1.45;color:var(--t2)}
-#equipo .eq-bt{height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--linea);background:var(--g1);color:var(--t1);font-size:13px;font-weight:500}
+#equipo .eq-tip h4{margin:0 0 4px;font:700 17px/1.2 var(--sf);letter-spacing:-.01em}
+#equipo .eq-tip p{margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--t1)}
+#equipo .eq-bt{height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--linea);background:var(--g1);color:var(--t1);font-size:15px;font-weight:600}
 #equipo .eq-bt:hover,#equipo .eq-bt[aria-expanded="true"]{background:var(--g3)}
-#equipo .eq-x{width:36px;height:36px;border-radius:50%;border:1px solid var(--linea);background:var(--g1);color:var(--t2);font-size:20px;line-height:1;padding:0}
+#equipo .eq-x{width:36px;height:36px;border-radius:50%;border:1px solid var(--linea);background:var(--g1);color:var(--t1);font-size:22px;line-height:1;padding:0}
 #equipo .eq-x:hover{color:var(--t1);background:var(--g3)}
 
 /* cuerpo: tareas · escenario + hilo · chat */
@@ -198,7 +198,7 @@ body.equipo #equipo{display:flex}
 #equipo .eq-cuotas h4{margin:22px 0 4px;font:600 15px/1.2 var(--sf);display:flex;align-items:center;gap:8px}
 #equipo .eq-cuotas h4 small{font:12px var(--sf);color:var(--t2);font-weight:400}
 #equipo .eq-mods{display:flex;flex-direction:column;gap:7px;margin-top:8px}
-#equipo .eq-mod{display:grid;grid-template-columns:1fr 84px 62px;gap:10px;align-items:center;font:11px var(--sfm);color:var(--t2)}
+#equipo .eq-mod{display:grid;grid-template-columns:1fr 84px 70px;gap:10px;align-items:center;font:13px var(--sfm);color:var(--t1)}
 #equipo .eq-mod.no{color:var(--t3)}
 #equipo .eq-mod.no span:first-child{text-decoration:line-through}
 #equipo .eq-bar{height:4px;border-radius:2px;background:var(--g3);position:relative;overflow:hidden}
