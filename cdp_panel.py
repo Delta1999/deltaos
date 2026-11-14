@@ -4,7 +4,6 @@
 Uso:
   .venv/bin/python cdp_panel.py --status      # Estado del DOM, errores JS, WebSocket y FPS
   .venv/bin/python cdp_panel.py --eval "JS"   # Evalúa una expresión JS en el panel en vivo
-  .venv/bin/python cdp_panel.py --agentes     # Abre la pantalla completa de Agentes
 """
 import argparse
 import asyncio
@@ -56,7 +55,6 @@ async def estado_panel():
         clasesBody: document.body.className,
         estadoOrbe: (document.getElementById('orbe-wrap') || {}).dataset?.estado || null,
         estadoTexto: (document.getElementById('estado') || {}).textContent || '',
-        agentesAbierto: !!(window.Agentes && window.Agentes.abierto && window.Agentes.abierto()),
         fondoActivo: !!window.FONDO_ON,
         errorOverlayVisible: !!errVisible,
         errorOverlayTexto: errVisible ? ov.textContent.slice(0, 300) : null,
@@ -71,14 +69,10 @@ def main():
     ap = argparse.ArgumentParser(description="Inspector CDP en vivo del panel de DeltaOS")
     ap.add_argument("--status", action="store_true", help="Estado general del DOM, tema y errores")
     ap.add_argument("--eval", type=str, help="Expresión JavaScript a evaluar en la página del panel")
-    ap.add_argument("--agentes", action="store_true", help="Abrir la vista de Agentes en el panel")
     args = ap.parse_args()
 
     try:
-        if args.agentes:
-            res = asyncio.run(evaluar("window.Agentes && window.Agentes.abrir(); 'abierto'"))
-            print(res)
-        elif args.eval:
+        if args.eval:
             res = asyncio.run(evaluar(args.eval))
             print(json.dumps(res, ensure_ascii=False, indent=2) if isinstance(res, (dict, list)) else res)
         else:

@@ -10,7 +10,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import acciones
-import agentes
 import panel
 import teclado
 
@@ -72,10 +71,6 @@ assert llamadas == ["Ana"]
 assert vistos[0][0] == teclado.DEFECTO, "un id desconocido nunca llega a OmniRoute"
 assert vistos[1][1][-1] == "tool"
 assert [f["rol"] for f in panel.S["frases"]] == ["tú", "delta"] and panel.S["frases"][-1]["t"] == "Saludado."
-nodo = agentes._nodos["teclado"]
-assert nodo["padre"] == "delta" and nodo["ult"] == "reposo" and any(s["tool"] == "hola" for s in nodo["segs"])
-assert all(s["t1"] is not None for s in nodo["segs"]), "ningún tramo se queda abierto"
-assert [e["tipo"] for e in agentes._eventos[-2:]] == ["encargo", "resultado"]
 uso = json.loads(teclado.USO.read_text().splitlines()[-1])
 assert uso["tin"] == 30 and uso["tout"] == 8, uso
 

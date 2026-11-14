@@ -167,8 +167,6 @@ async def _herramienta(nombre, argumentos):
         return f"Error: no existe la herramienta {nombre}"
     privada = real in acciones.NOTAS_PRIVADAS
     print(f"\n⌨️  {nombre}({'…' if privada else args})")
-    import agentes
-    seg = agentes.teclado_herramienta(real, "" if privada else next((str(v) for v in args.values() if v), ""))
     acciones.ST["herramienta"] = real
     paso = acciones._paso(real, args)
     try:
@@ -179,7 +177,6 @@ async def _herramienta(nombre, argumentos):
         paso["e"] = "falló"
     finally:
         acciones.ST["herramienta"] = None
-        agentes.teclado_herramienta_fin(seg, paso["e"] == "hecho")
     return out[:6000]
 
 
@@ -224,14 +221,12 @@ async def enviar(texto, modelo=None):
     if _lock.locked():
         return {"ok": False, "msg": "Sigo con la orden anterior.", "devolver": True}
     modelo = modelo if modelo in IDS else DEFECTO
-    import agentes
     async with _lock:
         if time.monotonic() - _ultimo > OLVIDA:
             _hist.clear()
         acciones.ST["t_tu"] = time.monotonic()  # lo escrito vale como de viva voz: sin ventana de permiso (ver hablando_contigo)
         panel.texto("tú", texto)
         panel.fin_turno()
-        agentes.teclado_inicio(texto, modelo)
         p = acciones.paso(f"Teclado · {modelo.split('/')[-1]}")
         aviso = ""
         try:
@@ -253,7 +248,6 @@ async def enviar(texto, modelo=None):
             _ultimo = time.monotonic()
         panel.texto("delta", aviso + res)
         panel.fin_turno()
-        agentes.teclado_fin(res, contesto)
     return {"ok": p["e"] == "hecho", "msg": res}
 
 

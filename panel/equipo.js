@@ -234,7 +234,6 @@ addEventListener('keydown', e => { if (abierto) toque(); });
 function abrir() {
   if (abierto) return;
   abierto = true; ultToque = Date.now();
-  if (window.Agentes && window.Agentes.abierto()) window.Agentes.cerrar();
   document.body.classList.add('equipo');
   pintaChat(); pinta(); pide();
   timer = setInterval(() => {

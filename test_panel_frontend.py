@@ -129,24 +129,6 @@ def test_ios_screensaver_styles_are_scoped():
     print("✓ iOS: interfaz principal y salvapantallas acotados con fondo claro y fallbacks de accesibilidad")
 
 
-def test_selector_nueva_no_se_cierra_solo():
-    js = (AQUI / "panel" / "agentes.js").read_text(encoding="utf-8")
-    # Al pulsar una opción, nvPinta() rehace el HTML: el botón pulsado sale del DOM y nv.contains(e.target) da falso,
-    # así que el clic de fuera cerraba el selector y no se podía elegir agente ni abrir la conversación.
-    fuera = next(l for l in js.splitlines() if l.startswith("document.addEventListener('click'") and "nvCierra" in l)
-    assert "composedPath()" in fuera and "contains(e.target)" not in fuera, fuera
-    print("✓ panel/agentes.js: elegir una opción de «Nueva conversación» no cierra el selector")
-
-
-def test_sala_y_ficha_en_vivo():
-    js = (AQUI / "panel" / "agentes.js").read_text(encoding="utf-8")
-    py = (AQUI / "agentes.py").read_text(encoding="utf-8")
-    # La ficha de un agente ajeno enseña lo que hace (pasos y último texto), no un aviso de «solo lectura»
-    assert "solo se puede leer" not in js and 'id="pm-feed"' in js and 'data-v="sala"' in js
-    assert '"texto":' in py, "agentes.json debe llevar el último texto de cada agente para la ficha y la sala"
-    print("✓ panel/agentes.js: vista «Sala» y ficha con pasos en vivo")
-
-
 def test_teclado_se_oculta_al_enviar():
     js = (AQUI / "panel" / "teclado.js").read_text(encoding="utf-8")
     envio = js[js.index("form.addEventListener('submit'"):js.index("addEventListener('teclado_res'")]
@@ -529,8 +511,6 @@ if __name__ == "__main__":
     test_required_dom_ids()
     test_layout_hero_y_cabecera()
     test_ios_screensaver_styles_are_scoped()
-    test_selector_nueva_no_se_cierra_solo()
-    test_sala_y_ficha_en_vivo()
     test_teclado_se_oculta_al_enviar()
     test_render_headless()
     test_onmessage_reasigna_d()

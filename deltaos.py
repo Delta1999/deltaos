@@ -624,10 +624,8 @@ async def pantalla_completa(que):
     if que == "tiempo":
         await panel._abrir_tiempo()  # Nothing Weather entero en el visor
         return "Hecho: Nothing Weather en pantalla."
-    if que not in ("impresora", "sistema", "agentes", "salir"):
-        return "Error: que es impresora | tiempo | sistema | agentes | salir."
-    if que == "agentes":
-        panel.vista("panel")  # en barra u oculto no se vería
+    if que not in ("impresora", "sistema", "salir"):
+        return "Error: que es impresora | tiempo | sistema | salir."
     panel.S["completa"] = {"que": que, "id": time.time()}
     return f"Hecho: {que} a pantalla completa." if que != "salir" else "Hecho: vuelvo al panel."
 
@@ -858,10 +856,10 @@ acciones.registrar([
     acciones._fn("pantalla_completa",
                  "Pone a pantalla completa en el panel: impresora (la pieza en 3D en vivo con TODO: capas, tiempos, "
                  "filamento, temperaturas con gráfica, velocidades, flujo, ventiladores, histórico), tiempo (Nothing Weather "
-                 "entero), sistema (procesos por RAM y cuáles se pueden cerrar) o agentes (los agentes de Claude Code). salir = volver al panel. Úsalo cuando diga "
+                 "entero), sistema (procesos por RAM y cuáles se pueden cerrar). salir = volver al panel. Úsalo cuando diga "
                  "«ponme la impresora en grande / a pantalla completa», «enséñame el tiempo completo», «¿qué está comiendo RAM?» "
                  "(enséñalo y dilo)…",
-                 {"que": acciones._s("impresora | tiempo | sistema | agentes | salir")}),
+                 {"que": acciones._s("impresora | tiempo | sistema | salir")}),
     acciones._fn("leer_pegado",
                  "Lee el texto que el usuario pegó en el panel (botón del lápiz). Ya lo tienes como contexto; úsalo solo "
                  "si era largo y necesitas el resto, a partir de un carácter.",

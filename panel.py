@@ -661,7 +661,7 @@ def ip_para_la_tele():
         return None
 
 
-_VERSIONADOS = ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js",
+_VERSIONADOS = ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js",
                 "equipo.js", "three.module.js")
 
 
@@ -723,10 +723,6 @@ async def _ws(request):
                     _pegar(request.app["ST"], msg["pegar"])
                 if isinstance(msg.get("encargo"), str) and msg["encargo"].strip():  # delta_pide.py (Claude Code)
                     await acciones.encargo_claude(msg["encargo"].strip()[:2000])
-                if isinstance(msg.get("decir"), dict):  # el cuadro «Decirle algo» de la pantalla Agentes
-                    import agentes
-                    r = msg["decir"]
-                    await ws.send_str(json.dumps({"decir_res": await agentes.decir(str(r.get("a")), str(r.get("texto", ""))[:2000], r.get("accion") if r.get("accion") == "cancelar" else None)}))
                 if isinstance(msg.get("teclado"), dict):  # el bocadillo del modo teclado: solo el texto y el id del modelo
                     import teclado
                     r = msg["teclado"]
@@ -734,13 +730,6 @@ async def _ws(request):
                 if msg.get("omni"):  # el panel «OmniRoute»: modelos, cuotas y gasto (solo lectura)
                     import teclado
                     await ws.send_str(json.dumps({"omni_res": await asyncio.to_thread(teclado.info)}))
-                if msg.get("catalogo"):  # el selector «Nueva conversación»: lo que se puede lanzar, leído del disco
-                    import agentes_catalogo
-                    await ws.send_str(json.dumps({"catalogo_res": await asyncio.to_thread(agentes_catalogo.catalogo)}))
-                if isinstance(msg.get("nueva"), dict):  # y su lanzamiento: solo el id elegido y el texto, nunca rutas
-                    import agentes
-                    r = msg["nueva"]
-                    await ws.send_str(json.dumps({"nueva_res": await agentes.nueva(str(r.get("id")), str(r.get("texto", ""))[:2000], r.get("combo"))}))
                 if msg.get("equipo"):  # la pantalla «Equipo»: agentes, cuotas y tareas (solo lectura)
                     import equipo_delta
                     await ws.send_str(json.dumps({"equipo_res": await asyncio.to_thread(equipo_delta.panorama)}))
@@ -1064,7 +1053,7 @@ async def start(ST, voz):
         app.router.add_get("/", lambda r: _con_version("index.html", "text/html"))
         app.router.add_get("/ws", _ws)
         app.router.add_static("/fonts", AQUI / "panel" / "fonts")
-        for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "agentes.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js", "equipo.js"):
+        for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js", "equipo.js"):
             app.router.add_get("/" + js, lambda r, js=js: _con_version(js, "application/javascript"))
         for js in ("three.module.js", "novedades.json"):
             app.router.add_get("/" + js, lambda r, js=js: web.FileResponse(AQUI / "panel" / js, headers=nc))

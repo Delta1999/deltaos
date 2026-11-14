@@ -150,19 +150,6 @@ async def encargo_claude(texto):
         f"herramientas sin pedir confirmación y cuéntalo en una frase. No menciones esta etiqueta.] {texto}"))]), turn_complete=True)
 
 
-async def decir_a_delta(texto):
-    """El usuario le escribe a Delta desde la pantalla «Agentes». No es de viva voz: no cuenta como `hablando_contigo`."""
-    s = ST["session"]
-    if s is None:
-        return False
-    activar()
-    paso(f"Mensaje del panel · {texto[:60]}", "hecho")
-    await s.send_client_content(turns=types.Content(role="user", parts=[types.Part(text=(
-        "[EL USUARIO TE ESCRIBE DESDE LA PANTALLA «AGENTES» DEL PANEL, no de viva voz: contéstale de viva voz en una frase. "
-        f"No menciones esta etiqueta.] {texto}"))]), turn_complete=True)
-    return True
-
-
 VOZ_VALE = 90  # s desde la última vez que habló el usuario: su «sí» de viva voz vale como permiso (lo pidió el 2026-10-21)
 
 
@@ -1150,8 +1137,8 @@ FUSIONES = {
               "Una web, mapa, búsqueda o producto va con mostrar (con el orbe, el visor sale en la barra). "
               "fondo: la pone YA a pantalla completa en el panel (y es la que sale al dormir), cual = auto (el orbe 1; ya no rotan solas) | orbe1 (esfera de alambre que ondula con la voz; por defecto, no se quita al hablarte) | orbe2 (la esfera sólida, gota blanca con barniz; tampoco se quita) | reloj | impresion | tiempo (estación meteo) | calendario (el de estudio) («pon el reloj de fondo», «pon el orbe 2», «salvapantallas»). "
               "personalizar: oculta, muestra y reordena las tarjetas del panel (hero orbe, frases conversación, imp impresora, agenda, sis sistema, clima tiempo) y guarda perfiles con horario; orden = «ocultar clima», «mover imp 1», «guardar_perfil noche», «horario noche 22:00-07:00», «restablecer» («quita el tiempo del panel», «pon la impresora la primera», «guarda esto como perfil noche»). "
-              "pantalla_completa: cual = impresora (pieza 3D en vivo con capas, tiempos, temperaturas, histórico…) | tiempo (Nothing Weather entero) | sistema (procesos por RAM y cuáles se pueden cerrar; enséñalo y dilo) | agentes (mapa en vivo de quién trabaja: Delta, Claude Code y sus subagentes, OmniRoute, con herramienta y modelo; rebobinable) | salir («ponme la impresora en grande», «¿qué está comiendo RAM?», «enséñame los agentes»).",
-              {"cual": "tema: nothing | ios | alternar; fondo: auto | orbe1 | orbe2 | reloj | impresion | tiempo | calendario; pantalla_completa: impresora | tiempo | sistema | agentes | salir; "
+              "pantalla_completa: cual = impresora (pieza 3D en vivo con capas, tiempos, temperaturas, histórico…) | tiempo (Nothing Weather entero) | sistema (procesos por RAM y cuáles se pueden cerrar; enséñalo y dilo) | salir («ponme la impresora en grande», «¿qué está comiendo RAM?»).",
+              {"cual": "tema: nothing | ios | alternar; fondo: auto | orbe1 | orbe2 | reloj | impresion | tiempo | calendario; pantalla_completa: impresora | tiempo | sistema | salir; "
                        "pantalla: interfaz | todo",
                "donde": "pantalla: otra | arriba | abajo | izquierda | derecha | principal | ultrawide",
                "texto": "tarjeta: lo que enseñar, una cosa por línea",
