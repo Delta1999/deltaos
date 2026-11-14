@@ -139,6 +139,7 @@ def test_sin_cuota_para_y_solo_texto():
                         {"pesado": lambda tid, que: q.ejecutar_pesado(tid, que, llamar=falso)})
     assert e["estado"] == "hecha", e
     assert "resumen corto" in (q.raiz() / "tareas" / e["id"] / "resultado.md").read_text()
+    assert e["resumen"] == "resumen corto" == e["informe"] and "resultado.md" not in e["resumen"], e   # el contenido, no un puntero
     print("✓ ejecución: sin cuota espera por ti con motivo; lo solo de texto va a resultado.md sin repo")
 
 

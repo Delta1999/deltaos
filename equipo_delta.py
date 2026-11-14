@@ -115,7 +115,7 @@ async def _ejecutar(fn, texto: str, *args):
         e = await asyncio.to_thread(fn, *args)
         frase = {"hecha": "ha terminado", "parada": "se ha parado", "al_usuario": "necesita que decidas",
                  "espera_por_ti": "te está esperando"}.get(e["estado"], e["estado"])
-        aviso = f"El equipo {frase} con «{texto[:80]}»: {e.get('resumen', '')[:200]}"
+        aviso = f"El equipo {frase} con «{texto[:80]}»: {(e.get('informe') or e.get('resumen', ''))[:1500]}"
     except Exception as x:
         aviso = f"El equipo falló con «{texto[:80]}»: {str(x)[:200]}"
     finally:
@@ -161,7 +161,7 @@ async def equipo_agentes(accion: str = "estado", peticion: str = ""):
         libres = [k for k, v in p["cuotas"].items() if v["disponible"]]
         agot = [k for k, v in p["cuotas"].items() if not v["disponible"]]
         return (("Trabajando en: " + oc["peticion"] if oc else "El equipo está libre.")
-                + (f" Última tarea: «{ult['peticion']}», {ult['estado']}. {ult.get('resumen', '')}" if ult else "")
+                + (f" Última tarea: «{ult['peticion']}», {ult['estado']}. {ult.get('informe') or ult.get('resumen', '')}" if ult else "")
                 + f" Con cuota: {', '.join(libres) or 'ninguno'}." + (f" Agotados: {', '.join(agot)}." if agot else ""))
     if accion in ("adelante", "sin_paralelo"):
         r = adelante(False if accion == "sin_paralelo" else None)

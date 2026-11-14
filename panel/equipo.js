@@ -400,7 +400,7 @@ function pintaHilo() {
   const doc = (titulo, txt) => txt ? `<details class="eq-doc eq-pq"><summary>${titulo}</summary><pre>${esc(txt)}</pre></details>` : '';
   pon('eq-hilo', `<div class="eq-lbl" style="margin-bottom:14px">Hilo de la tarea</div><div class="eq-hilo-cab"><h3>${esc(corto(t.peticion, 200))}</h3>`
     + `<span class="eq-chip ${tono}">${esc(ESTADOS[t.estado] || t.estado)}</span><span class="eq-meta">${esc(meta)}</span></div>`
-    + (t.resumen && t.estado !== 'en_marcha' ? `<p class="eq-sub" style="margin:-6px 0 22px;font-size:14px">${esc(t.resumen)}</p>` : '')
+    + ((t.informe || t.resumen) && t.estado !== 'en_marcha' ? `<p class="eq-sub" style="margin:-6px 0 22px;font-size:14px;white-space:pre-wrap">${esc(t.informe || t.resumen)}</p>` : '')
     + (t.estado === 'espera_por_ti' && (planVivo || tareaViva() || (D.tareas || []).find(x => x.estado === 'espera_por_ti') !== t) ? botonesDecidir(t) : '')
     + (ns.length ? `<ol class="eq-tl">${ns.map((n, k) => htmlNodo(t, n, k, k === ultAbierto)).join('')}</ol>` : '<div class="eq-vacio">Sin actividad todavía.</div>')
     + `<div class="eq-docs">${doc('Pizarra', t.pizarra)}${doc('Resultado', t.resultado)}</div>`);

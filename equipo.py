@@ -1167,6 +1167,8 @@ def continuar(tid: str, ejecutores: dict | None = None, paralelo: bool | None = 
         return _cerrar_con(tid, "espera_por_ti", "El director propone que dos agentes compitan en ramas distintas (gasta el doble de cuota). "
                            "¿Los dejo competir?", pregunta="paralelo")
 
+    entrega = [""]
+
     def paso(cap, que, n=None, fn=None):
         """Un turno de un agente: pizarra + contadores + historial. Si el agente falla se reintenta una vez;
         si vuelve a fallar (o no queda cuota) la tarea espera al usuario. Devuelve (resultado, (estado, motivo) o None)."""
@@ -1195,6 +1197,8 @@ def continuar(tid: str, ejecutores: dict | None = None, paralelo: bool | None = 
                           segundos=r.get("segundos"), tokens=r.get("tokens"), cap=cap, motivo=r.get("motivo"))
         if cap == "implementar" and r.get("modelo"):
             _poner(tid, autor_modelo=r["modelo"])       # para que el revisor sea de otro fabricante
+        if cap != "revisar" and (r.get("texto") or "").strip():
+            entrega[0] = r["texto"]                      # lo último que entregó un agente: es lo que se le cuenta al usuario
         if not apuntar_pizarra(tid, quien, r.get("texto", "")):
             return r, ("parada", "la pizarra está llena")
         m = contar(tid, turnos=1, tokens=r.get("tokens", 0))
@@ -1236,7 +1240,19 @@ def continuar(tid: str, ejecutores: dict | None = None, paralelo: bool | None = 
             return _cerrar_con(tid, "espera_por_ti", "Puerta del diseño 3D superada (implementado y revisado). "
                                "Mira la rama y di «adelante» para seguir con la siguiente.", pregunta="puerta")
     rama = estado(tid)["agentes"].get("claude", {}).get("rama")
-    return fin("hecha", f"rama {rama} lista para revisar" if rama else "resultado en resultado.md")
+    return fin("hecha", informe(entrega[0], rama), informe=" ".join(entrega[0].split())[:MAX_INFORME])
+
+
+MAX_INFORME = 3000
+
+
+def informe(texto: str, rama: str | None = None) -> str:
+    """Resumen final de una tarea: lo que hizo el agente, con sus palabras (el usuario lo quiere en el chat, no un
+    «mira la rama»). La rama, si la hay, va al final como dato secundario."""
+    cuerpo = " ".join(texto.split())
+    if not cuerpo:
+        cuerpo = "el agente no dejó informe"
+    return cuerpo + (f" (rama {rama})" if rama else "")
 
 
 def probar_agentes() -> dict:
