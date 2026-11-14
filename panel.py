@@ -731,7 +731,8 @@ async def _ws(request):
                     import teclado
                     await ws.send_str(json.dumps({"omni_res": await asyncio.to_thread(teclado.info)}))
                 if msg.get("equipo"):  # la pantalla «Equipo»: agentes, cuotas y tareas (solo lectura)
-                    import equipo_delta
+                    import equipo, equipo_delta
+                    await asyncio.to_thread(equipo.arrancar_omniroute)  # el coordinador y lo pesado pasan por él
                     await ws.send_str(json.dumps({"equipo_res": await asyncio.to_thread(equipo_delta.panorama)}))
                 if isinstance(msg.get("equipo_pedir"), str):  # su chat: el coordinador propone un plan, no ejecuta nada
                     acciones.tarea(_equipo_pedir(ws, msg["equipo_pedir"][:1000]))

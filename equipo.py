@@ -400,6 +400,23 @@ def contexto_coordinador(peticion: str) -> str:
 NUDGE_JSON = "Responde SOLO con el objeto JSON. No tienes herramientas: todo lo que puedes saber ya está en el contexto de arriba."
 
 
+def arrancar_omniroute() -> bool:
+    """Si OmniRoute (teclado.BASE) no escucha, pide a systemd que lo arranque y no espera (tarda ~20 s).
+    Devuelve True si lo ha mandado arrancar. Se llama al abrir la pantalla «Equipo» (14/11/2026: tras un
+    reinicio del PC estaba parado y el coordinador solo decía «Connection refused»)."""
+    import socket, urllib.parse
+    from teclado import BASE
+    u = urllib.parse.urlsplit(BASE)
+    try:
+        socket.create_connection((u.hostname or "localhost", u.port or 80), timeout=1).close()
+        return False
+    except OSError:
+        print("⚙️ OmniRoute parado → lo arranco (systemctl --user start omniroute)", flush=True)
+        subprocess.Popen(["systemctl", "--user", "start", "--no-block", "omniroute.service"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+
+
 def _llamar(modelo: str, mensajes: list, max_tokens: int = 2000) -> dict:
     """Una llamada a OmniRoute (formato OpenAI). La clave se lee como en teclado.py y nunca se imprime."""
     import urllib.error, urllib.request

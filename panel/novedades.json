@@ -1,4 +1,5 @@
 [
+ {"f": "2026-11-14", "t": "Al abrir la pantalla «Equipo» arranca OmniRoute si está parado (tras un reinicio del PC el coordinador no respondía).", "como": "Enséñame el equipo", "voz": true},
   {"f": "2026-11-14", "t": "El equipo de agentes recuerda las tareas y la conversación anteriores, lee los ficheros y URLs que menciones y ya no se cuelga cuando el coordinador intenta usar herramientas", "como": "¿qué hizo el equipo en la última tarea?"},
 {
   "f": "2026-11-14",
