@@ -84,6 +84,29 @@ def test_coordinador_valida_y_salta_si_no_hay_cuota():
     print("✓ coordinador: valida el plan, añade la revisión y salta al siguiente si hay 429")
 
 
+def test_coordinador_tolera_tool_calls_y_lee_adjuntos():
+    # Gemini por Antigravity a veces devuelve tool_calls con content=null: segunda llamada con el aviso, no se quema el candidato
+    bueno = '{"tipo":"charla","respuesta":"hola","pasos":[]}'
+    llamadas = []
+    def falso(modelo, mensajes):
+        llamadas.append(mensajes)
+        if len(llamadas) == 1:
+            return {"choices": [{"message": {"content": None, "tool_calls": [{"function": {"name": "memory_search"}}]}}], "usage": {"total_tokens": 10}}
+        return {"choices": [{"message": {"content": bueno}}], "usage": {"total_tokens": 20}}
+    q.marcar_agotado("antigravity", horas=0)
+    plan = q.coordinar("hola", llamar=falso)
+    assert plan["tipo"] == "charla" and len(llamadas) == 2 and llamadas[1][-1]["content"] == q.NUDGE_JSON
+    assert plan["coordinador"] == q.CAPACIDADES["coordinar"][0][1]
+    # prosa sin JSON dos veces → charla con esa prosa, en vez de error
+    prosa = lambda m, s: {"choices": [{"message": {"content": "Pues no sé qué decirte"}}], "usage": {}}
+    assert q.coordinar("x", llamar=prosa)["respuesta"].startswith("Pues no sé")
+    # la conversación queda apuntada y el contexto la trae; el fichero mencionado se lee entero
+    f = Path(tempfile.mkdtemp()) / "nota.txt"; f.write_text("Pepe usa PETG.")
+    assert "hola" in q.contexto_coordinador("otra") and q.adjuntos(f"resume {f}") == [{"ref": str(f), "texto": "Pepe usa PETG."}]
+    assert q.adjuntos("nada") == []
+    print("✓ coordinador: tool_calls/null → reintento con aviso; prosa → charla; conversación y adjuntos en el contexto")
+
+
 def test_revision_cruzada_y_tope_de_rondas():
     plan = {"repo": None, "pasos": [{"capacidad": "implementar", "que": "botón"}, {"capacidad": "revisar", "que": "botón"}]}
     llam = []

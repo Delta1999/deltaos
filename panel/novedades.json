@@ -1,5 +1,6 @@
 [
- {
+  {"f": "2026-11-14", "t": "El equipo de agentes recuerda las tareas y la conversación anteriores, lee los ficheros y URLs que menciones y ya no se cuelga cuando el coordinador intenta usar herramientas", "como": "¿qué hizo el equipo en la última tarea?"},
+{
   "f": "2026-11-14",
   "t": "Pantalla «Equipo»: las tarjetas de los agentes (coordinador Gemini, Claude, Codex, Antigravity y OmniRoute) con su cuota de 24 h, chat con el coordinador que propone un plan antes de hacer nada, las últimas tareas con su pizarra y un salvapantallas con los agentes en órbita",
   "como": "Enséñame el equipo"

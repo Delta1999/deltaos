@@ -41,6 +41,7 @@ TOPES = {"openrouter_free": {"dia": 1000, "minuto": 20}}
 LIMITES = {"turnos": 12, "tokens": 400_000, "rondas": 2, "lineas_pizarra": 40}
 MAX_RELEVO = 3          # líneas por entrada de la pizarra
 MAX_LINEA = 160         # caracteres por línea
+MAX_PETICION = 1000     # caracteres de la petición que se guardan enteros (la pizarra la recorta a MAX_LINEA)
 
 
 def raiz() -> Path:
@@ -155,7 +156,8 @@ def crear_tarea(peticion: str, repo: str | None = "delta") -> str:
     """repo None = tarea solo de texto (pesado), sin worktrees."""
     if repo is not None and repo not in REPOS:
         raise ValueError(f"repo desconocido: {repo}")
-    peticion = " ".join(peticion.split())[:MAX_LINEA]
+    completa = " ".join(peticion.split())[:MAX_PETICION]
+    peticion = completa[:MAX_LINEA]
     tid = time.strftime("%Y%m%d-%H%M%S")
     while _dir(tid).exists():
         tid += "b"
@@ -163,7 +165,7 @@ def crear_tarea(peticion: str, repo: str | None = "delta") -> str:
     d.mkdir(parents=True)
     (d / "pizarra.md").write_text(CABECERA.format(id=tid, repo=repo, peticion=peticion, rel=MAX_RELEVO,
                                                   rondas=LIMITES["rondas"]) + "\n")
-    _escribir(d / "estado.json", {"id": tid, "peticion": peticion, "repo": repo, "estado": "nueva",
+    _escribir(d / "estado.json", {"id": tid, "peticion": peticion, "peticion_completa": completa, "repo": repo, "estado": "nueva",
                                   "turnos": 0, "tokens": 0, "rondas": 0, "agentes": {}, "creada": time.time()})
     return tid
 
@@ -267,7 +269,135 @@ Tipos:
 - duda: la petición es ambigua o le falta un dato imprescindible; "respuesta" es UNA pregunta al usuario; pasos vacío.
 - rechazo: pide mandar comandos a la impresora (solo se puede leer su estado), hacer push, instalar programas o gastar dinero; explica por qué en "respuesta".
 - tarea: lo demás. Entre 1 y 5 pasos, en orden. "respuesta" resume el reparto en una frase.
-Lo más barato que sirva: no pongas planificar en cambios pequeños ni verificar_ui si no hay nada visual. Español de España."""
+Lo más barato que sirva: no pongas planificar en cambios pequeños ni verificar_ui si no hay nada visual. Español de España.
+Contexto: antes de la petición recibes las tareas anteriores del equipo, los últimos mensajes de esta conversación, notas de la
+memoria de Delta y el contenido de los ficheros o URLs que menciona. Úsalo para resolver referencias («lo mismo», «la última tarea»,
+«aquello de ayer»): no preguntes lo que ya está ahí. Preguntas sobre lo que hizo el equipo se contestan como charla con ese contexto.
+Cada "que" tiene que entenderse solo, sin el historial: repite en él el fichero, la URL o el dato al que se refiere el usuario.
+No tienes herramientas ni memoria aparte de este contexto: nunca intentes llamar a ninguna; responde siempre con el JSON."""
+
+CONTEXTO_TAREAS = 6      # tareas anteriores que ve el coordinador
+CONTEXTO_MENSAJES = 8    # últimos intercambios usuario/coordinador que ve
+MAX_CONVERSACION = 50    # intercambios guardados en conversacion.json
+MAX_ADJUNTO = 30_000     # caracteres por fichero o URL mencionados
+MAX_ADJUNTOS = 60_000    # en total
+
+
+def _tareas_recientes(n: int) -> list[dict]:
+    d = raiz() / "tareas"
+    out = []
+    for t in sorted((x for x in d.iterdir() if x.is_dir()), reverse=True) if d.exists() else []:
+        e = _leer(t / "estado.json", {})
+        if not e:
+            continue
+        res = (t / "resultado.md").read_text() if (t / "resultado.md").exists() else ""
+        out.append({**e, "resultado": res})
+        if len(out) >= n:
+            break
+    return out
+
+
+def _fecha(t: float | None) -> str:
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(t)) if t else "?"
+
+
+def _anterior(tid: str | None = None) -> dict | None:
+    """La tarea anterior a tid (o la última si tid es None): para «sigue con lo de antes»."""
+    for t in _tareas_recientes(CONTEXTO_TAREAS + 1):
+        if tid is None or t["id"] < tid:
+            return t
+    return None
+
+
+def apuntar_conversacion(peticion: str, plan: dict):
+    """Cada intercambio con el coordinador queda en conversacion.json: así «lo mismo pero en wormhole»
+    sigue teniendo sentido aunque Delta se haya reiniciado por medio."""
+    p = raiz() / "conversacion.json"
+    conv = _leer(p, [])
+    conv.append({"t": time.time(), "peticion": peticion[:MAX_PETICION], "tipo": plan.get("tipo"),
+                 "respuesta": (plan.get("respuesta") or "")[:300],
+                 "pasos": [f"{s['capacidad']}: {s['que']}" for s in plan.get("pasos") or []]})
+    _escribir(p, conv[-MAX_CONVERSACION:])
+
+
+def _notas_memoria(peticion: str, n: int = 6) -> list[str]:
+    """Notas de la memoria de Delta que casan con la petición. Solo lectura (sin subir contadores:
+    que el coordinador busque no debe cambiar lo que Delta recuerda al despertar)."""
+    try:
+        import memoria
+        q = memoria._consulta(peticion)
+        if not q:
+            return []
+        filas = memoria.db().execute(
+            "SELECT n.texto FROM notas_fts f JOIN notas n ON n.id = f.rowid WHERE notas_fts MATCH ? "
+            "ORDER BY bm25(notas_fts) LIMIT ?", (q, n)).fetchall()
+        return [f["texto"] for f in filas]
+    except Exception:
+        return []
+
+
+def adjuntos(texto: str) -> list[dict]:
+    """Ficheros (rutas absolutas o ~/…) y URLs que menciona la petición, con su contenido recortado.
+    Los modelos de «pesado» no tienen herramientas: si no se les da el texto, dicen que no pueden leerlo."""
+    out, total = [], 0
+    refs = re.findall(r"(?:file://)?((?:~|/)[\w./\-+@%áéíóúñÁÉÍÓÚÑ]+)|(https?://[^\s<>\"')\]]+)", texto or "")
+    for ruta, url in refs:
+        ref, cuerpo = (url or ruta).rstrip(".,;:"), None
+        try:
+            if url:
+                import html, urllib.request
+                req = urllib.request.Request(ref, headers={"User-Agent": "Mozilla/5.0 (Delta)"})
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    cuerpo = r.read(4 * MAX_ADJUNTO).decode(errors="replace")
+                cuerpo = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", cuerpo, flags=re.S | re.I)
+                cuerpo = html.unescape(re.sub(r"<[^>]+>", " ", cuerpo))
+                cuerpo = re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n", cuerpo)).strip()
+            else:
+                f = Path(ref).expanduser()
+                if not f.is_file():
+                    continue
+                cuerpo = f.read_text(errors="replace")
+        except Exception as e:
+            cuerpo = f"(no se pudo leer: {str(e)[:100]})"
+        if len(cuerpo) > MAX_ADJUNTO:
+            cuerpo = cuerpo[:MAX_ADJUNTO] + f"\n… (recortado: {len(cuerpo) - MAX_ADJUNTO} caracteres más)"
+        if total + len(cuerpo) > MAX_ADJUNTOS:
+            break
+        total += len(cuerpo)
+        out.append({"ref": ref, "texto": cuerpo})
+    return out
+
+
+def contexto_coordinador(peticion: str) -> str:
+    """Lo que ve el coordinador además de la petición: tareas anteriores, conversación, memoria y adjuntos."""
+    partes = []
+    tareas = _tareas_recientes(CONTEXTO_TAREAS)
+    if tareas:
+        lineas = []
+        for t in tareas:
+            l = f"- [{_fecha(t.get('creada'))}] ({t.get('repo') or 'texto'}, {t.get('estado')}) {t.get('peticion_completa') or t.get('peticion')}"
+            if t.get("resumen"):
+                l += f" → {t['resumen'][:200]}"
+            if t.get("resultado"):
+                l += f"\n  resultado: {' '.join(t['resultado'].split())[:300]}"
+            lineas.append(l)
+        partes.append("### Tareas anteriores del equipo (la más reciente primero)\n" + "\n".join(lineas))
+    conv = _leer(raiz() / "conversacion.json", [])[-CONTEXTO_MENSAJES:]
+    if conv:
+        partes.append("### Últimos mensajes de esta conversación (del más antiguo al más reciente)\n" + "\n".join(
+            f"- [{_fecha(c.get('t'))}] usuario: {c.get('peticion')}\n  coordinador ({c.get('tipo')}): {c.get('respuesta')}"
+            + (f" · pasos: {' | '.join(c['pasos'])}" if c.get("pasos") else "") for c in conv))
+    notas = _notas_memoria(peticion)
+    if notas:
+        partes.append("### Notas de la memoria de Delta que pueden venir al caso\n" + "\n".join(f"- {n}" for n in notas))
+    adj = adjuntos(peticion)
+    if adj:
+        partes.append("### Ficheros y URLs que menciona\n" + "\n".join(
+            f"- {a['ref']} ({len(a['texto'])} caracteres): {' '.join(a['texto'].split())[:400]}" for a in adj))
+    return "\n\n".join(partes)
+
+
+NUDGE_JSON = "Responde SOLO con el objeto JSON. No tienes herramientas: todo lo que puedes saber ya está en el contexto de arriba."
 
 
 def _llamar(modelo: str, mensajes: list, max_tokens: int = 2000) -> dict:
@@ -366,16 +496,45 @@ def _texto(llamar, modelo, mensajes, parse=lambda t: t) -> dict:
     return {"valor": parse(t), "tokens": (r.get("usage") or {}).get("total_tokens", 0)}
 
 
-def coordinar(peticion: str, llamar=_llamar) -> dict:
-    """Petición del usuario → plan repartido. Prueba los modelos de 'coordinar' por orden de cuota."""
-    mensajes = [{"role": "system", "content": SISTEMA_COORD}, {"role": "user", "content": peticion}]
+def _plan_del_modelo(llamar, modelo, mensajes) -> dict:
+    """Una llamada al coordinador con una segunda oportunidad: Gemini por antigravity, cuando le falta un dato,
+    devuelve content=null con una llamada a una herramienta que no existe (memory_search…), y otras veces
+    contesta en prosa. Antes eso quemaba el candidato como si fuera un error de red."""
+    r = llamar(modelo, mensajes)
+    m = r["choices"][0]["message"]
+    t, tokens = m.get("content") or "", (r.get("usage") or {}).get("total_tokens", 0)
     try:
-        r = con_candidatos("coordinar", lambda m, p: _texto(llamar, m, mensajes, lambda t: normalizar_plan(_extraer_json(t))))
+        return {"valor": normalizar_plan(_extraer_json(t)), "tokens": tokens}
+    except ValueError:
+        pass
+    r = llamar(modelo, mensajes + ([{"role": "assistant", "content": t}] if t.strip() else [])
+               + [{"role": "user", "content": NUDGE_JSON}])
+    t2 = r["choices"][0]["message"].get("content") or ""
+    tokens += (r.get("usage") or {}).get("total_tokens", 0)
+    try:
+        return {"valor": normalizar_plan(_extraer_json(t2)), "tokens": tokens}
+    except ValueError:
+        prosa = " ".join((t2 or t).split())
+        if not prosa:
+            raise ValueError("el coordinador no devolvió JSON (dos veces sin texto)") from None
+        return {"valor": normalizar_plan({"tipo": "charla", "respuesta": prosa[:300]}), "tokens": tokens}
+
+
+def coordinar(peticion: str, llamar=_llamar) -> dict:
+    """Petición del usuario → plan repartido. Prueba los modelos de 'coordinar' por orden de cuota.
+    Antes de la petición va el contexto (tareas anteriores, conversación, memoria, adjuntos): sin eso el
+    coordinador no podía resolver «lo mismo pero en wormhole» ni contestar qué hizo el equipo."""
+    ctx = contexto_coordinador(peticion)
+    usuario = (f"Contexto:\n\n{ctx}\n\n" if ctx else "") + f"Petición de ahora: {peticion}"
+    mensajes = [{"role": "system", "content": SISTEMA_COORD}, {"role": "user", "content": usuario}]
+    try:
+        r = con_candidatos("coordinar", lambda m, p: _plan_del_modelo(llamar, m, mensajes))
     except SinModelo as e:
         return {"tipo": "error", "respuesta": "No puedo repartir ahora: ningún coordinador responde.",
                 "repo": None, "pasos": [], "errores": e.errores}
     plan = r["valor"]
     plan.update(coordinador=r["modelo"], segundos=r["segundos"])
+    apuntar_conversacion(peticion, plan)
     return asignar(plan)
 
 
@@ -445,7 +604,9 @@ def diff_de(tid: str) -> str:
 
 def ejecutar_implementar(tid: str, que: str) -> dict:
     plan = _dir(tid) / "plan.md"
-    encargo = que + (f"\nHay un plan previo en {plan}: síguelo." if plan.exists() else "")
+    e = estado(tid)
+    encargo = que + (f"\nPetición original del usuario: {e['peticion_completa']}" if e.get("peticion_completa", que) != que else "") \
+        + (f"\nHay un plan previo en {plan}: síguelo." if plan.exists() else "")
     r = con_candidatos("implementar", lambda m, p: _claude(tid, encargo, m, p))
     _commit(tid, f"equipo({tid}): {que}")
     return r
@@ -508,13 +669,32 @@ def ejecutar_verificar_ui(tid: str, que: str) -> dict:
     return con_candidatos("verificar_ui", correr)
 
 
+SIN_ACCESO = re.compile(r"no (tengo|dispongo de|puedo) (acceso|acceder|leer|abrir|ver|navegar)|copia y pega|copiar y pegar|"
+                        r"pega(me)? (el|su) contenido|no puedo (ejecutar|descargar)|(can't|cannot|unable to) (access|read|open|browse)", re.I)
+
+
 def ejecutar_pesado(tid: str, que: str, llamar=_llamar) -> dict:
-    mensajes = [{"role": "system", "content": SISTEMA_PESADO},
-                {"role": "user", "content": f"Petición del usuario: {estado(tid)['peticion']}\nEncargo: {que}"}]
+    """Modelos sin herramientas: se les da en el mensaje la petición entera, los ficheros/URLs que menciona
+    y lo que hizo la tarea anterior. Si aun así dicen que no pueden leer algo, la tarea se para (antes quedaba «hecha»)."""
+    e = estado(tid)
+    peticion = e.get("peticion_completa") or e["peticion"]
+    texto = f"Petición del usuario: {peticion}\nEncargo: {que}"
+    ant = _anterior(tid)
+    if ant:
+        texto += f"\n\nTarea anterior del equipo ({_fecha(ant.get('creada'))}): {ant.get('peticion_completa') or ant.get('peticion')}"
+        if ant.get("resumen"):
+            texto += f"\nCómo acabó: {ant['resumen']}"
+        if ant.get("resultado"):
+            texto += f"\nSu resultado (final):\n{ant['resultado'][-2000:]}"
+    for a in adjuntos(f"{peticion}\n{que}"):
+        texto += f"\n\n### Contenido de {a['ref']}\n{a['texto']}"
+    mensajes = [{"role": "system", "content": SISTEMA_PESADO}, {"role": "user", "content": texto}]
     r = con_candidatos("pesado", lambda m, p: _texto(llamar, m, mensajes))
     r["texto"] = r.pop("valor")
     with (_dir(tid) / "resultado.md").open("a") as f:
         f.write(f"## {que}\n\n{r['texto']}\n\n")
+    if SIN_ACCESO.search(r["texto"][:600]):
+        raise RuntimeError(f"{r['modelo']} dice que no puede leer lo que se le pide: " + " ".join(r["texto"].split())[:150])
     return r
 
 
