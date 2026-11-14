@@ -191,6 +191,9 @@ def test_panorama_para_el_panel():
     assert "claude] hecho" in t["pizarra"] and "Reglas:" not in t["pizarra"]
     assert p["tareas"] == sorted(p["tareas"], key=lambda t: t["id"], reverse=True)
     assert all("disponible" in m for a in p["agentes"] for m in a["modelos"])
+    assert [c["modelo"] for c in p["reparto"]["revisar"]] == [m for _, m, _ in q.CAPACIDADES["revisar"]]
+    ini = next(x for x in t["actividad"] if x.get("cap") == "implementar" and x["ok"] is None)
+    assert ini["motivo"] and ini["modelo"]                                       # el paso nace con su modelo previsto y su porqué
     print("✓ panorama: 5 agentes con cuota, tareas recientes primero y pizarra sin cabecera")
 
 
@@ -203,6 +206,8 @@ def test_cuaderno_y_fabricante():
     assert q.fabricante("openai/gpt-5") == "openai" != q.fabricante("gemini-3-pro")
     r = q.con_candidatos("revisar", lambda m, pv: {"texto": m}, excluir_fab="openai")
     assert q.fabricante(r["modelo"]) != "openai"                                  # el revisor no es de la casa del autor
+    assert "revisión cruzada" in r["motivo"].lower() and "openai" in r["motivo"], r["motivo"]   # el panel enseña el porqué
+    assert "preferido" in q.con_candidatos("planificar", lambda m, pv: {"texto": m})["motivo"]
     print("✓ cuaderno sin duplicados; fabricante; con_candidatos excluye al fabricante del autor")
 
 

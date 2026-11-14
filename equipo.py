@@ -154,16 +154,38 @@ def panorama(n: int = 8, ahora: float | None = None) -> dict:
             continue
         piz = (t / "pizarra.md").read_text() if (t / "pizarra.md").exists() else ""
         res = (t / "resultado.md").read_text()[:4000] if (t / "resultado.md").exists() else ""
-        tareas.append({**e, "pizarra": piz.split("---\n", 1)[-1].strip(), "resultado": res, "actividad": actividad(t.name)})
-    return {"agentes": list(agentes.values()), "cuotas": cuotas, "tareas": tareas, "limites": LIMITES}
+        plan = (t / "plan.md").read_text()[:2000] if (t / "plan.md").exists() else ""
+        tareas.append({**e, "pizarra": piz.split("---\n", 1)[-1].strip(), "resultado": res, "actividad": actividad(t.name),
+                       "plan_director": plan})
+    reparto = {cap: [{"agente": ag, "modelo": m, "proveedor": pv, "disponible": cuotas.get(pv, {}).get("disponible", True)}
+                     for ag, m, pv in cands] for cap, cands in CAPACIDADES.items()}
+    return {"agentes": list(agentes.values()), "cuotas": cuotas, "tareas": tareas, "limites": LIMITES, "reparto": reparto}
 
 
 def elegir(capacidad: str, ahora: float | None = None):
-    """Primer candidato con cuota. None = no queda ninguno: hay que avisar al usuario."""
+    """Primer candidato con cuota. None = no queda ninguno: hay que avisar al usuario.
+    'motivo' explica la elección en una frase (se ve en el hilo de la tarea en el panel)."""
+    saltados = []
     for agente, modelo, prov in CAPACIDADES[capacidad]:
         if disponible(prov, ahora):
-            return {"agente": agente, "modelo": modelo, "proveedor": prov}
+            return {"agente": agente, "modelo": modelo, "proveedor": prov,
+                    "motivo": _motivo(capacidad, modelo, [f"{_corto(m)} no tiene cuota" for m in saltados])}
+        saltados.append(modelo)
     return None
+
+
+def _corto(modelo: str) -> str:
+    return (modelo or "").rsplit("/", 1)[-1]
+
+
+def _motivo(capacidad: str, modelo: str, saltados: list[str], nota: str = "") -> str:
+    """Por qué se eligió este modelo: el reparto (CAPACIDADES) es una lista en orden de preferencia
+    y se usa el primero con cuota que no quede descartado."""
+    if saltados:
+        txt = f"{_corto(modelo)} es el siguiente de la lista de «{capacidad}» porque " + "; ".join(saltados)
+    else:
+        txt = f"{_corto(modelo)} es el preferido para «{capacidad}» (1.º de su lista y con cuota)"
+    return (txt + (f". {nota}" if nota else ""))[:300]
 
 
 # ── Tareas y pizarra ──────────────────────────────────────────────────────
@@ -609,9 +631,15 @@ def fabricante(modelo: str) -> str:
 def con_candidatos(capacidad: str, fn, excluir_fab: str | None = None, solo_modelo: str | None = None) -> dict:
     """Prueba fn(modelo, proveedor) con cada candidato con cuota, en orden. fn devuelve un dict con
     'tokens'; si falla por cuota, ese proveedor sale del reparto y se pasa al siguiente."""
-    errores = []
+    errores, saltados = [], []
     for agente, modelo, prov in CAPACIDADES[capacidad]:
-        if not disponible(prov) or (excluir_fab and fabricante(modelo) == excluir_fab) or (solo_modelo and modelo != solo_modelo):
+        if solo_modelo and modelo != solo_modelo:
+            continue
+        if not disponible(prov):
+            saltados.append(f"{_corto(modelo)} no tiene cuota")
+            continue
+        if excluir_fab and fabricante(modelo) == excluir_fab:
+            saltados.append(f"{_corto(modelo)} es de {excluir_fab}, la misma casa que escribió el cambio (revisión cruzada)")
             continue
         t0 = time.time()
         try:
@@ -623,9 +651,14 @@ def con_candidatos(capacidad: str, fn, excluir_fab: str | None = None, solo_mode
             elif es_error_de_cuota(msg):        # (un 429 de un :free suele ser de ese modelo, no del proveedor)
                 marcar_agotado(prov, horas=1)
             errores.append(f"{modelo}: {msg[:120]}")
+            saltados.append(f"{_corto(modelo)} falló ({msg[:60]})")
             continue
         apuntar_uso(prov, r.get("tokens", 0))
-        return {**r, "agente": agente, "modelo": modelo, "proveedor": prov, "segundos": round(time.time() - t0, 1)}
+        nota = (f"Revisión cruzada: el cambio es de un modelo de {excluir_fab} y este es de otra casa"
+                if excluir_fab and not any("revisión cruzada" in x for x in saltados) else
+                f"Fijado a {_corto(solo_modelo)}" if solo_modelo else "")
+        return {**r, "agente": agente, "modelo": modelo, "proveedor": prov, "segundos": round(time.time() - t0, 1),
+                "motivo": _motivo(capacidad, modelo, saltados, nota)}
     raise SinModelo(capacidad, errores or ["ninguno con cuota"])
 
 
@@ -946,7 +979,8 @@ def _dirigir(tid: str) -> None:
                 f"esta petición, qué riesgos hay y qué pruebas existen. Máximo 15 líneas.\nPetición: {e['peticion_completa']}", m, "plan"))
         brief = r["texto"]
         (_dir(tid) / "brief.md").write_text(brief)
-        apuntar_actividad(tid, "antigravity", "explorar terminado", ok=True, modelo=r.get("modelo"), segundos=r.get("segundos"))
+        apuntar_actividad(tid, "antigravity", "explorar terminado", ok=True, modelo=r.get("modelo"), segundos=r.get("segundos"),
+                          cap="explorar", motivo=r.get("motivo"))
     except Exception as x:
         apuntar_actividad(tid, "antigravity", f"explorar falló: {str(x)[:150]}", ok=False)
     pasos = "\n".join(f"- {q['capacidad']}: {q['que']}" for q in e["pasos"])
@@ -966,7 +1000,8 @@ def _dirigir(tid: str) -> None:
         _poner(tid, pasos=[{"capacidad": q["capacidad"], "que": q["que"]} for q in nuevo["pasos"]], modo=modo,
                tres_d=bool(d.get("tres_d")) and e["repo"] == "wormhole", dirigido=True)
         apuntar_actividad(tid, "claude", f"dirigir terminado ({modo}): " + " → ".join(q["capacidad"] for q in nuevo["pasos"]),
-                          ok=True, modelo=r.get("modelo"), segundos=r.get("segundos"), tokens=r.get("tokens"))
+                          ok=True, modelo=r.get("modelo"), segundos=r.get("segundos"), tokens=r.get("tokens"), cap="dirigir",
+                          motivo=r.get("motivo"))
         contar(tid, turnos=1, tokens=r.get("tokens", 0))
         return
     except Exception as x:
@@ -1136,11 +1171,13 @@ def continuar(tid: str, ejecutores: dict | None = None, paralelo: bool | None = 
         """Un turno de un agente: pizarra + contadores + historial. Si el agente falla se reintenta una vez;
         si vuelve a fallar (o no queda cuota) la tarea espera al usuario. Devuelve (resultado, (estado, motivo) o None)."""
         est = estado(tid)
-        quien = (elegir(cap) or {}).get("agente", cap)
+        previsto = elegir(cap) or {}
+        quien = previsto.get("agente", cap)
         est.update(ahora=cap, ahora_agente=quien, ahora_que=" ".join(que.split())[:160], ahora_paso=n)  # para las tarjetas
         _escribir(_dir(tid) / "estado.json", est)
         for intento in (1, 2):
-            apuntar_actividad(tid, quien, f"{cap}: {que}", intento=intento if intento > 1 else None)
+            apuntar_actividad(tid, quien, f"{cap}: {que}", intento=intento if intento > 1 else None,
+                              cap=cap, modelo=previsto.get("modelo"), motivo=previsto.get("motivo"))
             try:
                 r = (fn or ej[cap])(tid, que)
                 break
@@ -1155,7 +1192,7 @@ def continuar(tid: str, ejecutores: dict | None = None, paralelo: bool | None = 
             return None, ("espera_por_ti", motivo + " (también al reintentarlo)")
         quien = r.get("agente", quien)
         apuntar_actividad(tid, quien, f"{cap} terminado", ok=r.get("ok", True) is not False, modelo=r.get("modelo"),
-                          segundos=r.get("segundos"), tokens=r.get("tokens"))
+                          segundos=r.get("segundos"), tokens=r.get("tokens"), cap=cap, motivo=r.get("motivo"))
         if cap == "implementar" and r.get("modelo"):
             _poner(tid, autor_modelo=r["modelo"])       # para que el revisor sea de otro fabricante
         if not apuntar_pizarra(tid, quien, r.get("texto", "")):
