@@ -49,6 +49,31 @@ def raiz() -> Path:
     return Path(os.environ.get("EQUIPO_RAIZ") or Path.home() / "equipo-agentes")
 
 
+def libre() -> bool:
+    """Modo libre (por defecto activo): los agentes trabajan con casi las mismas libertades que Claude Code en una sesión
+    (terminal completa, tests, instalar en el venv, mirar todo el PC) pero siempre en su worktree y con las líneas rojas de abajo."""
+    return bool(_leer(raiz() / "config.json", {}).get("libre", True))
+
+
+def poner_libre(si: bool) -> bool:
+    c = _leer(raiz() / "config.json", {})
+    c["libre"] = bool(si)
+    _escribir(raiz() / "config.json", c)
+    return bool(si)
+
+
+REGLAS_LIBRE = """MODO LIBRE: tienes terminal completa, puedes ejecutar tests, mirar cualquier carpeta del PC (solo lectura fuera de tu worktree),
+instalar dependencias en el venv del proyecto y probar lo que haga falta. Edita solo dentro de tu worktree.
+LÍNEAS ROJAS (no negociables): nunca git push ni cambiar remotos; nunca sudo ni tocar el sistema; no modifiques ~/.config/opencode, ~/.gemini,
+~/.agents ni ~/.dsh; no borres fuera de tu worktree; nunca mandes comandos a la impresora (Moonraker 192.168.0.102 es solo lectura, solo GET);
+no mandes SMS/mensajes ni apagues el PC; no metas secretos en ficheros. Haz tú mismo los commits en tu rama del worktree cuando algo funcione.
+Si necesitas una decisión del usuario, termina con una línea «PREGUNTA: …» en vez de adivinar."""
+
+PROHIBIDAS_LIBRE = ["Bash(git push:*)", "Bash(sudo:*)", "Bash(git remote:*)", "Bash(rm -rf /*)", "Bash(rm -rf ~*)",
+                    "Edit(~/.config/opencode/**)", "Edit(~/.gemini/**)", "Edit(~/.agents/**)", "Edit(~/.dsh/**)",
+                    "Write(~/.config/opencode/**)", "Write(~/.gemini/**)", "Write(~/.agents/**)", "Write(~/.dsh/**)"]
+
+
 def _leer(p: Path, defecto):
     try:
         return json.loads(p.read_text())
@@ -691,10 +716,17 @@ def _claude(tid: str, encargo: str, modelo: str, prov: str, solo_planear: bool =
     if mem:
         sist += f"\n\nCuaderno del equipo (lecciones de tareas anteriores):\n{mem}"
     herr = HERRAMIENTAS_CLAUDE + (HERRAMIENTAS_3D if repo == "wormhole" else [])
-    cmd = ["claude", "-p", "--output-format", "json", "--settings", json.dumps({"env": ajustes}),
-           "--permission-mode", "plan" if solo_planear else "acceptEdits",
-           "--allowedTools", ",".join(herr), "--disallowedTools", ",".join(PROHIBIDAS_CLAUDE),
-           "--append-system-prompt", sist]
+    if libre():
+        sist = sist.replace("no hagas commit, push ni instales nada", "haz commits en tu rama (nunca push)") + "\n\n" + REGLAS_LIBRE
+        modo = "plan" if solo_planear else "bypassPermissions"
+        cmd = ["claude", "-p", "--output-format", "json", "--settings", json.dumps({"env": ajustes}),
+               "--permission-mode", modo, "--add-dir", str(Path.home()),
+               "--disallowedTools", ",".join(PROHIBIDAS_LIBRE), "--append-system-prompt", sist]
+    else:
+        cmd = ["claude", "-p", "--output-format", "json", "--settings", json.dumps({"env": ajustes}),
+               "--permission-mode", "plan" if solo_planear else "acceptEdits",
+               "--allowedTools", ",".join(herr), "--disallowedTools", ",".join(PROHIBIDAS_CLAUDE),
+               "--append-system-prompt", sist]
     try:
         p = subprocess.run(cmd, input=encargo, cwd=wt, env=env, capture_output=True, text=True, timeout=TIEMPO_CLAUDE)
     except subprocess.TimeoutExpired:
@@ -858,6 +890,8 @@ def _poner(tid: str, **kw) -> dict:
 
 
 def _agy(cwd, encargo: str, modelo: str, modo: str) -> dict:
+    if libre() and modo != "plan":
+        encargo = REGLAS_LIBRE + "\n\n" + encargo
     cmd = ["agy", "-p", encargo, "--model", modelo.removeprefix("antigravity/"), "--mode", modo,
            "--output-format", "json", "--print-timeout", "600s",
            "--dangerously-skip-permissions"]     # lo que hace agy-fast: en headless no puede pedir permiso y sin esto se queda sin respuesta
@@ -874,6 +908,9 @@ def _codex(cwd, encargo: str, modelo: str = "", escribir: bool = True, tiempo: i
     """codex exec en un directorio (CLI de OpenAI con el login de ChatGPT). Sin la config de usuario (sus MCP solo meten ruido)."""
     cmd = [os.path.expanduser("~/.npm-global/bin/codex"), "exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
            "--sandbox", "workspace-write" if escribir else "read-only", "--json", "-C", str(cwd)]
+    if escribir and libre():
+        cmd = [c for c in cmd if c not in ("--sandbox", "workspace-write")] + ["--dangerously-bypass-approvals-and-sandbox"]
+        encargo = REGLAS_LIBRE + "\n\n" + encargo
     if modelo:
         cmd += ["-m", modelo]
     t0 = time.time()

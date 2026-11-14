@@ -1,6 +1,11 @@
 [
  {
   "f": "2026-11-14",
+  "t": "El equipo de agentes trabaja en modo libre: Claude, Codex y Antigravity tienen terminal completa y ven todo el PC, siempre en su rama y sin push (líneas rojas: impresora solo lectura, configs de otros agentes, sudo)",
+  "como": "equipo, pon el modo libre"
+ },
+ {
+  "f": "2026-11-14",
   "t": "Equipo: Codex (CLI de OpenAI) compite como rival de Claude, y puedes pedir que compruebe de verdad que Claude, Codex, Antigravity y OmniRoute responden.",
   "como": "Delta, ¿están operativos todos los agentes del equipo? Pruébalos."
  },
