@@ -371,8 +371,8 @@ Español de España."""
 SISTEMA_PESADO = "Haz el encargo con cuidado y sin relleno. Español de España."
 
 HERRAMIENTAS_CLAUDE = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git diff:*)", "Bash(git status:*)",
-                       "Bash(git log:*)", f"Bash({REPOS['delta']}/.venv/bin/python:*)"]
-PROHIBIDAS_CLAUDE = ["Bash(git push:*)", "Bash(git commit:*)", "WebFetch", "WebSearch"]
+                       "Bash(git log:*)", f"Bash({REPOS['delta']}/.venv/bin/python:*)", "WebSearch", "WebFetch"]
+PROHIBIDAS_CLAUDE = ["Bash(git push:*)", "Bash(git commit:*)"]
 TIEMPO_CLAUDE = 1200     # s por encargo
 MAX_DIFF = 60_000        # caracteres del diff que se mandan al revisor
 
