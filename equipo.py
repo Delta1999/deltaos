@@ -667,7 +667,10 @@ Español de España."""
 SISTEMA_PESADO = "Haz el encargo con cuidado y sin relleno. Español de España."
 
 HERRAMIENTAS_CLAUDE = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git diff:*)", "Bash(git status:*)",
-                       "Bash(git log:*)", f"Bash({REPOS['delta']}/.venv/bin/python:*)", "WebSearch", "WebFetch"]
+                       "Bash(git log:*)", f"Bash({REPOS['delta']}/.venv/bin/python:*)", "WebSearch", "WebFetch",
+                       # lectura por el PC (solo consulta; nada que cambie el sistema)
+                       "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)",
+                       "Bash(wc:*)", "Bash(pwd)", "Bash(git show:*)", "Bash(git branch:*)"]
 HERRAMIENTAS_3D = ["Skill", f"Bash({Path.home()}/Escritorio/WORMHOLE/.venv-cad/bin/python:*)", "Bash(/usr/bin/openscad:*)"]
 PROHIBIDAS_CLAUDE = ["Bash(git push:*)", "Bash(git commit:*)"]
 TIEMPO_CLAUDE = 1200     # s por encargo
@@ -901,7 +904,7 @@ def _dirigir(tid: str) -> None:
     brief = ""
     try:
         r = con_candidatos("explorar", lambda m, pv: _agy(
-            wt, "Explora este repo SOLO para preparar el trabajo (no cambies nada, no ejecutes comandos): qué ficheros y funciones tocan "
+            wt, "Explora este repo SOLO para preparar el trabajo. Usa solo las herramientas de lectura y búsqueda de ficheros; NO uses terminal ni comandos de shell (en modo headless se deniegan y te quedas sin respuesta) ni cambies nada. Indica qué ficheros y funciones tocan "
                 f"esta petición, qué riesgos hay y qué pruebas existen. Máximo 15 líneas.\nPetición: {e['peticion_completa']}", m, "plan"))
         brief = r["texto"]
         (_dir(tid) / "brief.md").write_text(brief)
