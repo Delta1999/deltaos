@@ -119,6 +119,18 @@ def test_sin_cuota_para_y_solo_texto():
     print("✓ ejecución: sin cuota se para con motivo; lo solo de texto va a resultado.md sin repo")
 
 
+def test_leer_agy_respuesta_vacia_es_error():
+    ok = '{"status":"SUCCESS","response":"todo bien\\n","usage":{"total_tokens":23542}}'
+    assert q._leer_agy(ok) == {"texto": "todo bien", "tokens": 23542}
+    vacio = '{"status":"SUCCESS","response":"","denied_actions":[{"action":"command","display_name":"Bash"}]}'
+    try:
+        q._leer_agy(vacio)
+        assert False, "una respuesta vacía no puede contar como verificación"
+    except RuntimeError as e:
+        assert "denegado: Bash" in str(e)
+    print("✓ agy: lee respuesta y tokens; vacía con acciones denegadas → error")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

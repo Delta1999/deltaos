@@ -447,14 +447,32 @@ def ejecutar_revisar(tid: str, que: str, llamar=_llamar) -> dict:
     return {**r, "ok": v.get("ok") is True, "comentarios": com, "texto": ("OK. " if v.get("ok") is True else "Cambios: ") + " | ".join(com)}
 
 
+def _leer_agy(salida: str) -> dict:
+    """JSON de `agy --output-format json`. En headless agy no puede pedir permiso: si intenta un comando
+    (p. ej. el sonido de aviso de sus reglas globales) se lo deniegan y termina con la respuesta vacía."""
+    try:
+        j = json.loads(salida)
+    except ValueError:
+        raise RuntimeError(f"agy no devolvió JSON: {salida[-200:]}") from None
+    texto = (j.get("response") or "").strip()
+    if not texto:
+        negado = ", ".join(d.get("display_name", "?") for d in j.get("denied_actions") or [])
+        raise RuntimeError(f"agy terminó sin respuesta ({j.get('status')}; denegado: {negado or 'nada'})")
+    return {"texto": texto, "tokens": int((j.get("usage") or {}).get("total_tokens") or 0)}
+
+
 def ejecutar_verificar_ui(tid: str, que: str) -> dict:
-    """Antigravity en modo plan (solo lectura) sobre el worktree del implementador."""
+    """Antigravity en modo plan (solo lectura) sobre el worktree del implementador. Sin terminal: el diff
+    va en el encargo y agy solo lee ficheros (sus comandos se deniegan en headless)."""
     info = estado(tid)["agentes"].get("claude")
     if not info:
         return {"texto": "no hay cambios que verificar", "tokens": 0}
+    diff = diff_de(tid)[:12000]
     def correr(modelo, prov):
-        cmd = ["agy", "-p", f"Verifica la interfaz tras este cambio (git diff {info['base']} HEAD): {que}. "
-               "No cambies nada. Responde en 3 líneas: qué miraste, qué está bien y qué falla.",
+        cmd = ["agy", "-p", f"Verifica la interfaz tras este cambio: {que}.\nEl cambio (git diff):\n{diff or '(vacío)'}\n"
+               "Puedes leer los ficheros del directorio, pero no tienes terminal: no ejecutes ningún comando ni "
+               "reproduzcas sonidos o avisos al terminar. No cambies nada. Responde solo con texto, en 3 líneas: "
+               "qué miraste, qué está bien y qué falla.",
                "--model", modelo.removeprefix("antigravity/"), "--mode", "plan", "--output-format", "json",
                "--print-timeout", "600s"]
         try:
@@ -463,12 +481,7 @@ def ejecutar_verificar_ui(tid: str, que: str) -> dict:
             raise RuntimeError("agy no terminó en 600 s") from None
         if p.returncode:
             raise RuntimeError(f"agy salió con {p.returncode}: {(p.stderr or p.stdout)[-200:]}")
-        try:
-            j = json.loads(p.stdout)
-            texto = j.get("result") or j.get("response") or j.get("text") or p.stdout
-        except ValueError:
-            texto = p.stdout
-        return {"texto": str(texto), "tokens": 0}
+        return _leer_agy(p.stdout)
     return con_candidatos("verificar_ui", correr)
 
 
