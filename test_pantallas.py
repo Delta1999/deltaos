@@ -61,7 +61,7 @@ v, panel.VISTA = panel.VISTA, tmp / "delta-vista"  # sin tocar la vista de verda
 try:
     panel.vista("invisible")
     r = asyncio.run(deltaos.fondo("orbe"))
-    assert panel._vista_actual() == "panel" and "pantalla completa" in r and "modo invisible" in r, r
+    assert panel._vista_actual() == "panel" and "pantalla completa" in r and "minimizado" in r, r  # 14/11: la vista «invisible» (el orbe) se llama «minimizado»
     assert panel.S["fondo"]["escena"] == "orbe"
     t = panel.VISTA.stat().st_mtime_ns
     asyncio.run(deltaos.fondo("orbe"))  # ya en panel: se reescribe igual, para que ventana.sh lo suba al frente

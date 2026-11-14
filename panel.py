@@ -428,8 +428,8 @@ def _cmd(ST, cmd):
         if (cmd == "silencio_on") != acciones.silencio_total():
             import raton
             acciones.tarea(raton._alternar_silencio(ST))
-    elif cmd in ("invisible_on", "invisible_off"):  # interruptor de la chuleta: como «modo invisible» / «panel completo»
-        vista("invisible" if cmd == "invisible_on" else "panel")
+    elif cmd in ("invisible_on", "invisible_off"):  # interruptor de la chuleta: como «modo invisible» (nada en pantalla) / «panel completo»
+        vista("oculto" if cmd == "invisible_on" else "panel")
     elif cmd == "modo":
         S["modo"] = "alertas" if S["modo"] == "chat" else "chat"
         S["nuevas"] = 0

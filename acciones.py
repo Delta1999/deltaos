@@ -1125,13 +1125,15 @@ FUSIONES = {
                 "canal": "tele: qué canal, p.ej. «cuatro»"},
                {"poner": _r("poner_musica"), "tele": _r("poner_tele", {"canal": "canal"}),
                 **{a: _r("controlar_musica", fijo={"accion": a}) for a in _MUSICA}}),
-    "vista": ("Tu interfaz. panel / invisible: panel completo, o sin panel y solo el ORBE flotando en una esquina del "
-              "escritorio («modo invisible», «quítate de en medio», «no quiero verte», «déjame solo el orbe»). "
+    "vista": ("Tu interfaz. panel: panel completo («panel completo», «abre la interfaz entera», «abre la terminal»: dicho a ti, "
+              "«la terminal» es TU panel, no una consola). minimizar: sin panel y solo el ORBE flotando en una esquina del "
+              "escritorio («minimízate», «Delta, minimizar», «quítate de en medio», «déjame solo el orbe»; dicho a ti sin nombrar "
+              "otra ventana es esto, no ventanas). "
               "Con el orbe, un clic enseña la barra de estado 5 s, el doble clic abre el panel y arrastrarlo lo mueve (lo hace él con el ratón, tú no). "
-              "OJO: «la barra» es SIEMPRE invisible, nunca panel; panel es solo «panel completo», «abre la interfaz entera». "
+              "OJO: «la barra» es SIEMPRE minimizar, nunca panel; panel es solo «panel completo», «abre la interfaz entera», «abre la terminal». "
               "tema: diseño visual Nothing o Apple/iOS, cual = nothing | ios | alternar («diseño de apple», «pon el tema de ios»). "
               "quitar_tarjeta: quita la tarjeta puesta (panel o barra del orbe) y lo que haya en ella (web, mapa, informe), sin cambiar de modo («quita eso», «quita el informe de la barra», «ya lo he visto»). "
-              "oculto: quita también el orbe y no deja nada en pantalla («quita el orbe», «fuera todo»); sigues escuchando, y con invisible vuelve. "
+              "invisible: «modo invisible», quita también el orbe y no deja nada en pantalla («modo invisible», «no quiero verte», «quita el orbe», «fuera todo»); sigues escuchando, y vuelve con panel («abre la terminal»). "
               "pantalla: cual = interfaz (el panel y con él el orbe) | todo, y donde = otra | arriba | abajo | izquierda | derecha | principal | ultrawide: la lleva a esa pantalla y se queda ahí («mueve la interfaz a la otra pantalla», «todo a la ultrawide»). Para el panel usa siempre esta y no ventanas. "
               "tarjeta: enseña algo escrito en una tarjeta que se quita sola (flota sobre el panel; con el orbe, la barra se abre debajo y se queda mientras dure). Para cifras, listas, resultados, lo que salió en la terminal o datos de algo que pidió buscar: lo que se lee mejor que se oye («apúntamelo ahí», «ponlo en pantalla»); solo ENSEÑA, no guarda: «apunta en notas…» es memoria accion=nota_guardar. Con imagen = ruta del disco (Imágenes, Descargas, Escritorio o Documentos/Delta) o URL, enseña además una foto, captura o plano. "
               "Una web, mapa, búsqueda o producto va con mostrar (con el orbe, el visor sale en la barra). "
@@ -1148,9 +1150,9 @@ FUSIONES = {
               {"personalizar": _r("personalizar_panel", {"orden": "orden"}),
                "tarjeta": _r("mostrar_en_tira", {"texto": "texto", "titulo": "titulo", "imagen": "imagen"}),
                "panel": _r("cambiar_vista", fijo={"modo": "panel"}),
-               "invisible": _r("cambiar_vista", fijo={"modo": "invisible"}),
+               "minimizar": _r("cambiar_vista", fijo={"modo": "invisible"}),  # vistas internas: invisible = orbe, oculto = nada
+               "invisible": _r("cambiar_vista", fijo={"modo": "oculto"}),
                "tema": _r("cambiar_tema", {"tema": "cual"}),
-               "oculto": _r("cambiar_vista", fijo={"modo": "oculto"}),
                "pantalla": _r("mover_a_pantalla", {"cual": "cual", "donde": "donde"}),
                "quitar_tarjeta": _r("quitar_de_tira"),
                "fondo": _r("fondo", {"escena": "cual"}), "pantalla_completa": _r("pantalla_completa", {"que": "cual"})}),

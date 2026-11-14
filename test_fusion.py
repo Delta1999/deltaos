@@ -21,7 +21,9 @@ assert a._real("musica", {"accion": "pausa"}) == ("controlar_musica", {"accion":
 assert a._real("musica", {"accion": "poner", "busqueda": "lofi"}) == ("poner_musica", {"busqueda": "lofi"})
 assert a._real("memoria", {"accion": "recordar", "texto": "x"}) == ("recordar", {"nota": "x"})
 assert a._real("avisos", {"accion": "cancelar", "texto": "pizza", "tipo": "alarma"}) == ("cancelar_aviso", {"cual": "pizza"})
-assert a._real("vista", {"accion": "invisible", "cual": "reloj"}) == ("cambiar_vista", {"modo": "invisible"})
+# 14/11: «minimízate» deja el orbe (vista interna invisible) y «modo invisible» no deja nada (vista interna oculto)
+assert a._real("vista", {"accion": "minimizar", "cual": "reloj"}) == ("cambiar_vista", {"modo": "invisible"})
+assert a._real("vista", {"accion": "invisible"}) == ("cambiar_vista", {"modo": "oculto"})
 assert a._real("apuntes", {"accion": "clase", "tema": "4"}) == ("clase_a_apuntes", {"tema": "4"})
 assert a._real("claude", {"accion": "tarea_suelta", "mensaje": "m"}) == ("preguntar_a_claude", {"tarea": "m"})
 assert a._real("volumen", {"accion": "subir"}) == ("volumen", {"accion": "subir"})  # las no fusionadas, igual

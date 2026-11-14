@@ -469,15 +469,21 @@ async def sincronizar_skills(aplicar=""):
     return f"Actualizadas: {', '.join(hechas) or 'ninguna'}." + ((" Fallos: " + "; ".join(fallos) + ".") if fallos else "")
 
 
+# Nombres internos de la vista (los de ventana.sh) → cómo los llama el usuario desde el 14/11/2026:
+# «minimízate» deja solo el orbe (vista «invisible») y «modo invisible» no deja nada (vista «oculto»).
+NOMBRE_VISTA = {"panel": "panel completo", "invisible": "minimizado (solo el orbe)",
+                "oculto": "en modo invisible (nada en pantalla)"}
+
+
 async def cambiar_vista(modo):
     if modo not in ("panel", "invisible", "oculto"):
         return "Error: el modo es panel, invisible u oculto."
     panel.vista(modo)
     if modo == "oculto":
-        return ("Hecho: quitado el orbe. Sigo escuchando igual; dile que para recuperarlo basta con "
-                "pedir el modo invisible.")
+        return ("Hecho: modo invisible, no queda nada en pantalla, ni panel ni orbe. Sigo escuchando igual; "
+                "dile que para recuperarlo basta con decir «abre la terminal» (vuelve el panel completo).")
     if modo == "invisible":
-        return ("Hecho: modo invisible. En pantalla solo queda el orbe flotando: un clic encima le "
+        return ("Hecho: minimizado. En pantalla solo queda el orbe flotando: un clic encima le "
                 "enseña la barra de estado 5 segundos, doble clic abre el panel y arrastrándolo lo "
                 "cambia de sitio.")
     return f"Hecho: vista {modo}."
@@ -566,7 +572,7 @@ async def mostrar_en_tira(texto="", titulo="", segundos="", imagen=""):
     vista = panel._vista_actual()
     if not (vista.startswith("invisible") or vista == "panel"):
         return ("Error: ahora no hay ni panel ni orbe en pantalla. "
-                "Dilo en voz alta, o pon el panel o el modo invisible antes.")
+                "Dilo en voz alta, o abre el panel (o minimízate, que deja el orbe) antes.")
     url = ""
     if str(imagen or "").strip():
         im = str(imagen).strip()
@@ -616,7 +622,7 @@ async def fondo(escena):
     # Siempre, aunque ya esté en panel: escribir la vista hace que ventana.sh lo traiga al frente.
     # 21/10: el panel estaba en «panel» pero tapado por otras ventanas, y el fondo pedido no se veía.
     panel.vista("panel")  # en barra u oculto el panel no se ve, y el fondo va dentro del panel
-    return (f"Hecho: {NOMBRES.get(escena, escena)} a pantalla completa en el panel" + (f" (estaba en modo {antes}: he puesto el panel)" if antes != "panel" else "")
+    return (f"Hecho: {NOMBRES.get(escena, escena)} a pantalla completa en el panel" + (f" (estaba {NOMBRE_VISTA.get(antes.split('-')[0], antes)}: he puesto el panel)" if antes != "panel" else "")
             + ". Se quita con doble clic, Escape o la rueda del ratón; también sale solo cuando duermes.")
 
 
@@ -843,10 +849,11 @@ acciones.registrar([
                  "nada. Solo cuando el usuario, ya enterado, diga que sí, llámala otra vez con aplicar=si para bajarlas.",
                  {"aplicar": acciones._s("si = aplicar los cambios que ya le enseñaste; vacío = solo mirar")}, req=[]),
     acciones._fn("cambiar_vista",
-                 "Cambia la interfaz: panel completo, invisible (sin panel: solo el orbe flotando en una "
-                 "esquina del escritorio; un clic encima enseña la barra de estado 5 s y el doble clic abre el "
-                 "panel) u oculto (ni panel ni orbe; sigues escuchando). Úsalo cuando el usuario diga «panel completo», "
-                 "«abre el panel», «modo invisible», «quítate de en medio», «quita el orbe», «desaparece»…",
+                 "Cambia la interfaz: panel completo («panel completo», «abre el panel», «abre la terminal»), "
+                 "invisible = minimizado (sin panel: solo el orbe flotando en una esquina del escritorio; un clic "
+                 "encima enseña la barra de estado 5 s y el doble clic abre el panel; «minimízate», «quítate de en "
+                 "medio») u oculto = lo que el usuario llama «modo invisible» (ni panel ni orbe, nada en pantalla; "
+                 "sigues escuchando; «modo invisible», «quita el orbe», «desaparece»).",
                  {"modo": acciones._s("panel | invisible | oculto")}),
     acciones._fn("fondo",
                  "Pone ya a pantalla completa en el panel una escena (y es también la que sale cuando duermes): orbe1 (una esfera de alambre que se deforma con la voz, «pon el orbe», «pon la esfera»), orbe2 (la gota blanca, «pon el orbe 2»), reloj grande, "
