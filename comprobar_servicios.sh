@@ -25,6 +25,13 @@ if ! pgrep -x kdeconnectd >/dev/null; then
   pgrep -x kdeconnectd >/dev/null || { log "⚠️ KDE Connect no arranca (móvil sin avisos)"; MAL=1; }
 fi
 
+# OmniRoute (modo teclado y coordinador del Equipo): servicio de usuario en 20128; tarda ~20 s en levantar
+if ! systemctl --user is-active -q omniroute.service; then
+  log "OmniRoute estaba parado → lo arranco"
+  systemctl --user start omniroute.service
+  systemctl --user is-active -q omniroute.service || { log "⚠️ OmniRoute no arranca (sin teclado ni Equipo)"; MAL=1; }
+fi
+
 # Programas que usan las herramientas
 for p in parec pactl wpctl kdotool kscreen-doctor qdbus-qt6 spectacle chromium-browser mpv yt-dlp claude notify-send wl-copy; do
   command -v "$p" >/dev/null || { log "⚠️ falta el programa $p"; MAL=1; }
