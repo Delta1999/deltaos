@@ -859,7 +859,8 @@ def _poner(tid: str, **kw) -> dict:
 
 def _agy(cwd, encargo: str, modelo: str, modo: str) -> dict:
     cmd = ["agy", "-p", encargo, "--model", modelo.removeprefix("antigravity/"), "--mode", modo,
-           "--output-format", "json", "--print-timeout", "600s"]
+           "--output-format", "json", "--print-timeout", "600s",
+           "--dangerously-skip-permissions"]     # lo que hace agy-fast: en headless no puede pedir permiso y sin esto se queda sin respuesta
     try:
         p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=660)
     except subprocess.TimeoutExpired:
@@ -904,7 +905,7 @@ def _dirigir(tid: str) -> None:
     brief = ""
     try:
         r = con_candidatos("explorar", lambda m, pv: _agy(
-            wt, "Explora este repo SOLO para preparar el trabajo. Usa solo las herramientas de lectura y búsqueda de ficheros; NO uses terminal ni comandos de shell (en modo headless se deniegan y te quedas sin respuesta) ni cambies nada. Indica qué ficheros y funciones tocan "
+            wt, "Explora este repo SOLO para preparar el trabajo. Solo lectura: puedes listar y buscar (ls, grep, cat), pero no cambies nada ni hagas push. Indica qué ficheros y funciones tocan "
                 f"esta petición, qué riesgos hay y qué pruebas existen. Máximo 15 líneas.\nPetición: {e['peticion_completa']}", m, "plan"))
         brief = r["texto"]
         (_dir(tid) / "brief.md").write_text(brief)
