@@ -235,6 +235,24 @@ def test_planes_persisten_en_disco():
     print("✓ planes: persisten en disco; ocupado y plan inexistente dan error claro")
 
 
+def test_codex_lee_respuesta_y_tokens():
+    import types
+    salida = ('{"type":"item.completed","item":{"type":"agent_message","text":"hecho"}}\nruido\n'
+              '{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":5}}\n')
+    orig = q.subprocess.run
+    try:
+        q.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0, stdout=salida, stderr="")
+        assert q._codex("/tmp", "x") == {"texto": "hecho", "tokens": 15, "segundos": 0}
+        q.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=1, stdout="", stderr="boom")
+        try:
+            q._codex("/tmp", "x"); assert False
+        except RuntimeError as x:
+            assert "boom" in str(x)
+    finally:
+        q.subprocess.run = orig
+    print("✓ codex: lee respuesta y tokens del JSON; fallo → error")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

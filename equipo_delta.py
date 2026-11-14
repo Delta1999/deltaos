@@ -144,6 +144,9 @@ def _abrir_pantalla():
 
 
 async def equipo_agentes(accion: str = "estado", peticion: str = ""):
+    if accion == "probar":
+        r = await asyncio.to_thread(equipo.probar_agentes)
+        return "Prueba de cada agente: " + "; ".join(f"{k}: {v}" for k, v in r.items())
     if accion == "abrir":
         _abrir_pantalla()
         return "Hecho: pantalla del equipo abierta."
@@ -175,7 +178,7 @@ async def equipo_agentes(accion: str = "estado", peticion: str = ""):
             return "Error: " + l["error"]
         pasos = " → ".join(s["capacidad"] for s in plan["pasos"])
         return f"En marcha ({pasos}). {plan.get('respuesta', '')} Te aviso al terminar."
-    return "Error: accion es pedir | estado | abrir | adelante | sin_paralelo."
+    return "Error: accion es pedir | estado | probar | abrir | adelante | sin_paralelo."
 
 
 acciones.registrar([
@@ -183,8 +186,8 @@ acciones.registrar([
                  "Equipo de agentes de programación (coordinador Gemini, Claude implementa, Codex revisa, Antigravity verifica la "
                  "interfaz, OmniRoute lo pesado) sobre los repos de Delta y WORMHOLE. accion=pedir: le encarga la petición y la pone "
                  "en marcha (trabaja en ramas propias, nunca hace push); avisa al terminar. accion=estado: qué hace y cuánta cuota "
-                 "queda. accion=abrir: enseña su pantalla en el panel («enséñame el equipo»). Si una tarea te pregunta algo (¿los dejo competir?, "
+                 "queda. accion=probar: comprueba de verdad que Claude, Codex, Antigravity y OmniRoute responden («¿están operativos?»). accion=abrir: enseña su pantalla en el panel («enséñame el equipo»). Si una tarea te pregunta algo (¿los dejo competir?, "
                  "puerta del diseño 3D) o hay un plan sin lanzar: accion=adelante (sí, sigue) o accion=sin_paralelo (no compitan).",
-                 {"accion": acciones._s("pedir | estado | abrir | adelante | sin_paralelo"), "peticion": acciones._s("lo que tiene que hacer el equipo (para pedir)")},
+                 {"accion": acciones._s("pedir | estado | probar | abrir | adelante | sin_paralelo"), "peticion": acciones._s("lo que tiene que hacer el equipo (para pedir)")},
                  req=["accion"]),
 ], [equipo_agentes])

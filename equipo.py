@@ -866,6 +866,33 @@ def _agy(cwd, encargo: str, modelo: str, modo: str) -> dict:
     return _leer_agy(p.stdout)
 
 
+def _codex(cwd, encargo: str, modelo: str = "", escribir: bool = True, tiempo: int = 600) -> dict:
+    """codex exec en un directorio (CLI de OpenAI con el login de ChatGPT). Sin la config de usuario (sus MCP solo meten ruido)."""
+    cmd = [os.path.expanduser("~/.npm-global/bin/codex"), "exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
+           "--sandbox", "workspace-write" if escribir else "read-only", "--json", "-C", str(cwd)]
+    if modelo:
+        cmd += ["-m", modelo]
+    t0 = time.time()
+    try:
+        p = subprocess.run(cmd + [encargo], capture_output=True, text=True, timeout=tiempo, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"codex no terminó en {tiempo} s") from None
+    texto, tokens = "", 0
+    for linea in p.stdout.splitlines():
+        try:
+            j = json.loads(linea)
+        except ValueError:
+            continue
+        if j.get("type") == "item.completed" and j.get("item", {}).get("type") == "agent_message":
+            texto = j["item"].get("text", texto)
+        elif j.get("type") == "turn.completed":
+            u = j.get("usage", {})
+            tokens = u.get("input_tokens", 0) + u.get("output_tokens", 0)
+    if p.returncode or not texto:
+        raise RuntimeError(f"codex salió con {p.returncode}: {(p.stderr or p.stdout)[-200:]}")
+    return {"texto": texto, "tokens": tokens, "segundos": round(time.time() - t0)}
+
+
 def _dirigir(tid: str) -> None:
     """Explorador (Gemini: brief) → director (Claude en modo plan: reparto y modo). Nunca es fatal:
     si algo falla se sigue con el reparto de Gemini."""
@@ -929,15 +956,22 @@ def _diff_agente(tid: str, agente: str) -> str:
 
 def ejecutar_competir(tid: str, que: str, llamar=_llamar) -> dict:
     """Claude y un rival hacen lo mismo en ramas distintas; un juez elige y la rama de «claude» queda con el ganador.
-    El rival es Antigravity (agy); si falla, otro Claude por OmniRoute (no hay CLI de Codex)."""
+    El rival es Codex (CLI de OpenAI); si falla, Antigravity (agy); y si no, otro Claude por OmniRoute."""
     from concurrent.futures import ThreadPoolExecutor
     preparar_worktree(tid, "claude")
     rival_wt = str(preparar_worktree(tid, "rival"))
 
     def a_rival():
+        orden = que + "\nHaz el cambio mínimo en este directorio; no hagas commit ni push."
         try:
-            return con_candidatos("explorar", lambda m, pv: _agy(
-                rival_wt, que + "\nHaz el cambio mínimo en este directorio; no hagas commit ni push.", m, "accept-edits"))
+            if not disponible("chatgpt_go"):
+                raise RuntimeError("codex sin cuota")
+            return _codex(rival_wt, orden)
+        except Exception as x:
+            if es_error_de_cuota(str(x)):
+                marcar_agotado("chatgpt_go", horas=1)
+        try:
+            return con_candidatos("explorar", lambda m, pv: _agy(rival_wt, orden, m, "accept-edits"))
         except Exception:
             return con_candidatos("implementar", lambda m, pv: _claude(tid, que, m, pv, agente="rival"))
 
@@ -1125,3 +1159,31 @@ def continuar(tid: str, ejecutores: dict | None = None, paralelo: bool | None = 
                                "Mira la rama y di «adelante» para seguir con la siguiente.", pregunta="puerta")
     rama = estado(tid)["agentes"].get("claude", {}).get("rama")
     return fin("hecha", f"rama {rama} lista para revisar" if rama else "resultado en resultado.md")
+
+
+def probar_agentes() -> dict:
+    """Pregunta «responde OK» a cada agente (consume una petición mínima de cada uno). {agente: 'OK' | motivo del fallo}."""
+    from concurrent.futures import ThreadPoolExecutor
+    from teclado import BASE
+    tmp = Path(os.environ.get("TMPDIR", "/tmp"))
+    ping = "Responde únicamente con la palabra OK. No uses ninguna herramienta."
+
+    def claude():
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "OMNIROUTE_"))}
+        p = subprocess.run(["claude", "-p", ping], capture_output=True, text=True, timeout=90, env=env, cwd=tmp, stdin=subprocess.DEVNULL)
+        if p.returncode or not p.stdout.strip():
+            raise RuntimeError((p.stderr or p.stdout)[-150:])
+
+    pruebas = {"claude": claude,
+               "codex": lambda: _codex(tmp, ping, escribir=False, tiempo=90),
+               "antigravity": lambda: _agy(tmp, ping, CAPACIDADES["explorar"][0][1], "plan"),
+               "omniroute": lambda: _llamar(CAPACIDADES["pesado"][0][1], [{"role": "user", "content": ping}], 20)}
+    def una(k):
+        try:
+            pruebas[k]()
+            return "OK"
+        except Exception as x:
+            return str(x)[:150] or "falló"
+    with ThreadPoolExecutor(len(pruebas)) as ex:
+        fut = {k: ex.submit(una, k) for k in pruebas}
+        return {k: f.result() for k, f in fut.items()}
