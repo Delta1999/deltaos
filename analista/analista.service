@@ -1,0 +1,17 @@
+[Unit]
+Description=Analista diario de anuncios (Gemini)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=Jose
+WorkingDirectory=/home/Jose/analista
+ExecStart=/home/Jose/wallapop-scraper/venv/bin/python /home/Jose/analista/analista.py
+Nice=10
+CPUWeight=20
+CPUQuota=60%
+MemoryMax=300M
+TimeoutStartSec=3h
+NoNewPrivileges=true
+PrivateTmp=true

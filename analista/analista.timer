@@ -1,0 +1,10 @@
+[Unit]
+Description=Analista diario de anuncios a la 01:00
+
+[Timer]
+OnCalendar=*-*-* 01:00:00
+Persistent=false
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""Analista diario de anuncios (caja de la impresora).
+
+Lee los anuncios que ya reúne el bot de Wallapop (chollos_detectados.json + deals.db),
+los pasa por Gemini en dos pasadas (texto y luego fotos) y manda a Telegram los que
+merecen la pena. Los veredictos los calcula el código, no el modelo.
+
+Solo usa la biblioteca estándar y, para buscar comparables, el WallapopScraper del bot
+(se importa, no se modifica). Se ejecuta con el python del venv del scraper.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import datetime as dt
+import html
+import json
+import os
+import re
+import sqlite3
+import statistics
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+BOT = Path(os.environ.get("ANALISTA_BOT_DIR", "/home/Jose/wallapop-scraper"))
+MOONRAKER = "http://127.0.0.1:7125/printer/objects/query?print_stats"
+CASA = (36.4189, -6.1494)  # Chiclana
+
+# --- Qué analizar ---------------------------------------------------------------------
+REPARACION = {
+    "rep_portatiles", "rep_macbook_flex", "rep_arranque", "rep_torres", "rep_monitores",
+    "rep_moviles_carga", "rep_impresoras3d", "rep_jbl", "rep_auriculares", "rep_objetivos",
+}
+INFRAVALORADO = {
+    "flip_relojes", "flip_drones", "flip_electro", "flip_herramienta", "flip_audio",
+    "antiguedades_vintage", "vintage_joyas", "lotes_antiguedades_vaciado", "informatica_retro",
+    "impresora_3d", "bambu_lab", "core_xy", "impresoras_multicolor", "tablets_ipad_galaxy",
+    "apple_imac27_5k_2017",
+}
+FILTROS_TEXTO = {  # categoría -> regex que debe aparecer en título+descripción
+    "apple_imac27_5k_2017": r"\b32\s?gb\b|\b32\s?gigas?\b|\b32\s?g\b",
+}
+
+# --- Umbrales del veredicto (se calculan en código) -----------------------------------
+DIGNO_NETO, DIGNO_PCT, MIRAR_NETO, TOPE_INVERSION = 25.0, 0.30, 15.0, 300.0
+
+MAX_FASE1_POR_LLAMADA = 20
+MAX_FOTOS = 4
+RE_AVERIA = re.compile(r"aver|rot[oa]\b|no (funciona|enciende|arranca)|despiece|piezas|repara", re.I)
+
+
+def veredicto(precio: float, reventa: float, coste_rep: float, confianza: str) -> tuple[str, float]:
+    """Devuelve (digno|mirar|descartar, beneficio neto estimado)."""
+    inversion = precio + coste_rep
+    neto = reventa - inversion
+    if reventa <= 0 or precio <= 0:
+        return "descartar", neto
+    pct = neto / precio
+    if neto >= DIGNO_NETO and pct >= DIGNO_PCT and inversion <= TOPE_INVERSION:
+        return ("digno" if confianza != "baja" else "mirar"), neto
+    if neto >= MIRAR_NETO and inversion <= TOPE_INVERSION:
+        return "mirar", neto
+    return "descartar", neto
+
+
+def leer_env(ruta: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    try:
+        for linea in ruta.read_text().splitlines():
+            linea = linea.strip().removeprefix("export ").strip()
+            if "=" in linea and not linea.startswith("#"):
+                k, v = linea.split("=", 1)
+                out[k.strip()] = v.strip().strip("'\"")
+    except OSError:
+        pass
+    return out
+
+
+ENV = {**leer_env(BOT / ".env"), **leer_env(AQUI / ".env"), **os.environ}
+MODELO = ENV.get("ANALISTA_MODEL", "gemini-3.7-flash")
+USO = {"in": 0, "out": 0, "llamadas": 0}
+
+
+# --- Gemini por REST ------------------------------------------------------------------
+def gemini(partes: list[dict], sistema: str, esquema: dict) -> dict | list:
+    clave = ENV.get("GEMINI_API_KEY")
+    if not clave:
+        sys.exit("Falta GEMINI_API_KEY en el .env del analista")
+    cuerpo = {
+        "systemInstruction": {"parts": [{"text": sistema}]},
+        "contents": [{"role": "user", "parts": partes}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseSchema": esquema,
+            "temperature": 0.3,
+        },
+    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO}:generateContent"
+    datos = json.dumps(cuerpo).encode()
+    for intento in range(5):
+        req = urllib.request.Request(
+            url, datos, {"Content-Type": "application/json", "x-goog-api-key": clave}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                resp = json.load(r)
+            uso = resp.get("usageMetadata", {})
+            USO["in"] += uso.get("promptTokenCount", 0)
+            USO["out"] += uso.get("candidatesTokenCount", 0) + uso.get("thoughtsTokenCount", 0)
+            USO["llamadas"] += 1
+            return json.loads(resp["candidates"][0]["content"]["parts"][0]["text"])
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 503) and intento < 4:
+                time.sleep(5 * 2 ** intento)
+                continue
+            raise RuntimeError(f"Gemini HTTP {e.code}: {e.read()[:300]!r}") from None
+        except (KeyError, IndexError, json.JSONDecodeError) as e:
+            if intento < 4:
+                time.sleep(3)
+                continue
+            raise RuntimeError(f"Respuesta de Gemini ilegible: {e}") from None
+    raise RuntimeError("Gemini no respondió")
+
+
+# --- Candidatos -----------------------------------------------------------------------
+def candidatos(horas: int, cats: set[str] | None) -> list[dict]:
+    items = json.loads((BOT / "chollos_detectados.json").read_text())
+    desde = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=horas)).isoformat()
+    con = sqlite3.connect(BOT / "deals.db")
+    vistos = dict(con.execute("SELECT item_id, first_seen_at FROM seen_deals WHERE first_seen_at >= ?", (desde,)))
+    con.close()
+    permitidas = cats or (REPARACION | INFRAVALORADO)
+    out = []
+    for it in items:
+        cid = it.get("category_id")
+        if cid not in permitidas or it["id"] not in vistos or it.get("reserved"):
+            continue
+        filtro = FILTROS_TEXTO.get(cid)
+        if filtro and not re.search(filtro, f"{it.get('title','')} {it.get('description','')}", re.I):
+            continue
+        it["tipo"] = "reparar" if cid in REPARACION else "infravalorado"
+        out.append(it)
+    return out
+
+
+def texto_anuncio(i: int, it: dict) -> str:
+    km = it.get("km_casa")
+    ref = it.get("market_ref_price") or 0
+    return (
+        f"[{i}] {it.get('title','')} | {it.get('price')} € | {it.get('city','?')}"
+        f"{f' ({km:.0f} km)' if km is not None else ''} | categoría: {it.get('category_name')}"
+        f"{f' | ref. mercado: {ref:.0f} €' if ref else ''}\n"
+        f"    {(it.get('description') or '').strip()[:1200]}"
+    )
+
+
+# --- Fase 1: texto ---------------------------------------------------------------------
+SIS1 = """Eres el filtro previo de un revendedor español de segunda mano que sabe de electrónica y tiene soldador.
+Recibes anuncios de Wallapop. Marca pasa=true si hay una oportunidad POSIBLE: (a) está roto/averiado pero la
+avería parece barata de arreglar (cable, conector, condensador, pocos tornillos, soldadura, limpieza, software),
+o (b) el vendedor parece no conocer el valor de lo que vende (precio muy por debajo de lo normal, producto
+antiguo/valioso descrito sin detalle), aunque funcione. Sé permisivo: ante la duda, pasa=true.
+Descarta (pasa=false): estafas, piezas sueltas o cajas vacías, averías caras o imposibles (pantalla rota de TV
+grande, placa base quemada sin esquema, bloqueos por iCloud/cuenta), precios absurdos, o nada que ganar.
+Responde para cada anuncio con su número n, pasa y un motivo de pocas palabras."""
+ESQ1 = {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+    "n": {"type": "INTEGER"}, "pasa": {"type": "BOOLEAN"}, "motivo": {"type": "STRING"}},
+    "required": ["n", "pasa", "motivo"]}}
+
+
+def fase1(lote: list[dict]) -> dict[int, dict]:
+    txt = "\n\n".join(texto_anuncio(i, it) for i, it in enumerate(lote))
+    res = gemini([{"text": txt}], SIS1, ESQ1)
+    return {r["n"]: r for r in res if isinstance(r.get("n"), int)}
+
+
+# --- Fase 2: fotos ----------------------------------------------------------------------
+SIS2 = """Eres un técnico y revendedor español de segunda mano (taller con soldador, sabe de electrónica) que
+evalúa un anuncio de Wallapop con sus fotos para decidir si merece la pena comprarlo, arreglarlo si hace falta y
+revenderlo en Wallapop en Cádiz. Sé realista y prudente: no inventes; si no se ve o no se sabe, dilo y baja la
+confianza. Comprueba si las fotos casan con la descripción (estado real, daños, piezas que faltan, modelo exacto).
+- coste_reparacion: euros de piezas/herramienta, 0 si no hay que reparar. Si la avería no es arreglable con soldador
+  y herramientas básicas, o no se sabe cuál es, pon reparable=false.
+- precio_reventa: lo que se pediría de forma realista por el aparato ya listo (arreglado o tal cual) y se vendería
+  en un mes en Wallapop, en euros. 0 si no lo sabes.
+- confianza: alta solo si el modelo y el fallo están claros; baja si hay dudas serias.
+- busqueda_comparables: 2-5 palabras (marca + modelo) para buscar el mismo producto en Wallapop.
+- merece_la_pena: false si tú NO lo comprarías con estos datos (avería fuera de alcance, sin margen real, dudas
+  serias); que_hacer debe ser coherente con esto: si es false, di en una frase por qué no.
+- que_hacer: pasos concretos y breves (qué revisar/arreglar). preguntas_vendedor: 1-3 preguntas clave."""
+ESQ2 = {"type": "OBJECT", "properties": {
+    "modelo": {"type": "STRING"}, "busqueda_comparables": {"type": "STRING"},
+    "estado_real": {"type": "STRING"}, "fotos_coinciden": {"type": "BOOLEAN"},
+    "fallo": {"type": "STRING"}, "reparable": {"type": "BOOLEAN"},
+    "coste_reparacion": {"type": "NUMBER"}, "precio_reventa": {"type": "NUMBER"},
+    "confianza": {"type": "STRING", "enum": ["alta", "media", "baja"]},
+    "que_hacer": {"type": "STRING"}, "preguntas_vendedor": {"type": "STRING"},
+    "riesgos": {"type": "STRING"}, "merece_la_pena": {"type": "BOOLEAN"}},
+    "required": ["merece_la_pena", "modelo", "busqueda_comparables", "estado_real", "fotos_coinciden", "fallo", "reparable",
+                 "coste_reparacion", "precio_reventa", "confianza", "que_hacer", "preguntas_vendedor", "riesgos"]}
+
+
+def foto(url: str) -> dict | None:
+    chica = re.sub(r"pictureSize=W\d+", "pictureSize=W640", url)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(chica, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as r:
+            return {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(r.read()).decode()}}
+    except Exception:
+        return None
+
+
+def fase2(it: dict) -> dict:
+    partes: list[dict] = [{"text": texto_anuncio(0, it)}]
+    partes += [f for f in (foto(u) for u in (it.get("images") or [])[:MAX_FOTOS]) if f]
+    return gemini(partes, SIS2, ESQ2)
+
+
+def mediana_comparables(consulta: str, precio_ref: float) -> tuple[float, int] | None:
+    """Mediana de precios de anuncios parecidos en Wallapop (usa el WallapopScraper del bot)."""
+    try:
+        sys.path.insert(0, str(BOT))
+        from scraper import WallapopScraper  # type: ignore
+        res = WallapopScraper(delay_seconds=0.5).search(
+            consulta, max_items=40, latitude=CASA[0], longitude=CASA[1])
+    except Exception:
+        return None
+    precios = [r["price"] for r in res
+               if r.get("price") and not r.get("reserved") and not RE_AVERIA.search(r.get("title", ""))
+               and r["price"] > max(5.0, precio_ref * 0.4)]
+    if len(precios) < 5:
+        return None
+    return float(statistics.median(precios)), len(precios)
+
+
+# --- Salida -------------------------------------------------------------------------------
+def tarjeta(it: dict, a: dict, v: str, neto: float, html_fmt: bool = True) -> str:
+    esc = html.escape if html_fmt else (lambda s: s)
+    km = it.get("km_casa")
+    donde = f"{it.get('city','?')}" + (f" ({km:.0f} km de Chiclana)" if km is not None else "")
+    icono = "✅" if v == "digno" else "👀"
+    enlace = it.get("url", "")
+    titulo = esc(it.get("title", ""))
+    cab = f'<a href="{enlace}">{titulo}</a>' if html_fmt else f"{titulo}\n{enlace}"
+    comp = f" (mediana de {a['_n_comp']} parecidos)" if a.get("_n_comp") else ""
+    return (
+        f"{icono} <b>{v.upper()}</b> · confianza {a['confianza']}\n{cab}\n"
+        f"📍 {esc(donde)}\n"
+        f"💶 Pide {it.get('price'):g} € → reventa ≈ {a['_reventa']:g} €{comp}\n"
+        f"🔧 Reparación ≈ {a['coste_reparacion']:g} € · beneficio neto ≈ <b>{neto:+.0f} €</b>\n\n"
+        f"<b>Qué falla:</b> {esc(a['fallo'])}\n<b>Qué hacer:</b> {esc(a['que_hacer'])}\n"
+        f"<b>Pregunta al vendedor:</b> {esc(a['preguntas_vendedor'])}\n<b>Ojo:</b> {esc(a['riesgos'])}"
+    ).replace("<b>", "<b>" if html_fmt else "").replace("</b>", "</b>" if html_fmt else "")
+
+
+def telegram(texto: str) -> None:
+    tok, chat = ENV.get("TELEGRAM_BOT_TOKEN"), ENV.get("TELEGRAM_CHAT_ID")
+    if not tok or not chat:
+        print("⚠️ sin credenciales de Telegram", file=sys.stderr)
+        return
+    cuerpo = json.dumps({"chat_id": chat, "text": texto[:4000], "parse_mode": "HTML",
+                         "disable_web_page_preview": True}).encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendMessage", cuerpo,
+                                 {"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=30).read()
+    except Exception as e:
+        print(f"⚠️ Telegram falló: {e}", file=sys.stderr)
+
+
+def imprimiendo() -> bool:
+    try:
+        with urllib.request.urlopen(MOONRAKER, timeout=5) as r:
+            return json.load(r)["result"]["status"]["print_stats"]["state"] in ("printing", "paused")
+    except Exception:
+        return False  # sin respuesta de Moonraker: no hay impresión que proteger
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--horas", type=int, default=26, help="ventana de anuncios nuevos")
+    ap.add_argument("--limite", type=int, default=400, help="máx. anuncios en fase 1")
+    ap.add_argument("--max-fotos", type=int, default=30, help="máx. anuncios en fase 2")
+    ap.add_argument("--cat", action="append", help="solo estas categorías")
+    ap.add_argument("--sin-telegram", action="store_true")
+    ap.add_argument("--sin-guardar", action="store_true", help="no apunta los ids como analizados")
+    ap.add_argument("--forzar", action="store_true", help="ignora el guardián de impresión")
+    args = ap.parse_args()
+
+    if not args.forzar and imprimiendo():
+        print("Impresión en curso: no analizo esta noche.")
+        return 0
+
+    (AQUI / "informes").mkdir(exist_ok=True)
+    db = sqlite3.connect(AQUI / "analisis.db")
+    db.execute("CREATE TABLE IF NOT EXISTS analizados(item_id TEXT PRIMARY KEY, fecha TEXT, fase INT, veredicto TEXT, datos TEXT)")
+    hechos = {r[0] for r in db.execute("SELECT item_id FROM analizados")}
+    cands = [c for c in candidatos(args.horas, set(args.cat) if args.cat else None) if c["id"] not in hechos]
+    cands = cands[: args.limite]
+    print(f"Candidatos nuevos: {len(cands)} · modelo {MODELO}")
+
+    hoy = dt.date.today().isoformat()
+
+    def apuntar(it, fase, ver, datos):
+        if not args.sin_guardar:
+            db.execute("INSERT OR REPLACE INTO analizados VALUES(?,?,?,?,?)",
+                       (it["id"], hoy, fase, ver, json.dumps(datos, ensure_ascii=False)))
+            db.commit()
+
+    # Fase 1
+    pasan = []
+    for i in range(0, len(cands), MAX_FASE1_POR_LLAMADA):
+        lote = cands[i:i + MAX_FASE1_POR_LLAMADA]
+        try:
+            res = fase1(lote)
+        except RuntimeError as e:
+            print(f"⚠️ fase 1: {e}", file=sys.stderr)
+            continue
+        for n, it in enumerate(lote):
+            r = res.get(n)
+            if r is None or r["pasa"]:
+                pasan.append(it)  # sin respuesta = permisivo
+            else:
+                apuntar(it, 1, "descartar", r)
+        time.sleep(1)
+    print(f"Pasan a fotos: {len(pasan)} de {len(cands)}")
+
+    # Fase 2
+    dignos, mirar = [], []
+    for it in pasan[: args.max_fotos]:
+        try:
+            a = fase2(it)
+        except RuntimeError as e:
+            print(f"⚠️ fase 2 ({it['id']}): {e}", file=sys.stderr)
+            continue
+        precio = float(it.get("price") or 0)
+        reventa = float(a["precio_reventa"] or 0)
+        if not a["reparable"] and it["tipo"] == "reparar":
+            reventa = 0.0
+        comp = mediana_comparables(a["busqueda_comparables"], precio) if reventa > 0 else None
+        if comp:
+            reventa = min(reventa, comp[0]) if reventa else comp[0]  # el menor: prudencia
+            a["_n_comp"] = comp[1]
+        if not a["fotos_coinciden"] and a["confianza"] == "alta":
+            a["confianza"] = "media"
+        a["_reventa"] = reventa
+        v, neto = veredicto(precio, reventa, float(a["coste_reparacion"] or 0), a["confianza"])
+        if not a.get("merece_la_pena", True):
+            v = "descartar"
+        a["_neto"] = neto
+        apuntar(it, 2, v, a)
+        print(f"  {v:9} {neto:+6.0f} € · {it['title'][:50]} ({precio:g} €)")
+        if v == "digno":
+            dignos.append((it, a, neto))
+        elif v == "mirar":
+            mirar.append((it, a, neto))
+        time.sleep(1)
+
+    # Informe
+    lineas = [f"# Informe {hoy}\n", f"Modelo {MODELO} · {len(cands)} anuncios · {len(pasan)} a fotos · "
+              f"{USO['llamadas']} llamadas · {USO['in']} tokens de entrada / {USO['out']} de salida\n"]
+    for titulo, lista in (("Dignos", dignos), ("Para mirar", mirar)):
+        lineas.append(f"\n## {titulo} ({len(lista)})\n")
+        for it, a, neto in lista:
+            lineas.append(re.sub(r"<[^>]+>", "", tarjeta(it, a, "digno" if lista is dignos else "mirar", neto, False)) + "\n")
+    (AQUI / "informes" / f"{hoy}.md").write_text("\n".join(lineas))
+
+    if not args.sin_telegram:
+        for it, a, neto in sorted(dignos, key=lambda x: -x[2]):
+            telegram(tarjeta(it, a, "digno", neto))
+            time.sleep(1)
+        if mirar:
+            resumen = "👀 <b>Para mirar</b>\n" + "\n".join(
+                f'• <a href="{it.get("url","")}">{html.escape(it.get("title","")[:60])}</a> — '
+                f'{it.get("price"):g} € → ≈{a["_reventa"]:g} € ({neto:+.0f} €, {a["confianza"]}) · {html.escape(a["fallo"][:80])}'
+                for it, a, neto in sorted(mirar, key=lambda x: -x[2])[:15])
+            telegram(resumen)
+        if not dignos and not mirar:
+            telegram(f"🌙 Analista {hoy}: {len(cands)} anuncios revisados, nada que merezca la pena.")
+    print(f"Dignos {len(dignos)} · para mirar {len(mirar)} · tokens {USO['in']}/{USO['out']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
