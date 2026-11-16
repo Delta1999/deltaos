@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Despliega el analista en la caja de la impresora (root@192.168.0.102 por la LAN).
+# Despliega el analista en la caja de la impresora (root@100.114.68.63 por Tailscale).
 # Uso: ./instalar.sh            -> copia el código y las unidades (el timer NO se activa)
 #      ./instalar.sh --timer    -> además activa el timer de las 01:00
 # La clave de Gemini se copia del .env de Delta una sola vez, sin imprimirla.
 set -euo pipefail
 cd "$(dirname "$0")"
-CAJA="${CAJA:-root@192.168.0.102}"
+CAJA="${CAJA:-root@100.114.68.63}"
 DEST=/home/Jose/analista
 
 ssh "$CAJA" "install -d -o Jose -g Jose $DEST $DEST/informes"
