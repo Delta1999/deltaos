@@ -310,6 +310,9 @@ def main() -> int:
                        (it["id"], hoy, fase, ver, json.dumps(datos, ensure_ascii=False)))
             db.commit()
 
+    # Anuncios que Gemini no pudo analizar: no se apuntan, así que se reintentan en la siguiente pasada
+    fallos = {"fase 1": 0, "fase 2": 0}
+
     # Fase 1
     pasan = []
     for i in range(0, len(cands), MAX_FASE1_POR_LLAMADA):
@@ -318,6 +321,7 @@ def main() -> int:
             res = fase1(lote)
         except RuntimeError as e:
             print(f"⚠️ fase 1: {e}", file=sys.stderr)
+            fallos["fase 1"] += len(lote)
             continue
         for n, it in enumerate(lote):
             r = res.get(n)
@@ -335,6 +339,7 @@ def main() -> int:
             a = fase2(it)
         except RuntimeError as e:
             print(f"⚠️ fase 2 ({it['id']}): {e}", file=sys.stderr)
+            fallos["fase 2"] += 1
             continue
         precio = float(it.get("price") or 0)
         reventa = float(a["precio_reventa"] or 0)
@@ -378,7 +383,11 @@ def main() -> int:
                 f'{it.get("price"):g} € → ≈{a["_reventa"]:g} € ({neto:+.0f} €, {a["confianza"]}) · {html.escape(a["fallo"][:80])}'
                 for it, a, neto in sorted(mirar, key=lambda x: -x[2])[:15])
             telegram(resumen)
-        if not dignos and not mirar:
+        if sum(fallos.values()):
+            telegram(f"⚠️ Analista {hoy}: Gemini falló en {fallos['fase 1']} anuncios (texto) y "
+                     f"{fallos['fase 2']} (fotos); quedan sin revisar y se reintentan en la próxima pasada. "
+                     f"Dignos {len(dignos)}, para mirar {len(mirar)}.")
+        elif not dignos and not mirar:
             telegram(f"🌙 Analista {hoy}: {len(cands)} anuncios revisados, nada que merezca la pena.")
     print(f"Dignos {len(dignos)} · para mirar {len(mirar)} · tokens {USO['in']}/{USO['out']}")
     return 0
