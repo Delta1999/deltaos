@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-17",
+  "t": "El panel se adapta solo cuando pones el portátil de lado (pantalla vertical): una columna, pie en 2×2 y cabecera que envuelve.",
+  "como": "gira la pantalla y el panel se reorganiza",
+  "voz": false
+ },
+ {
+  "f": "2026-11-17",
   "t": "En la tarjeta Sistema del panel hay un deslizador de rendimiento del portátil (Eco, Normal, Turbo) y un interruptor para poner los ventiladores a tope (al apagarlo vuelven al automático).",
   "como": "toca Eco, Normal o Turbo en la tarjeta Sistema",
   "voz": false
