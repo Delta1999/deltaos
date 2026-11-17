@@ -15,7 +15,7 @@ FAN = Path("/proc/acpi/ibm/fan")
 MODOS = {
     "eco":    ("power",               8_000_000, 12_000_000, 1),
     "normal": ("balance_performance", 15_000_000, 25_000_000, 1),
-    "turbo":  ("performance",         25_000_000, 35_000_000, 0),
+    "turbo":  ("performance",         20_000_000, 28_000_000, 0),
 }
 
 
@@ -62,7 +62,11 @@ def aplicar_modo(modo):
 
 
 def fijar_ventiladores(a_tope):
-    _root(f"echo level {'full-speed' if a_tope else 'auto'} > /proc/acpi/ibm/fan")
+    # thinkfan reescribe el nivel cada pocos segundos: se para mientras esté «a tope» y se arranca al soltarlo
+    if a_tope:
+        _root("systemctl stop thinkfan; echo level disengaged > /proc/acpi/ibm/fan")
+    else:
+        _root("echo level auto > /proc/acpi/ibm/fan; systemctl start thinkfan")
 
 
 if __name__ == "__main__":
