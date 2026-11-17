@@ -1,5 +1,5 @@
 [Unit]
-Description=Analista diario de anuncios (Gemini)
+Description=Analista de anuncios nuevos (Gemini)
 After=network-online.target
 Wants=network-online.target
 
@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=oneshot
 User=Jose
 WorkingDirectory=/home/Jose/analista
-ExecStart=/home/Jose/wallapop-scraper/venv/bin/python /home/Jose/analista/analista.py
+ExecStart=/home/Jose/wallapop-scraper/venv/bin/python /home/Jose/analista/analista.py --horas 3
 Nice=10
 CPUWeight=20
 CPUQuota=60%

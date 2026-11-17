@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Despliega el analista en la caja de la impresora (root@100.114.68.63 por Tailscale).
 # Uso: ./instalar.sh            -> copia el código y las unidades (el timer NO se activa)
-#      ./instalar.sh --timer    -> además activa el timer de las 01:00
+#      ./instalar.sh --timer    -> además activa el timer (cada ~12 min, tras cada barrido)
 # La clave de Gemini se copia del .env de Delta una sola vez, sin imprimirla.
 set -euo pipefail
 cd "$(dirname "$0")"

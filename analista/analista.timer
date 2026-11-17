@@ -1,10 +1,10 @@
 [Unit]
-Description=Analista diario de anuncios a la 01:00
+Description=Analista: revisa los anuncios nuevos tras cada barrido del bot
 
 [Timer]
-OnCalendar=*-*-* 01:00:00
-Persistent=false
-RandomizedDelaySec=120
+OnBootSec=5min
+OnUnitInactiveSec=12min
+RandomizedDelaySec=60
 
 [Install]
 WantedBy=timers.target

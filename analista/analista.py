@@ -118,7 +118,7 @@ def gemini(partes: list[dict], sistema: str, esquema: dict) -> dict | list:
                 time.sleep(5 * 2 ** intento)
                 continue
             raise RuntimeError(f"Gemini HTTP {e.code}: {e.read()[:300]!r}") from None
-        except (KeyError, IndexError, json.JSONDecodeError) as e:
+        except (OSError, KeyError, IndexError, json.JSONDecodeError) as e:  # incluye timeouts de red
             if intento < 4:
                 time.sleep(3)
                 continue
@@ -133,11 +133,10 @@ def candidatos(horas: int, cats: set[str] | None) -> list[dict]:
     con = sqlite3.connect(BOT / "deals.db")
     vistos = dict(con.execute("SELECT item_id, first_seen_at FROM seen_deals WHERE first_seen_at >= ?", (desde,)))
     con.close()
-    permitidas = cats or (REPARACION | INFRAVALORADO)
     out = []
     for it in items:
         cid = it.get("category_id")
-        if cid not in permitidas or it["id"] not in vistos or it.get("reserved"):
+        if (cats and cid not in cats) or it["id"] not in vistos or it.get("reserved"):
             continue
         filtro = FILTROS_TEXTO.get(cid)
         if filtro and not re.search(filtro, f"{it.get('title','')} {it.get('description','')}", re.I):
@@ -147,13 +146,89 @@ def candidatos(horas: int, cats: set[str] | None) -> list[dict]:
     return out
 
 
+def bot_de(cid: str) -> str:
+    """'' = bot principal, 'WILLY' = bot de Willy (según el campo telegram de watches.json)."""
+    global _BOTS
+    if _BOTS is None:
+        try:
+            w = json.loads((BOT / "watches.json").read_text())["categories"]
+            _BOTS = {c["id"]: (c.get("telegram") or "").upper() for c in w}
+        except Exception:
+            _BOTS = {}
+    return _BOTS.get(cid, "")
+
+
+_BOTS: dict[str, str] | None = None
+
+
+def ultimos(n: int) -> list[dict]:
+    """Los n últimos anuncios vistos de cada bot (seen_deals); con descripción/fotos si siguen en el json."""
+    actuales = {i["id"]: i for i in json.loads((BOT / "chollos_detectados.json").read_text())}
+    con = sqlite3.connect(BOT / "deals.db")
+    filas = con.execute("SELECT item_id, category_id, title, price, url FROM seen_deals "
+                        "ORDER BY first_seen_at DESC").fetchall()
+    con.close()
+    cuenta: dict[str, int] = {}
+    out = []
+    for iid, cid, titulo, precio, url in filas:
+        b = bot_de(cid)
+        if cuenta.get(b, 0) >= n:
+            continue
+        cuenta[b] = cuenta.get(b, 0) + 1
+        it = actuales.get(iid) or {"id": iid, "category_id": cid, "category_name": cid,
+                                   "title": titulo, "price": precio, "url": url}
+        it["tipo"] = "reparar" if cid in REPARACION else "infravalorado"
+        out.append(it)
+    return out
+
+
+# --- Precio medio incremental por tipo de anuncio (Welford) ---------------------------------
+def media_de(db: sqlite3.Connection, clave: str) -> tuple[float, int] | None:
+    r = db.execute("SELECT n, media FROM precios WHERE clave=?", (clave,)).fetchone()
+    return (r[1], r[0]) if r else None
+
+
+def aprender(db: sqlite3.Connection, clave: str, precio: float) -> None:
+    """Añade un precio a la media/varianza acumuladas de esa clave (una pasada, sin guardar la lista)."""
+    if precio <= 0:
+        return
+    r = db.execute("SELECT n, media, m2 FROM precios WHERE clave=?", (clave,)).fetchone()
+    n, media, m2 = r if r else (0, 0.0, 0.0)
+    n += 1
+    d = precio - media
+    media += d / n
+    m2 += d * (precio - media)
+    db.execute("INSERT OR REPLACE INTO precios VALUES(?,?,?,?)", (clave, n, media, m2))
+
+
+def puntuar(precio: float, reventa: float, coste_rep: float, confianza: str,
+            merece: bool = True, media: float | None = None) -> int:
+    """0 = no comprar bajo ningún concepto · 100 = no lo dejes pasar. Se calcula en código."""
+    if precio <= 0 or reventa <= 0:
+        return 0
+    inversion = precio + coste_rep
+    neto = reventa - inversion
+    if neto <= 0:
+        return 0
+    p = (min(neto / precio, 1.0) * 45 + min(neto / 100.0, 1.0) * 25
+         + {"alta": 15, "media": 8}.get(confianza, 0)
+         + (min(max((media - precio) / media, 0.0) / 0.4, 1.0) * 15 if media and media > 0 else 7))
+    if not merece:
+        p = min(p, 25)
+    if inversion > TOPE_INVERSION:
+        p = min(p, 40)
+    return int(round(min(p, 100)))
+
+
 def texto_anuncio(i: int, it: dict) -> str:
     km = it.get("km_casa")
     ref = it.get("market_ref_price") or 0
+    med = f" | precio medio visto en esta categoría: {it['_media']:.0f} €" if it.get("_media") else ""
     return (
         f"[{i}] {it.get('title','')} | {it.get('price')} € | {it.get('city','?')}"
         f"{f' ({km:.0f} km)' if km is not None else ''} | categoría: {it.get('category_name')}"
-        f"{f' | ref. mercado: {ref:.0f} €' if ref else ''}\n"
+        f"{f' | ref. mercado: {ref:.0f} €' if ref else ''}"
+        f"{med}\n"
         f"    {(it.get('description') or '').strip()[:1200]}"
     )
 
@@ -247,7 +322,7 @@ def tarjeta(it: dict, a: dict, v: str, neto: float, html_fmt: bool = True) -> st
     cab = f'<a href="{enlace}">{titulo}</a>' if html_fmt else f"{titulo}\n{enlace}"
     comp = f" (mediana de {a['_n_comp']} parecidos)" if a.get("_n_comp") else ""
     return (
-        f"{icono} <b>{v.upper()}</b> · confianza {a['confianza']}\n{cab}\n"
+        f"{icono} <b>{a.get('_score', 0)}/100</b> · {v.upper()} · confianza {a['confianza']}\n{cab}\n"
         f"📍 {esc(donde)}\n"
         f"💶 Pide {it.get('price'):g} € → reventa ≈ {a['_reventa']:g} €{comp}\n"
         f"🔧 Reparación ≈ {a['coste_reparacion']:g} € · beneficio neto ≈ <b>{neto:+.0f} €</b>\n\n"
@@ -256,8 +331,9 @@ def tarjeta(it: dict, a: dict, v: str, neto: float, html_fmt: bool = True) -> st
     ).replace("<b>", "<b>" if html_fmt else "").replace("</b>", "</b>" if html_fmt else "")
 
 
-def telegram(texto: str) -> None:
-    tok, chat = ENV.get("TELEGRAM_BOT_TOKEN"), ENV.get("TELEGRAM_CHAT_ID")
+def telegram(texto: str, bot: str = "") -> None:
+    suf = f"_{bot}" if bot else ""
+    tok, chat = ENV.get(f"TELEGRAM_BOT_TOKEN{suf}"), ENV.get(f"TELEGRAM_CHAT_ID{suf}")
     if not tok or not chat:
         print("⚠️ sin credenciales de Telegram", file=sys.stderr)
         return
@@ -271,6 +347,13 @@ def telegram(texto: str) -> None:
         print(f"⚠️ Telegram falló: {e}", file=sys.stderr)
 
 
+def linea(it: dict, a: dict | None, score: int) -> str:
+    ico = "🟢" if score >= 70 else "🟡" if score >= 40 else "⚪"
+    t = html.escape(it.get("title", "")[:55])
+    extra = f" → ≈{a['_reventa']:g} € ({a['_neto']:+.0f} €)" if a and a.get("_reventa") else ""
+    return f'{ico} <b>{score}</b> · <a href="{it.get("url","")}">{t}</a> · {it.get("price") or 0:g} €{extra}'
+
+
 def imprimiendo() -> bool:
     try:
         with urllib.request.urlopen(MOONRAKER, timeout=5) as r:
@@ -281,27 +364,34 @@ def imprimiendo() -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--horas", type=int, default=26, help="ventana de anuncios nuevos")
+    ap.add_argument("--horas", type=int, default=3, help="ventana de anuncios nuevos")
     ap.add_argument("--limite", type=int, default=400, help="máx. anuncios en fase 1")
     ap.add_argument("--max-fotos", type=int, default=30, help="máx. anuncios en fase 2")
     ap.add_argument("--cat", action="append", help="solo estas categorías")
+    ap.add_argument("--ultimos", type=int, help="reanaliza y reenvía los N últimos anuncios de cada bot")
     ap.add_argument("--sin-telegram", action="store_true")
     ap.add_argument("--sin-guardar", action="store_true", help="no apunta los ids como analizados")
     ap.add_argument("--forzar", action="store_true", help="ignora el guardián de impresión")
     args = ap.parse_args()
 
     if not args.forzar and imprimiendo():
-        print("Impresión en curso: no analizo esta noche.")
+        print("Impresión en curso: no analizo ahora.")
         return 0
 
     (AQUI / "informes").mkdir(exist_ok=True)
     db = sqlite3.connect(AQUI / "analisis.db")
     db.execute("CREATE TABLE IF NOT EXISTS analizados(item_id TEXT PRIMARY KEY, fecha TEXT, fase INT, veredicto TEXT, datos TEXT)")
-    hechos = {r[0] for r in db.execute("SELECT item_id FROM analizados")}
-    cands = [c for c in candidatos(args.horas, set(args.cat) if args.cat else None) if c["id"] not in hechos]
-    cands = cands[: args.limite]
-    print(f"Candidatos nuevos: {len(cands)} · modelo {MODELO}")
-
+    db.execute("CREATE TABLE IF NOT EXISTS precios(clave TEXT PRIMARY KEY, n INT, media REAL, m2 REAL)")
+    if args.ultimos:
+        cands = ultimos(args.ultimos)
+        args.max_fotos = max(args.max_fotos, 400)
+    else:
+        hechos = {r[0] for r in db.execute("SELECT item_id FROM analizados")}
+        cands = [c for c in candidatos(args.horas, set(args.cat) if args.cat else None)
+                 if c["id"] not in hechos][: args.limite]
+    if not cands:
+        return 0
+    print(f"Candidatos: {len(cands)} · modelo {MODELO}")
     hoy = dt.date.today().isoformat()
 
     def apuntar(it, fase, ver, datos):
@@ -310,8 +400,13 @@ def main() -> int:
                        (it["id"], hoy, fase, ver, json.dumps(datos, ensure_ascii=False)))
             db.commit()
 
-    # Anuncios que Gemini no pudo analizar: no se apuntan, así que se reintentan en la siguiente pasada
+    for it in cands:  # la media de la categoría se pasa al modelo y se actualiza anuncio a anuncio
+        m = media_de(db, f"{it.get('category_id')}|*")
+        if m and m[1] >= 5:
+            it["_media"] = m[0]
+
     fallos = {"fase 1": 0, "fase 2": 0}
+    resultados: list[tuple[dict, dict | None, str, float, int]] = []  # (anuncio, análisis, veredicto, neto, puntuación)
 
     # Fase 1
     pasan = []
@@ -325,15 +420,17 @@ def main() -> int:
             continue
         for n, it in enumerate(lote):
             r = res.get(n)
+            aprender(db, f"{it.get('category_id')}|*", float(it.get("price") or 0))
             if r is None or r["pasa"]:
                 pasan.append(it)  # sin respuesta = permisivo
             else:
                 apuntar(it, 1, "descartar", r)
+                resultados.append((it, None, "descartar", 0.0, 5))
+        db.commit()
         time.sleep(1)
     print(f"Pasan a fotos: {len(pasan)} de {len(cands)}")
 
     # Fase 2
-    dignos, mirar = [], []
     for it in pasan[: args.max_fotos]:
         try:
             a = fase2(it)
@@ -352,43 +449,50 @@ def main() -> int:
         if not a["fotos_coinciden"] and a["confianza"] == "alta":
             a["confianza"] = "media"
         a["_reventa"] = reventa
-        v, neto = veredicto(precio, reventa, float(a["coste_reparacion"] or 0), a["confianza"])
-        if not a.get("merece_la_pena", True):
+        coste = float(a["coste_reparacion"] or 0)
+        v, neto = veredicto(precio, reventa, coste, a["confianza"])
+        merece = bool(a.get("merece_la_pena", True))
+        if not merece:
             v = "descartar"
-        a["_neto"] = neto
+        clave = f"{it.get('category_id')}|{(a.get('modelo') or '').strip().lower()}"
+        m = media_de(db, clave)
+        score = puntuar(precio, reventa, coste, a["confianza"], merece, m[0] if m and m[1] >= 3 else None)
+        aprender(db, clave, precio)
+        a["_neto"], a["_score"] = neto, score
         apuntar(it, 2, v, a)
-        print(f"  {v:9} {neto:+6.0f} € · {it['title'][:50]} ({precio:g} €)")
-        if v == "digno":
-            dignos.append((it, a, neto))
-        elif v == "mirar":
-            mirar.append((it, a, neto))
+        print(f"  {score:3}/100 {v:9} {neto:+6.0f} € · {it['title'][:50]} ({precio:g} €)")
+        resultados.append((it, a, v, neto, score))
         time.sleep(1)
+    db.commit()
 
     # Informe
+    dignos = [r for r in resultados if r[2] == "digno"]
+    mirar = [r for r in resultados if r[2] == "mirar"]
     lineas = [f"# Informe {hoy}\n", f"Modelo {MODELO} · {len(cands)} anuncios · {len(pasan)} a fotos · "
               f"{USO['llamadas']} llamadas · {USO['in']} tokens de entrada / {USO['out']} de salida\n"]
-    for titulo, lista in (("Dignos", dignos), ("Para mirar", mirar)):
-        lineas.append(f"\n## {titulo} ({len(lista)})\n")
-        for it, a, neto in lista:
-            lineas.append(re.sub(r"<[^>]+>", "", tarjeta(it, a, "digno" if lista is dignos else "mirar", neto, False)) + "\n")
-    (AQUI / "informes" / f"{hoy}.md").write_text("\n".join(lineas))
+    for it, a, v, neto, sc in sorted(resultados, key=lambda r: -r[4]):
+        if a and v != "descartar":
+            lineas.append(re.sub(r"<[^>]+>", "", tarjeta(it, a, v, neto, False)) + "\n")
+    (AQUI / "informes" / f"{hoy}{'-ultimos' if args.ultimos else ''}.md").write_text("\n".join(lineas))
 
     if not args.sin_telegram:
-        for it, a, neto in sorted(dignos, key=lambda x: -x[2]):
-            telegram(tarjeta(it, a, "digno", neto))
-            time.sleep(1)
-        if mirar:
-            resumen = "👀 <b>Para mirar</b>\n" + "\n".join(
-                f'• <a href="{it.get("url","")}">{html.escape(it.get("title","")[:60])}</a> — '
-                f'{it.get("price"):g} € → ≈{a["_reventa"]:g} € ({neto:+.0f} €, {a["confianza"]}) · {html.escape(a["fallo"][:80])}'
-                for it, a, neto in sorted(mirar, key=lambda x: -x[2])[:15])
-            telegram(resumen)
+        por_bot: dict[str, list] = {}
+        for r in resultados:
+            por_bot.setdefault(bot_de(r[0].get("category_id", "")), []).append(r)
+        for b, rs in por_bot.items():
+            rs.sort(key=lambda r: -r[4])
+            for it, a, v, neto, sc in rs:  # ficha completa a lo que de verdad importa
+                if a and v in ("digno", "mirar") and sc >= 50:
+                    telegram(tarjeta(it, a, v, neto), b)
+                    time.sleep(1)
+            lista = [linea(it, a, sc) for it, a, v, neto, sc in rs]
+            cab = "🎯 <b>Puntuación 0-100</b> (0 = ni lo mires · 100 = no lo dejes pasar)\n"
+            for k in range(0, len(lista), 12):
+                telegram(cab + "\n".join(lista[k:k + 12]), b)
+                time.sleep(1)
         if sum(fallos.values()):
-            telegram(f"⚠️ Analista {hoy}: Gemini falló en {fallos['fase 1']} anuncios (texto) y "
-                     f"{fallos['fase 2']} (fotos); quedan sin revisar y se reintentan en la próxima pasada. "
-                     f"Dignos {len(dignos)}, para mirar {len(mirar)}.")
-        elif not dignos and not mirar:
-            telegram(f"🌙 Analista {hoy}: {len(cands)} anuncios revisados, nada que merezca la pena.")
+            telegram(f"⚠️ Analista: Gemini falló en {fallos['fase 1']} anuncios (texto) y "
+                     f"{fallos['fase 2']} (fotos); se reintentan en la próxima pasada.")
     print(f"Dignos {len(dignos)} · para mirar {len(mirar)} · tokens {USO['in']}/{USO['out']}")
     return 0
 
