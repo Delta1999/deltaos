@@ -21,6 +21,7 @@ from aiohttp import web
 import acciones
 import disposicion
 import notas
+import rendimiento
 import umbrales
 from google.genai import types
 
@@ -223,6 +224,7 @@ async def _poll_sistema():
     while True:
         try:
             S["sistema"] = await asyncio.to_thread(_sistema)
+            S["rend"] = await asyncio.to_thread(rendimiento.estado)
         except Exception:
             pass
         await asyncio.sleep(3)
@@ -747,6 +749,15 @@ async def _ws(request):
                 if isinstance(msg.get("notif_abrir"), str):  # clic en una notificación del móvil: su texto, solo a quien pregunta
                     import movil
                     await ws.send_str(json.dumps({"notif": await movil.notificacion(msg["notif_abrir"])}))
+                if msg.get("rend") in rendimiento.MODOS or isinstance(msg.get("fan"), bool):  # tarjeta Sistema: modo de rendimiento / ventiladores
+                    try:
+                        if msg.get("rend"):
+                            await asyncio.to_thread(rendimiento.aplicar_modo, msg["rend"])
+                        else:
+                            await asyncio.to_thread(rendimiento.fijar_ventiladores, msg["fan"])
+                    except Exception as e:
+                        print(f"⚠️ rendimiento: {e}", flush=True)
+                    S["rend"] = await asyncio.to_thread(rendimiento.estado)
                 if isinstance(msg.get("notif_responder"), dict):  # el «Enviar» de la ventana: lo escribe y lo pulsa el usuario
                     import movil
                     r = msg["notif_responder"]
