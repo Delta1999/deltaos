@@ -32,18 +32,25 @@ CASA = (36.4189, -6.1494)  # Chiclana
 
 # --- Qué analizar ---------------------------------------------------------------------
 REPARACION = {
-    "rep_portatiles", "rep_macbook_flex", "rep_arranque", "rep_torres", "rep_monitores",
+    "rep_portatiles", "rep_arranque", "rep_torres", "rep_monitores",
     "rep_moviles_carga", "rep_impresoras3d", "rep_jbl", "rep_auriculares", "rep_objetivos",
 }
 INFRAVALORADO = {
     "flip_relojes", "flip_drones", "flip_electro", "flip_herramienta", "flip_audio",
     "antiguedades_vintage", "vintage_joyas", "lotes_antiguedades_vaciado", "informatica_retro",
-    "impresora_3d", "bambu_lab", "core_xy", "impresoras_multicolor", "tablets_ipad_galaxy",
-    "apple_imac27_5k_2017",
+    "impresora_3d", "core_xy", "impresoras_multicolor", "tablets_ipad_galaxy",
+    "foco_bambu_a1", "foco_ad5x", "foco_kobra_x", "foco_kobra_3", "foco_macbook", "foco_imac", "foco_ultrawide",
 }
-FILTROS_TEXTO = {  # categoría -> regex que debe aparecer en título+descripción
-    "apple_imac27_5k_2017": r"\b32\s?gb\b|\b32\s?gigas?\b|\b32\s?g\b",
-}
+FILTROS_TEXTO: dict[str, str] = {}  # categoría -> regex que debe aparecer en título+descripción
+
+# Bot enfocado: Macs que el dueño usaría aunque la pantalla esté rota (trabaja sin pantalla); ultrawide solo si funciona.
+NOTA_FOCO = """
+Caso especial: los MacBook e iMac de esta lista se compran para trabajar con monitor externo, así que una pantalla
+rota o con líneas NO es motivo para descartar (sí lo son iCloud/bloqueo, placa base muerta o líquido). Lee el anuncio
+entero y anota en «fallo» cualquier avería o rotura; en coste_reparacion pon la reparación habitual y en
+precio_reventa el valor realista TAL CUAL se vende (con su avería si no se arregla). Los monitores ultrawide
+solo valen si funcionan: con avería, pasa=false / merece_la_pena=false."""
+
 
 # --- Umbrales del veredicto (se calculan en código) -----------------------------------
 DIGNO_NETO, DIGNO_PCT, MIRAR_NETO, TOPE_INVERSION = 25.0, 0.30, 15.0, 300.0
@@ -241,7 +248,7 @@ o (b) el vendedor parece no conocer el valor de lo que vende (precio muy por deb
 antiguo/valioso descrito sin detalle), aunque funcione. Sé permisivo: ante la duda, pasa=true.
 Descarta (pasa=false): estafas, piezas sueltas o cajas vacías, averías caras o imposibles (pantalla rota de TV
 grande, placa base quemada sin esquema, bloqueos por iCloud/cuenta), precios absurdos, o nada que ganar.
-Responde para cada anuncio con su número n, pasa y un motivo de pocas palabras."""
+Responde para cada anuncio con su número n, pasa y un motivo de pocas palabras.""" + NOTA_FOCO
 ESQ1 = {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
     "n": {"type": "INTEGER"}, "pasa": {"type": "BOOLEAN"}, "motivo": {"type": "STRING"}},
     "required": ["n", "pasa", "motivo"]}}
@@ -266,7 +273,7 @@ confianza. Comprueba si las fotos casan con la descripción (estado real, daños
 - busqueda_comparables: 2-5 palabras (marca + modelo) para buscar el mismo producto en Wallapop.
 - merece_la_pena: false si tú NO lo comprarías con estos datos (avería fuera de alcance, sin margen real, dudas
   serias); que_hacer debe ser coherente con esto: si es false, di en una frase por qué no.
-- que_hacer: pasos concretos y breves (qué revisar/arreglar). preguntas_vendedor: 1-3 preguntas clave."""
+- que_hacer: pasos concretos y breves (qué revisar/arreglar). preguntas_vendedor: 1-3 preguntas clave.""" + NOTA_FOCO
 ESQ2 = {"type": "OBJECT", "properties": {
     "modelo": {"type": "STRING"}, "busqueda_comparables": {"type": "STRING"},
     "estado_real": {"type": "STRING"}, "fotos_coinciden": {"type": "BOOLEAN"},
