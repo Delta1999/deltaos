@@ -32,24 +32,23 @@ CASA = (36.4189, -6.1494)  # Chiclana
 
 # --- Qué analizar ---------------------------------------------------------------------
 REPARACION = {
-    "rep_portatiles", "rep_arranque", "rep_torres", "rep_monitores",
+    "rep_monitores",
     "rep_moviles_carga", "rep_impresoras3d", "rep_jbl", "rep_auriculares", "rep_objetivos",
 }
 INFRAVALORADO = {
     "flip_relojes", "flip_drones", "flip_electro", "flip_herramienta", "flip_audio",
-    "antiguedades_vintage", "vintage_joyas", "lotes_antiguedades_vaciado", "informatica_retro",
+    "antiguedades_vintage", "vintage_joyas", "lotes_antiguedades_vaciado",
     "impresora_3d", "core_xy", "impresoras_multicolor", "tablets_ipad_galaxy",
-    "foco_bambu_a1", "foco_ad5x", "foco_kobra_x", "foco_kobra_3", "foco_macbook", "foco_imac", "foco_ultrawide",
+    "foco_bambu_a1", "foco_ad5x", "foco_kobra_x", "foco_kobra_3", "foco_steam_deck",
 }
 FILTROS_TEXTO: dict[str, str] = {}  # categoría -> regex que debe aparecer en título+descripción
 
-# Bot enfocado: Macs que el dueño usaría aunque la pantalla esté rota (trabaja sin pantalla); ultrawide solo si funciona.
+# Bot enfocado: la Steam Deck se compra para usarla como PC en modo escritorio; tiene que funcionar entera.
 NOTA_FOCO = """
-Caso especial: los MacBook e iMac de esta lista se compran para trabajar con monitor externo, así que una pantalla
-rota o con líneas NO es motivo para descartar (sí lo son iCloud/bloqueo, placa base muerta o líquido). Lee el anuncio
-entero y anota en «fallo» cualquier avería o rotura; en coste_reparacion pon la reparación habitual y en
-precio_reventa el valor realista TAL CUAL se vende (con su avería si no se arregla). Los monitores ultrawide
-solo valen si funcionan: con avería, pasa=false / merece_la_pena=false."""
+Caso especial: la Steam Deck de esta lista se compra para usarla como PC (modo escritorio), así que tiene que
+funcionar: con pantalla rota, joysticks con deriva grave, no enciende o bloqueada, pasa=false / merece_la_pena=false.
+Lee el anuncio entero y anota en «fallo» cualquier defecto. Cuenta como extra el modelo OLED o 512 GB/1 TB, y que
+incluya cargador original y funda."""
 
 
 # --- Umbrales del veredicto (se calculan en código) -----------------------------------

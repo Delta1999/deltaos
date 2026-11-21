@@ -31,6 +31,6 @@ print("OK")
 
 # Bot enfocado: las categorías foco_* se analizan y no hay filtro de texto residual
 import analista as _a
-assert {"foco_macbook", "foco_imac", "foco_bambu_a1"} <= _a.INFRAVALORADO and not _a.FILTROS_TEXTO
+assert {"foco_steam_deck", "foco_bambu_a1"} <= _a.INFRAVALORADO and not _a.FILTROS_TEXTO
 assert "pantalla" in _a.SIS2 and "pantalla" in _a.SIS1
 print("OK foco")
