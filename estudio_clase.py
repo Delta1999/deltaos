@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
+import threading
 import sys
 import time
 import unicodedata
@@ -344,7 +345,40 @@ def trocear(audio, dirt):
     return sorted(dirt.glob("*.ogg"))
 
 
+WHISPER = os.environ.get("ESTUDIO_WHISPER", "small")  # "" = transcribir con Gemini en vez de en local
+_whisper, _cerrojo_w = None, threading.Lock()
+
+
+def transcribir_whisper(ogg, dur):
+    """Whisper local (faster-whisper, int8, CPU): sin cuota de Gemini. No distingue voces: todo es PROFESOR.
+    Un solo tramo a la vez (el modelo ya usa todos los núcleos y la RAM va justa)."""
+    global _whisper
+    import numpy as np
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(ogg), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True, check=True).stdout  # a mano: el av de faster-whisper falla con este ffmpeg
+    audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    with _cerrojo_w:
+        if _whisper is None:
+            from faster_whisper import WhisperModel
+            _whisper = WhisperModel(WHISPER, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
+        trozos, _ = _whisper.transcribe(audio, language="es", vad_filter=True, beam_size=1)
+        segs = [(t.start, t.text.strip()) for t in trozos if t.text.strip()]
+    res, ini, txt = [], 0, []  # párrafos de ~30 s, como las intervenciones que daba Gemini
+    for t, x in segs:
+        if txt and t - ini >= 30:
+            res.append({"t": int(ini), "quien": "PROFESOR", "texto": " ".join(txt)})
+            txt = []
+        if not txt:
+            ini = t
+        txt.append(x)
+    if txt:
+        res.append({"t": int(ini), "quien": "PROFESOR", "texto": " ".join(txt)})
+    return [r for r in res if r["t"] <= dur + 5]
+
+
 def transcribir_audio(ogg, dur):
+    if WHISPER:
+        return transcribir_whisper(ogg, dur)
     for vuelta in range(6):  # una por clave y reintento: el fichero subido solo vale con la clave que lo subió
         c = gem()
         try:
