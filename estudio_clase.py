@@ -8,6 +8,7 @@ Cada etapa deja su caché en ~/Documentos/Delta/estudio/temaNN/<clase>/ y se rea
 """
 import argparse
 import fcntl
+import claves_gemini
 import gemini_uso
 import json
 import os
@@ -16,7 +17,6 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
-import threading
 import sys
 import time
 import unicodedata
@@ -26,7 +26,6 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pymupdf
-from google import genai
 from google.genai import types
 
 TEMARIO = Path.home() / "Escritorio/Temario_Guardia_Civil"
@@ -44,9 +43,6 @@ DUR_IGUAL = 2  # s: dos audios que difieren menos que esto son el mismo vídeo
 CLASE_MIN = 300  # s: menos que esto es un corte o una descarga fallida, no una clase
 RUIDO = re.compile(r"P\s?R\s?O\s?C\s?I\s?V\s?I\s?L|IVIL\.ES|INGRESO G[Cc]|Todos los derechos", re.I)
 
-_cli = None
-_cerrojo = threading.Lock()
-
 
 def guardar(f, obj):
     """Escritura atómica: si el proceso muere a medias no queda una caché rota que tumbe la siguiente vuelta."""
@@ -56,11 +52,8 @@ def guardar(f, obj):
 
 
 def gem():
-    # un único cliente: si dos hilos crean el suyo, el que se pierde lo recoge el GC y cierra el httpx compartido
-    global _cli
-    with _cerrojo:
-        _cli = _cli or genai.Client(http_options=types.HttpOptions(timeout=TIEMPO_MAX * 1000))
-    return _cli
+    # un cliente por clave (claves_gemini los conserva todos: si el GC cierra uno, se cae el httpx compartido)
+    return claves_gemini.cliente(http_options=types.HttpOptions(timeout=TIEMPO_MAX * 1000))
 
 
 def log(*a):
@@ -88,15 +81,20 @@ def duracion(f):
     return float(r.stdout)
 
 
+class CambioClave(Exception):
+    """Cuota agotada con un fichero subido: el fichero es de esa clave, hay que subirlo de nuevo con la siguiente."""
+
+
 class Bloqueado(Exception):
     """El filtro de contenido de Gemini rechaza la entrada: repetir la misma petición no sirve."""
 
 
-def generar(modelo, contenido, esquema, intentos=6):
-    """generate_content con salida JSON validada por esquema y reintentos (cuota, 5xx)."""
+def generar(modelo, contenido, esquema, intentos=6, cli=None):
+    """generate_content con salida JSON validada por esquema y reintentos (cuota, 5xx).
+    Con `cli` (cliente atado a ficheros subidos) no cambia de clave por su cuenta: lanza CambioClave."""
     for i in range(intentos):
         try:
-            r = gem().models.generate_content(model=modelo, contents=contenido, config=types.GenerateContentConfig(
+            r = (cli or gem()).models.generate_content(model=modelo, contents=contenido, config=types.GenerateContentConfig(
                 response_mime_type="application/json", response_json_schema=esquema, temperature=0.4))
             gemini_uso.registrar("estudio_clase", modelo, um=r.usage_metadata)
             if r.prompt_feedback and r.prompt_feedback.block_reason:
@@ -107,6 +105,10 @@ def generar(modelo, contenido, esquema, intentos=6):
         except Exception as e:
             if i == intentos - 1:
                 raise
+            if claves_gemini.es_cuota(e):
+                log(f"  cuota agotada: paso a la clave {claves_gemini.rotar()}")
+                if cli:
+                    raise CambioClave() from e
             log(f"  reintento {i + 1} ({type(e).__name__}: {str(e)[:120]})")
             time.sleep(15 * (i + 1))
 
@@ -343,14 +345,28 @@ def trocear(audio, dirt):
 
 
 def transcribir_audio(ogg, dur):
-    f = gem().files.upload(file=str(ogg))
-    try:
-        while f.state and f.state.name == "PROCESSING":
-            time.sleep(3)
-            f = gem().files.get(name=f.name)
-        segs = generar(TRANSCRIBE, [f, PIDE_TRANSCRIPCION.format(dur=hms(dur))], ESQ_TRANSCRIPCION)
-    finally:
-        gem().files.delete(name=f.name)
+    for vuelta in range(6):  # una por clave y reintento: el fichero subido solo vale con la clave que lo subió
+        c = gem()
+        try:
+            f = c.files.upload(file=str(ogg))
+        except Exception as e:
+            if claves_gemini.es_cuota(e) and vuelta < 5:
+                log(f"  cuota agotada al subir: paso a la clave {claves_gemini.rotar()}")
+                time.sleep(15 * (vuelta + 1))
+                continue
+            raise
+        try:
+            while f.state and f.state.name == "PROCESSING":
+                time.sleep(3)
+                f = c.files.get(name=f.name)
+            segs = generar(TRANSCRIBE, [f, PIDE_TRANSCRIPCION.format(dur=hms(dur))], ESQ_TRANSCRIPCION, cli=c)
+            break
+        except CambioClave as e:
+            if vuelta == 5:
+                raise e.__cause__
+            time.sleep(15 * (vuelta + 1))
+        finally:
+            c.files.delete(name=f.name)
     # tiempos imposibles fuera (el fallo del intento anterior) y siempre crecientes
     limpio, ant = [], 0
     for s in segs:

@@ -20,6 +20,7 @@ from google import genai
 from google.genai import types
 
 import acciones
+import claves_gemini
 import gemini_uso
 import panel
 from acciones import ST, HOME, AQUI, avisar, paso, _run, _clip
@@ -151,7 +152,6 @@ panel.RUTAS.append(("/archivo", _archivo))
 
 
 # ---------- Gemini: búsqueda con Google ----------
-_cli = None
 
 
 class _Medido:
@@ -171,6 +171,8 @@ class _Medido:
         try:
             r = await self._m.generate_content(**kw)
         except BaseException as e:  # también la cancelación del wait_for que corta por tiempo
+            if claves_gemini.es_cuota(e):
+                claves_gemini.rotar()  # la próxima llamada ya va con la otra clave
             gemini_uso.registrar(origen, kw.get("model"), busqueda=busq, seg=time.time() - t0, herramienta=ST.get("herramienta"),
                                  error=str(getattr(e, "code", None) or ("tiempo agotado" if isinstance(e, asyncio.CancelledError) else type(e).__name__)))
             raise
@@ -180,9 +182,7 @@ class _Medido:
 
 
 def _gem():
-    global _cli
-    _cli = _cli or genai.Client()
-    return _Medido(_cli.aio.models)
+    return _Medido(claves_gemini.cliente().aio.models)
 
 
 LLAMADA_MAX = 150  # s por llamada a Gemini: sin tope, una colgada dejó a Delta mudo 20 min (21/10)
