@@ -39,15 +39,15 @@ INFRAVALORADO = {
     "flip_relojes", "flip_drones", "flip_electro", "flip_herramienta", "flip_audio",
     "antiguedades_vintage", "vintage_joyas", "lotes_antiguedades_vaciado",
     "impresora_3d", "core_xy", "impresoras_multicolor", "tablets_ipad_galaxy",
-    "foco_bambu_a1", "foco_ad5x", "foco_kobra_x", "foco_kobra_3", "foco_steam_deck",
+    "foco_bambu_a1", "foco_ad5x", "foco_kobra_x", "foco_kobra_3", "foco_rog_ally_x",
 }
 FILTROS_TEXTO: dict[str, str] = {}  # categoría -> regex que debe aparecer en título+descripción
 
-# Bot enfocado: la Steam Deck se compra para usarla como PC en modo escritorio; tiene que funcionar entera.
+# Bot enfocado: la consola portátil se compra para usarla como PC; tiene que funcionar entera.
 NOTA_FOCO = """
-Caso especial: la Steam Deck de esta lista se compra para usarla como PC (modo escritorio), así que tiene que
+Caso especial: la consola portátil de esta lista (ROG Ally) se compra para usarla como PC, así que tiene que
 funcionar: con pantalla rota, joysticks con deriva grave, no enciende o bloqueada, pasa=false / merece_la_pena=false.
-Lee el anuncio entero y anota en «fallo» cualquier defecto. Cuenta como extra el modelo OLED o 512 GB/1 TB, y que
+Lee el anuncio entero y anota en «fallo» cualquier defecto. Cuenta como extra el modelo X o 1 TB, y que
 incluya cargador original y funda."""
 
 
