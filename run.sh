@@ -30,7 +30,8 @@ fi
 # La clave vive en .env (gitignored); run.sh no es interactivo, así que la leemos aquí.
 # 2026-10-29: un instalador ajeno reescribió ~/.bashrc el 28/10 y Delta salía al arrancar sin clave;
 # ~/.bashrc y ~/.zshrc quedan solo como respaldo.
-if [ -z "$GEMINI_API_KEY" ] && [ -f "$DIR/.env" ]; then
+# 2026-11-25: .env manda sobre el entorno heredado (el ~/.zshrc tenía una clave vieja y Delta la usaba).
+if [ -f "$DIR/.env" ]; then
   eval "$(grep -m1 '^export GEMINI_API_KEY=' "$DIR/.env")"
 fi
 if [ -z "$GEMINI_API_KEY" ]; then
