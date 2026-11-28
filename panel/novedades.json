@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "Deck: IAs partidas en web y terminal (Claude Code, Agy-Fast, Codex), tecla Delta con resumen de notificaciones y orbe, y todo lo que abre el deck sale en la pantalla principal",
+  "como": "Abre el deck y toca Claude Code",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "El deck táctil se abre desde el botón «Deck» del menú superior y también sale en el carrusel de salvapantallas: queda por encima de todo (menos el ratón), el orbe no lo tapa y el PC no se suspende mientras se ve. Se sale con ✕ Salir o Esc.",
   "como": "toca «Deck» junto a Privacidad",
   "voz": false

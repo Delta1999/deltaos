@@ -9,6 +9,7 @@ import json
 import math
 import os
 import secrets
+import shutil
 import socket
 import subprocess
 import urllib.parse
@@ -705,7 +706,33 @@ async def _equipo_pedir(ws, texto):
 # ---- el deck táctil (/deck): acciones de sus teclas; solo desde el PC y solo ids de esta lista ----
 DECK_URLS = {"procivil": "https://app.procivil.es/", "wallapop": "https://es.wallapop.com", "claude": "https://claude.ai/new",
              "gemini": "https://gemini.google.com/app", "chatgpt": "https://chatgpt.com/", "deepseek": "https://chat.deepseek.com/"}
+# Terminales del deck: id -> (título, comando). Se abren en Konsole con el PATH del usuario y se quedan abiertas al salir.
+DECK_TERMS = {"claude_code": ("Claude Code", "claude"), "agy_fast": ("Agy-Fast", "agy-fast"), "codex": ("Codex", "codex")}
 DECK_NOTAS = Path.home() / "Escritorio" / "Temario_Guardia_Civil" / "DeltaOs"
+
+
+async def _ventanas():
+    try:
+        r = await asyncio.create_subprocess_exec("kdotool", "search", "--class", ".", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        return set((await r.communicate())[0].decode().split())
+    except Exception:
+        return set()
+
+
+async def _a_principal(antes, espera=20):
+    """El deck vive en la pantalla del portátil (secundaria): lo que abre debe salir en la principal (la ultrawide, en 0,0).
+    KWin abre las ventanas donde está el foco, así que las nuevas se mueven a mano con kdotool."""
+    if not shutil.which("kdotool"):
+        return
+    movidas, ultima = set(), 0
+    for i in range(int(espera / 0.5)):
+        await asyncio.sleep(0.5)
+        for w in (await _ventanas()) - antes - movidas:
+            movidas.add(w); ultima = i
+            await (await asyncio.create_subprocess_exec("kdotool", "windowmove", w, "80", "60", stderr=asyncio.subprocess.DEVNULL)).wait()
+            await (await asyncio.create_subprocess_exec("kdotool", "windowactivate", w, stderr=asyncio.subprocess.DEVNULL)).wait()
+        if movidas and i - ultima > 8:   # 4 s sin ventanas nuevas: ya está (Orca saca primero un splash)
+            break
 
 
 async def _deck_brillo(delta):
@@ -732,14 +759,31 @@ async def _deck(ST, r):
     a = str(r.get("a", ""))
     try:
         if a in DECK_URLS:
-            subprocess.Popen(["xdg-open", DECK_URLS[a]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            antes = await _ventanas()
+            subprocess.Popen(["google-chrome", "--new-window", DECK_URLS[a]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            asyncio.create_task(_a_principal(antes))
             return {"ok": True, "msg": "Abriendo " + a}
+        if a in DECK_TERMS:
+            tit, cmd = DECK_TERMS[a]
+            pth = f"{Path.home()}/.local/bin:{Path.home()}/.npm-global/bin:" + os.environ.get("PATH", "")
+            if not shutil.which(cmd, path=pth) or not shutil.which("konsole"):
+                return {"ok": False, "msg": f"No encuentro {cmd} o Konsole en este PC"}
+            antes = await _ventanas()
+            asyncio.create_task(_a_principal(antes))
+            subprocess.Popen(["konsole", "--workdir", str(Path.home()), "-e", "bash", "-c", f'{cmd}; exec bash'],
+                             start_new_session=True, env={**os.environ, "PATH": pth},
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {"ok": True, "msg": "Abriendo " + tit}
         if a == "orca":
+            antes = await _ventanas()
+            asyncio.create_task(_a_principal(antes, 60))
             subprocess.Popen(["flatpak", "run", "com.orcaslicer.OrcaSlicer"], start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return {"ok": True, "msg": "Abriendo OrcaSlicer"}
         if a == "notas":
             DECK_NOTAS.mkdir(parents=True, exist_ok=True)
+            antes = await _ventanas()
+            asyncio.create_task(_a_principal(antes))
             subprocess.Popen(["xdg-open", str(DECK_NOTAS)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return {"ok": True, "msg": "Abriendo los apuntes"}
         if a in ("vol_mas", "vol_menos"):

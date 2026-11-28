@@ -80,12 +80,18 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 [data-tema="ios"] .tecla.reloj .nom{font-weight:200;letter-spacing:-.04em}
 
 /* teclas compuestas: las 4 IAs, el brillo partido y Estado */
-.tecla.ias{flex-direction:row;gap:8px;padding:8px}
-.ias .ia{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:calc(var(--radio)/1.4);
-  background:var(--surface-raised);border:1px solid var(--border-visible);color:var(--c);font-size:clamp(24px,4.4vmin,52px);line-height:1}
-.ias .ia span{font-family:var(--mono);font-size:clamp(8px,1.2vmin,11px);letter-spacing:.05em;color:var(--text-secondary);text-transform:uppercase}
-[data-tema="ios"] .ias .ia span{font-family:var(--sans);text-transform:none}
-.ias .ia:active{transform:scale(.92)}
+.tecla.ias{flex-direction:row;gap:6px;padding:6px;align-items:stretch}
+.ias .ia{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:calc(var(--radio)/1.4);overflow:hidden;
+  background:var(--surface-raised);border:1px solid var(--border-visible);color:var(--c)}
+.ias .mi{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px}
+.ias .mi+.mi{border-top:1px solid var(--border-visible)}      /* la línea horizontal que parte la IA en web / terminal */
+.ias .mi:active{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.ias .mi img{height:min(60%,34px);width:auto;max-width:34px;object-fit:contain;flex:none}
+.ias .ia:not(.par) .mi img{height:min(55%,46px);max-width:46px}
+.ias .ia:not(.par) .mi{flex-direction:column;gap:4px}
+.ias .mi b{font-family:var(--mono);font-size:clamp(11px,1.8vmin,18px);color:var(--c);flex:none;line-height:1}
+.ias .mi span{font-family:var(--mono);font-size:clamp(8px,1.25vmin,12px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-tema="ios"] .ias .mi span{font-family:var(--sans);text-transform:none;font-weight:600}
 .tecla.brillo{flex-direction:row;padding:0;gap:0}
 .brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,5vmin,56px);color:var(--text-display)}
 .brillo .mitad:active{background:var(--c)}
@@ -97,6 +103,36 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .tecla.estado .barra-p i{display:block;height:100%;background:var(--c,var(--accent));width:0}
 .tecla.estado.mal{border-color:#ff6b6b}
 .tecla.estado.mal .nom{color:#ff6b6b}
+
+/* tecla Delta: panel resumen de notificaciones + orbe */
+.tecla.delta{align-items:stretch;justify-content:flex-start;gap:0;padding:14px 16px 12px;text-align:left}
+.tecla.delta::after{display:none}
+.dl-cab{display:flex;align-items:center;gap:12px}
+.dl-orbe{width:clamp(44px,8vmin,84px);aspect-ratio:1;flex:none;filter:drop-shadow(0 0 14px rgba(80,140,255,.55))}
+.dl-tit{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dl-tit .nom{text-align:left;font-size:clamp(15px,2.8vmin,28px)}
+.dl-tit .sub{white-space:nowrap}
+.dl-n{font-family:var(--mono);font-size:clamp(11px,1.8vmin,16px);min-width:2.2em;text-align:center;padding:3px 8px;border-radius:99px;
+  border:1px solid var(--border-visible);color:var(--text-secondary)}
+.dl-n.hay{background:var(--c);border-color:var(--c);color:#000;font-weight:700}
+.dl-lista{flex:1;min-height:0;margin:10px 0 8px;border-top:1px solid var(--border-visible);display:flex;flex-direction:column;overflow:hidden}
+.dl-f{display:grid;grid-template-columns:auto 8px 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:clamp(10px,1.6vmin,15px);color:var(--text-primary);min-height:0}
+[data-tema="ios"] .dl-f{font-family:var(--sans)}
+.dl-f time{color:var(--text-secondary)}
+.dl-f i{width:8px;height:8px;border-radius:50%;background:var(--text-secondary)}
+.dl-f.alerta i{background:#ff6b6b}.dl-f.alerta{color:#ff9b9b}
+.dl-f span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-vacio{margin:auto;color:var(--text-secondary);font-family:var(--mono);font-size:clamp(11px,1.7vmin,15px);text-transform:uppercase;letter-spacing:.08em}
+.dl-pie{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:clamp(9px,1.4vmin,12px);letter-spacing:.06em;
+  color:var(--text-secondary);text-transform:uppercase;white-space:nowrap}
+.dl-pie span:first-child{overflow:hidden;text-overflow:ellipsis}
+.dl-pie b{color:var(--c);font-weight:600}
+.orbe-g{transform-origin:50px 50px;animation:orbe-gira 9s linear infinite}
+.orbe-r{transform-origin:50px 50px;animation:orbe-gira 5s linear infinite reverse}
+.orbe-n{transform-origin:50px 50px;animation:orbe-late 3.2s ease-in-out infinite}
+@keyframes orbe-gira{to{transform:rotate(360deg)}}
+@keyframes orbe-late{50%{transform:scale(1.07)}}
 
 /* ventana (procesos / explicación) */
 #vent{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;display:none;align-items:center;justify-content:center;padding:28px}
@@ -188,32 +224,62 @@ if (window.parent !== window) {
 }
 const $ = i => document.getElementById(i);
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 3;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
-const POR_DEFECTO = {v: VERSION, cols: 6, filas: 4, teclas: [
-  {n:'IAs', i:'', c:'#D97757', w:2, h:1, t:'ias'},
+const VERSION = 4;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
+  {n:'IAs', i:'', c:'#D97757', w:3, h:1, t:'ias'},
   {n:'Procivil', s:'Web', img:'procivil', i:'🛡️', c:'#0A84FF', a:'procivil'},
   {n:'OrcaSlicer', s:'Laminador', img:'orca', i:'🖨️', c:'#FF9F0A', a:'orca'},
   {n:'Wallapop', s:'Web', img:'wallapop', i:'🛍️', c:'#30D158', a:'wallapop'},
-  {n:'Equipo', s:'Procesos', i:'🧠', c:'#BF5AF2', a:'equipo'},
   {n:'Estudio', s:'Apuntes', i:'📚', c:'#64D2FF', a:'notas'},
+  {n:'Agenda', s:'Calendario', i:'📅', c:'#FF9F0A', a:'agenda'},
+  {n:'Delta', s:'Hablar', i:'', c:'#0A84FF', w:2, h:2, t:'delta', a:'hablar'},
+  {n:'Equipo', s:'Procesos', i:'🧠', c:'#BF5AF2', a:'equipo'},
+  {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A', a:'tema'},
+  {n:'Ajustes', i:'⚙️', c:'#8E8E93'},
   {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor', a:'silencio'},
+  {n:'Pantalla', s:'Brillo', i:'☀️', c:'#FFD60A', w:2, h:1, t:'brillo'},
+  {n:'Novedades', i:'✨', c:'#BF5AF2'},
+  {n:'Pegado', s:'Leer', i:'📋', c:'#64D2FF'},
   {n:'Vol +', i:'🔊', c:'#8E8E93', a:'vol_mas'},
   {n:'Vol −', i:'🔉', c:'#8E8E93', a:'vol_menos'},
-  {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A', a:'tema'},
-  {n:'Estado', s:'DeltaOS', i:'', c:'#30D158', t:'estado', a:'estado'},
-  {n:'Pantalla', s:'Brillo', i:'☀️', c:'#FFD60A', w:2, h:1, t:'brillo'},
-  {n:'Delta', s:'Hablar', i:'🔵', c:'#0A84FF', w:2, h:2, a:'hablar'},
-  {n:'Novedades', i:'✨', c:'#BF5AF2'},
-  {n:'Ajustes', i:'⚙️', c:'#8E8E93'},
-  {n:'Agenda', s:'Calendario', i:'📅', c:'#FF9F0A', a:'agenda'},
-  {n:'Pegado', s:'Leer', i:'📋', c:'#64D2FF'},
-  {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93', a:'reiniciar', conf:1},
-  {n:'Apagar PC', i:'⏻', c:'#D71921', a:'apagar', conf:1},
+  {n:'Estado', s:'DeltaOS', i:'', c:'#30D158', w:2, h:1, t:'estado', a:'estado'},
+  {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93', w:3, h:1, a:'reiniciar', conf:1},
+  {n:'Apagar PC', i:'⏻', c:'#D71921', w:3, h:1, a:'apagar', conf:1},
 ]};
+// Cada IA: arriba su web, abajo (si tiene) su terminal. DeepSeek, entera.
 const IAS = [
-  {id:'claude', n:'Claude', g:'✺', c:'#D97757'}, {id:'gemini', n:'Gemini', g:'✦', c:'#4285F4'},
-  {id:'chatgpt', n:'ChatGPT', g:'⬡', c:'#10A37F'}, {id:'deepseek', n:'DeepSeek', g:'🐳', c:'#4D6BFE'},
+  {id:'claude', n:'Claude', c:'#D97757', cli:{a:'claude_code', n:'Claude Code'}},
+  {id:'gemini', n:'Gemini', c:'#4285F4', cli:{a:'agy_fast', n:'Agy-Fast'}},
+  {id:'chatgpt', n:'ChatGPT', c:'#10A37F', cli:{a:'codex', n:'Codex'}},
+  {id:'deepseek', n:'DeepSeek', c:'#4D6BFE'},
 ];
+
+/* Orbe de Delta: esfera de cristal con núcleo vivo, dos anillos orbitales y un destello; todo SVG, sin imágenes */
+const ORBE = `<svg class="dl-orbe" viewBox="0 0 100 100" aria-hidden="true"><defs>
+  <radialGradient id="o-esf" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#bfe3ff"/><stop offset=".28" stop-color="#4aa8ff"/><stop offset=".62" stop-color="#2b3fd6"/><stop offset="1" stop-color="#0b0f4a"/></radialGradient>
+  <radialGradient id="o-nuc" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#7fe9ff" stop-opacity=".6"/><stop offset="1" stop-color="#7fe9ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="o-ani" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe9ff"/><stop offset=".5" stop-color="#b57bff" stop-opacity=".1"/><stop offset="1" stop-color="#ff7bd5"/></linearGradient>
+  <clipPath id="o-rec"><circle cx="50" cy="50" r="30"/></clipPath></defs>
+  <circle class="orbe-n" cx="50" cy="50" r="46" fill="url(#o-nuc)" opacity=".35"/>
+  <circle cx="50" cy="50" r="30" fill="url(#o-esf)"/>
+  <g clip-path="url(#o-rec)"><g class="orbe-g"><path d="M10 58 Q50 20 90 58 Q50 84 10 58Z" fill="#7fe9ff" opacity=".18"/></g>
+    <circle class="orbe-n" cx="50" cy="50" r="13" fill="url(#o-nuc)"/></g>
+  <ellipse class="orbe-g" cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#o-ani)" stroke-width="2.2" transform="rotate(-24 50 50)"/>
+  <ellipse class="orbe-r" cx="50" cy="50" rx="40" ry="11" fill="none" stroke="url(#o-ani)" stroke-width="1.4" opacity=".7" transform="rotate(38 50 50)"/>
+  <ellipse cx="40" cy="36" rx="9" ry="5.5" fill="#fff" opacity=".55" transform="rotate(-30 40 36)"/>
+  <circle cx="63" cy="64" r="2.2" fill="#fff" opacity=".7"/></svg>`;
+const PANEL_DELTA = `<div class="dl-cab">${ORBE}<div class="dl-tit"><div class="nom">Delta</div><div class="sub" id="dl-sub"></div></div><div class="dl-n" id="dl-n">0</div></div>
+  <div class="dl-lista" id="dl-lista"></div><div class="dl-pie"><span id="dl-prox"></span><b>Toca · hablar</b></div>`;
+function panelDelta() {   // resumen de las notificaciones de DeltaOS; con privacidad solo cuenta, nunca enseña el texto
+  const l = $('dl-lista'); if (!l) return;
+  const N = S.notifs || [], nuevas = S.nuevas || 0, priv = !!S.priv, alertas = N.filter(n => n.tipo === 'alerta').length;
+  $('dl-n').textContent = nuevas; $('dl-n').classList.toggle('hay', nuevas > 0);
+  $('dl-sub').textContent = !N.length ? 'Sin avisos' : alertas ? `${alertas} alerta${alertas > 1 ? 's' : ''} · ${N.length} en total` : `${N.length} aviso${N.length > 1 ? 's' : ''}`;
+  l.innerHTML = !N.length ? '<div class="dl-vacio">Todo en calma</div>'
+    : N.slice(-3).reverse().map(n => `<div class="dl-f ${n.tipo === 'alerta' ? 'alerta' : ''}"><time>${esc(n.t)}</time><i></i><span>${priv ? 'Oculto por privacidad' : esc(n.txt)}</span></div>`).join('');
+  const p = (S.avisos || [])[0];
+  $('dl-prox').textContent = p && !priv ? `Próximo ${p.t} · ${p.texto}` : p ? 'Próximo aviso' : 'Sin avisos próximos';
+}
 let cfg, sel = -1, editando = false;
 const guardar = () => { try { localStorage.setItem('deck_cfg', JSON.stringify(cfg)); } catch(e){} };
 try { cfg = JSON.parse(localStorage.getItem('deck_cfg')); } catch(e){}
@@ -237,7 +303,9 @@ function pintar() {
     d.className = 'tecla' + (k.t ? ' ' + k.t : '') + (k.on ? ' activa' : '') + (idx === sel && editando ? ' sel' : '');
     if (k.c) { d.dataset.c = 1; d.style.setProperty('--c', k.c); }
     d.style.gridColumn = `span ${clamp(k.w || 1, 1, cfg.cols)}`; d.style.gridRow = `span ${clamp(k.h || 1, 1, cfg.filas)}`;
-    if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia" data-ia="${a.id}" style="--c:${a.c}"><img src="/deck_ico/${a.id}.png" alt=""><span>${a.n}</span></div>`).join('');
+    if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia${a.cli ? ' par' : ''}" style="--c:${a.c}"><div class="mi" data-ia="${a.id}"><img src="/deck_ico/${a.id}.png" alt=""><span>${a.n}</span></div>`
+      + (a.cli ? `<div class="mi cli" data-ia="${a.cli.a}"><b>&gt;_</b><span>${a.cli.n}</span></div>` : '') + '</div>').join('');
+    else if (k.t === 'delta') d.innerHTML = PANEL_DELTA;
     else if (k.t === 'brillo') d.innerHTML = '<div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0"><div class="ico">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div>';
     else if (k.t === 'estado') d.innerHTML = '<div class="nom" id="est-n"></div><div class="sub" id="est-s"></div><div class="barra-p"><i id="est-p"></i></div>';
     else d.innerHTML = (k.img ? `<div class="ico"><img src="/deck_ico/${k.img}.png" alt=""></div>` : k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
@@ -249,7 +317,7 @@ function pintar() {
     m.onclick = () => { cfg.teclas.push({n:'Nueva', s:'', i:'⭐', c:COLORES[cfg.teclas.length % COLORES.length]}); sel = cfg.teclas.length - 1; guardar(); pintar(); abrirHoja(); };
     R.appendChild(m);
   }
-  reloj(); estado();
+  reloj(); estado(); panelDelta();
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -286,7 +354,7 @@ function abrirHoja() {
   const k = cfg.teclas[sel]; if (!k) return cerrarHoja();
   $('e-nom').value = k.n || ''; $('e-sub').value = k.s || ''; $('e-ico').value = k.i || '';
   $('e-w').querySelector('b').textContent = k.w || 1; $('e-h').querySelector('b').textContent = k.h || 1;
-  $('e-tipo').textContent = 'Tipo: ' + ({ias:'IAs', brillo:'brillo', estado:'estado', interruptor:'interruptor'}[k.t] || 'botón');
+  $('e-tipo').textContent = 'Tipo: ' + ({delta:'Delta', ias:'IAs', brillo:'brillo', estado:'estado', interruptor:'interruptor'}[k.t] || 'botón');
   document.querySelectorAll('#e-col i').forEach(i => i.classList.toggle('sel', i.dataset.v === (k.c || '')));
   $('hoja').classList.add('on');
 }
@@ -327,6 +395,7 @@ function conectar() {
     let m; try { m = JSON.parse(e.data); } catch(_) { return; }
     if (m.deck_res) { if (m.deck_res.a === 'log' && logPendiente) logPendiente(m.deck_res.msg); else aviso(m.deck_res.msg); return; }
     Object.assign(S, m);
+    if ('notifs' in m || 'nuevas' in m || 'avisos' in m || 'priv' in m) panelDelta();
     if ('silencio' in m || 'trabajos' in m || 'progreso' in m) { sincronizar(); estado(); }
     if (m.tema && m.tema !== tema) { tema = m.tema; aplicarTema(); }
   };
