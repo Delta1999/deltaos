@@ -147,7 +147,20 @@ def _sistema():
             temp = round(int(Path(z, "temp").read_text()) / 1000)
     return {"ram": round(100 * (1 - m["MemAvailable"] / m["MemTotal"])),
             "swap": round(100 * (1 - m["SwapFree"] / m["SwapTotal"])) if m["SwapTotal"] else 0,
-            "cpu": uso, "temp": temp}
+            "cpu": uso, "temp": temp, **_radios()}
+
+
+def _radios():
+    """Solo lectura de /sys: RPM del ventilador, wifi conectado y bluetooth encendido (widget «Equipo» del deck)."""
+    def _n(p):
+        try:
+            return int(Path(p).read_text())
+        except (OSError, ValueError):
+            return None
+    rpm = next((v for f in glob.glob("/sys/class/hwmon/hwmon*/fan1_input") if (v := _n(f)) is not None), None)
+    bt = [_n(f"{r}/soft") == 0 and _n(f"{r}/hard") == 0 for r in glob.glob("/sys/class/rfkill/rfkill*") if Path(r, "type").read_text().strip() == "bluetooth"]
+    wl = [Path(i, "operstate").read_text().strip() == "up" for i in glob.glob("/sys/class/net/*") if Path(i, "wireless").exists()]
+    return {"rpm": rpm, "bt": any(bt), "wifi": any(wl)}
 
 
 def _db01(x):

@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "Widgets inferiores del deck: calendario cuadrado, sol y fase lunar, y estado del equipo (eco/normal/turbo, rpm, wifi, bluetooth, KDE)",
+  "como": "Toca ECO, NORMAL o TURBO en el widget del equipo del deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "El reloj del deck es ahora una esfera negra con anillos giratorios de segundos y minutos y la hora en el centro; las IAs se ven más grandes",
   "como": "(se ve en el deck, arriba a la izquierda)",
   "voz": false

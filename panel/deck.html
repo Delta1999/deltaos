@@ -30,7 +30,7 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{height:100%;background:var(--bg);color:var(--text-primary);font-family:var(--sans);overflow:hidden;touch-action:manipulation}
 [data-tema="ios"] body{background:linear-gradient(180deg,#f7f7fb 0%,#e8eaf2 100%)}
-body{display:grid;grid-template-rows:auto 1fr;gap:18px;padding:22px 28px}
+body{display:grid;grid-template-rows:auto 74fr 26fr;gap:18px;padding:22px 28px}
 
 header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 /* reloj de esferas (CodePen de segundos/minutos/hora, adaptado): esfera de 360px reducida con --s */
@@ -119,7 +119,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 /* —— la rejilla gigante —— */
 #rejilla{display:grid;gap:var(--gap);min-height:0;
   grid-auto-flow:dense;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:var(--filas-t);
-  align-self:start;height:74%}   /* las filas se aprietan y abajo queda un hueco libre para widgets */
+  min-height:0}   /* las filas se aprietan y abajo queda el hueco de los widgets */
 .tecla{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0;
   background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);color:var(--text-primary);
   cursor:pointer;overflow:hidden;transition:transform .08s,background .15s,border-color .15s;padding:8px}
@@ -324,6 +324,43 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 [data-tema="ios"] #aviso{font-family:var(--sans);border-radius:999px}
 #aviso.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:700px){body{padding:14px}#hora{--s:.25}.ctl{padding:10px 12px}}
+/* —— widgets de abajo: calendario cuadrado, sol y luna, estado del equipo —— */
+#widgets{container-type:size;display:grid;grid-template-columns:auto 1fr 1fr;gap:var(--gap);min-height:0}
+.wg{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--surface);border:1px solid var(--border-visible);
+  border-radius:var(--radio);padding:3.5cqh 4cqh;display:flex;flex-direction:column;font-size:7cqh}
+[data-tema="ios"] .wg{border-color:var(--border);backdrop-filter:blur(24px);box-shadow:0 8px 28px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.9)}
+.wg h4{font:600 1em var(--sans);color:var(--text-secondary);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4em;display:flex;justify-content:space-between}
+#w-cal{height:100%;aspect-ratio:1/1;font-size:6.4cqh}
+#w-cal h4{color:#ff3b30}
+.cal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;text-align:center;align-items:center}
+.cal i{font-style:normal;color:var(--text-secondary);font-weight:600}
+.cal b{font-weight:500;position:relative;line-height:1.5;border-radius:50%;width:1.6em;height:1.6em;margin:auto;display:flex;align-items:center;justify-content:center}
+.cal b.fin{color:var(--text-secondary)}.cal b.otro{opacity:.3}
+.cal b.hoy{background:#ff3b30;color:#fff;font-weight:700}
+.cal b.ev::after{content:"";position:absolute;bottom:-.05em;width:.28em;height:.28em;border-radius:50%;background:var(--accent)}
+.cal b.hoy.ev::after{background:#fff}
+#w-sol{flex-direction:row;gap:4cqh}
+.sl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.sl .arco{width:100%;flex:1;min-height:0}
+.sl .hh{display:flex;justify-content:space-between;font:600 1.5em var(--mono);color:var(--text-display)}
+.sl .hh small{display:block;font:500 .5em var(--sans);color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em}
+.lu{width:34%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.3em}
+.lu svg{width:100%;flex:1;min-height:0}
+.lu span{font-size:.9em;color:var(--text-secondary);line-height:1.2}
+.lu b{color:var(--text-display);font-size:1.25em}
+#w-eq{gap:.5em}
+.modos{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+.modos button{font:600 1.15em var(--sans);padding:.55em 0;border-radius:calc(var(--radio)*.6);border:1px solid var(--border-visible);background:transparent;color:var(--text-secondary);cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+.modos button.on{background:var(--accent);border-color:var(--accent);color:var(--on,#fff)}
+[data-tema="ios"] .modos button.on{color:#fff}
+.est{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:.45em}
+.est div{display:flex;align-items:center;gap:.6em;padding:0 .7em;border-radius:calc(var(--radio)*.6);background:rgba(128,128,128,.12);min-width:0;font-size:1.1em}
+.est div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.est div b{margin-left:auto;font:600 1em var(--mono);color:var(--text-display);white-space:nowrap}
+.est i{width:.7em;height:.7em;border-radius:50%;background:#8e8e93;flex:none}
+.est i.ok{background:#34c759}
+@media (max-width:700px){#widgets{grid-template-columns:1fr}#w-cal{display:none}}
+
 </style>
 </head>
 <body>
@@ -352,6 +389,11 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
   </div>
 </header>
 <main id="rejilla"></main>
+<section id="widgets">
+  <div class="wg" id="w-cal"><h4><span id="wc-m"></span><span id="wc-a"></span></h4><div class="cal" id="wc-g"></div></div>
+  <div class="wg" id="w-sol"><div class="sl"><h4><span>Sol</span><span id="ws-l"></span></h4><svg class="arco" id="ws-a" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid meet"></svg><div class="hh"><div><small>Sale</small><span id="ws-s"></span></div><div style="text-align:right"><small>Se pone</small><span id="ws-p"></span></div></div></div><div class="lu"><svg id="ws-lu" viewBox="0 0 100 100"></svg><span><b id="ws-ln"></b><br><i id="ws-li" style="font-style:normal"></i></span></div></div>
+  <div class="wg" id="w-eq"><h4><span>Equipo</span><span id="we-t"></span></h4><div class="modos" id="we-m"><button data-m="eco">Eco</button><button data-m="normal">Normal</button><button data-m="turbo">Turbo</button></div><div class="est"><div><i id="we-fi"></i><span>Fan</span><b id="we-f">–</b></div><div><i id="we-wi"></i><span>Wi-Fi</span><b id="we-w">–</b></div><div><i id="we-bi"></i><span>Bluetooth</span><b id="we-b">–</b></div><div><i id="we-ki"></i><span>KDE</span><b id="we-k">–</b></div></div></div>
+</section>
 
 <section id="hoja">
   <div class="fila">
@@ -605,6 +647,7 @@ function conectar() {
     if ('notifs' in m || 'nuevas' in m || 'avisos' in m || 'priv' in m) panelDelta();
     if ('silencio' in m || 'trabajos' in m || 'progreso' in m) { sincronizar(); }
     if ('clima' in m) tiempo();
+    if ('sistema' in m || 'rend' in m || 'dispos' in m || 'semana' in m) widgets();
     if ('feed' in m) pintarFeed();
     if (m.tema && m.tema !== tema) { tema = m.tema; aplicarTema(); }
   };
@@ -783,8 +826,62 @@ $('v-cuerpo').addEventListener('click', e => {
 
 // la respuesta del log llega por deck_res: la ventana de «¿Por qué falló?» la pinta
 
+/* —— widgets de abajo (calendario, sol y luna, equipo): todo local salvo rpm/wifi/bt/modo, que vienen de Delta —— */
+const LAT = 40.4168, LON = -3.7038;
+function solHoy(d) {
+  const r = Math.PI / 180, n = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5), g = 2 * Math.PI / 365 * (n - 1);
+  const eq = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
+  const de = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+  const c = Math.cos(90.833 * r) / (Math.cos(LAT * r) * Math.cos(de)) - Math.tan(LAT * r) * Math.tan(de), ha = Math.acos(Math.max(-1, Math.min(1, c))) / r;
+  const base = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return {sale: new Date(base + (720 - 4 * (LON + ha) - eq) * 6e4), pone: new Date(base + (720 - 4 * (LON - ha) - eq) * 6e4)};
+}
+function faseLuna(d) {   // 0 = nueva, .5 = llena
+  const jd = d.getTime() / 864e5 + 2440587.5, p = (jd - 2451550.1) / 29.530588853;
+  return p - Math.floor(p);
+}
+function lunaSVG(p) {
+  const c = Math.cos(2 * Math.PI * p), rx = Math.abs(c) * 45, cre = p < .5;
+  const d = `M50 5A45 45 0 0 ${cre ? 1 : 0} 50 95A${rx.toFixed(1)} 45 0 0 ${cre ? (c > 0 ? 0 : 1) : (c > 0 ? 1 : 0)} 50 5Z`;
+  return `<circle cx="50" cy="50" r="45" fill="rgba(128,128,128,.28)"/><path d="${d}" fill="#f5f0d8"/>`;
+}
+function widgets() {
+  const hoy = new Date(), hm = d => d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+  // calendario: mes actual en cuadrícula lunes-domingo; punto azul en los días con algo de la semana
+  const y = hoy.getFullYear(), m = hoy.getMonth(), ev = new Set((S.semana || []).map(x => (x.t || '').slice(0, 10)));
+  const ini = (new Date(y, m, 1).getDay() + 6) % 7, dm = new Date(y, m + 1, 0).getDate(), dp = new Date(y, m, 0).getDate();
+  let h = 'LMXJVSD'.split('').map(l => `<i>${l}</i>`).join('');
+  for (let k = 0; k < Math.ceil((ini + dm) / 7) * 7; k++) {
+    const n = k - ini + 1, fuera = n < 1 || n > dm, dia = fuera ? (n < 1 ? dp + n : n - dm) : n, iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+    h += `<b class="${fuera ? 'otro' : ''}${!fuera && n === hoy.getDate() ? ' hoy' : ''}${!fuera && k % 7 > 4 ? ' fin' : ''}${!fuera && ev.has(iso) ? ' ev' : ''}">${dia}</b>`;
+  }
+  $('wc-g').innerHTML = h;
+  $('wc-m').textContent = hoy.toLocaleDateString('es-ES', {month: 'long'}); $('wc-a').textContent = y;
+  // sol: horas de salida/puesta y arco con la posición actual
+  const so = solHoy(hoy), t = (hoy - so.sale) / (so.pone - so.sale), dia = (so.pone - so.sale) / 6e4;
+  $('ws-s').textContent = hm(so.sale); $('ws-p').textContent = hm(so.pone);
+  $('ws-l').textContent = `${Math.floor(dia / 60)} h ${Math.round(dia % 60)} min`;
+  const px = 15 + 170 * Math.max(0, Math.min(1, t)), py = 60 - 50 * Math.sin(Math.PI * Math.max(0, Math.min(1, t)));
+  $('ws-a').innerHTML = `<line x1="5" y1="60" x2="195" y2="60" stroke="rgba(128,128,128,.5)"/><path d="M15 60Q100 -40 185 60" fill="none" stroke="rgba(128,128,128,.55)" stroke-dasharray="3 4"/>`
+    + (t > 0 && t < 1 ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7" fill="#ffb300"/>` : `<circle cx="${t <= 0 ? 15 : 185}" cy="60" r="5" fill="#8e8e93"/>`);
+  // luna
+  const p = faseLuna(hoy), nom = ['Luna nueva', 'Creciente', 'Cuarto creciente', 'Gibosa creciente', 'Luna llena', 'Gibosa menguante', 'Cuarto menguante', 'Menguante'][Math.round(p * 8) % 8];
+  $('ws-lu').innerHTML = lunaSVG(p); $('ws-ln').textContent = nom; $('ws-li').textContent = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100) + ' % iluminada';
+  // equipo
+  const sy = S.sistema || {}, re = S.rend || {}, kd = (S.dispos || []).filter(x => x.alcance);
+  document.querySelectorAll('#we-m button').forEach(b => b.classList.toggle('on', b.dataset.m === re.modo));
+  $('we-t').textContent = sy.temp != null ? Math.round(sy.temp) + '°C' : '';
+  const est = (id, ok, txt) => { $('we-' + id + 'i').classList.toggle('ok', !!ok); };
+  $('we-f').textContent = sy.rpm != null ? sy.rpm + ' rpm' : '–'; est('f', sy.rpm > 0);
+  $('we-w').textContent = sy.wifi == null ? '–' : sy.wifi ? 'Conectado' : 'Sin red'; est('w', sy.wifi);
+  $('we-b').textContent = sy.bt == null ? '–' : sy.bt ? 'Activo' : 'Apagado'; est('b', sy.bt);
+  $('we-k').textContent = kd.length ? (kd[0].nombre.slice(0, 10) + (kd[0].carga != null ? ' ' + kd[0].carga + '%' : '')) : 'Sin móvil'; est('k', kd.length);
+}
+$('we-m').onclick = e => { const b = e.target.closest('button'); if (b) ws({rend: b.dataset.m}); };
+setInterval(widgets, 30000);
+
 conectar();
-aplicarTema(); pintar();
+aplicarTema(); pintar(); widgets();
 </script>
 </body>
 </html>
