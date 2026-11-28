@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "En el deck, Chollos pasa a «Scraping Wallapop» y gana una carpeta con lo que ha encontrado cada búsqueda, descargable en CSV o JSON; los botones de salir, filas/columnas y editar pasan a un engranaje arriba a la derecha",
+  "como": "Toca la carpeta junto a Chollos en el deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "Chollos a la carta en el deck: en el Feed (junto a 3D, Procivil y Dev) un botón abre un menú para programar búsquedas de Wallapop/Vinted en la caja de la impresora (qué buscar, cadencia, rango de precio y palabras clave); los avisos salen por Telegram",
   "como": "Pulsa «Chollos» en el Feed del deck",
   "voz": false

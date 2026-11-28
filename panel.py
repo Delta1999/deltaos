@@ -879,6 +879,11 @@ async def _chollos(op, arg=None, datos=None, espera=25):
 
 
 async def _deck_chollos(a, r):
+    if a == "chollos_resultados":   # carpeta: resumen por búsqueda, o los anuncios de una (para verlos y descargarlos)
+        res = await _chollos("resultados", arg=r.get("id") or None)
+        if res.get("ok") is False:
+            return {"ok": False, "msg": res.get("error") or "Fallo en la caja"}
+        return {"ok": True, "msg": "", "resumen": res.get("resumen"), "id": res.get("id"), "items": res.get("items")}
     if a == "chollos_guardar":
         res = await _chollos("guardar", datos=r.get("b") or {})
         txt = "Búsqueda guardada"
@@ -930,7 +935,7 @@ async def _deck(ST, r):
                 return {"ok": False, "msg": "Ese titular ya no está"}
             asyncio.create_task(_abrir_en_uw(["google-chrome", "--new-window", f[n]["u"]], None, 12))
             return {"ok": True, "msg": "Abriendo la noticia"}
-        if a in ("chollos_lista", "chollos_guardar", "chollos_borrar", "chollos_ahora"):
+        if a in ("chollos_lista", "chollos_guardar", "chollos_borrar", "chollos_ahora", "chollos_resultados"):
             return await _deck_chollos(a, r)
         if a.startswith("espacio_"):
             m = await _espacio(a[8:])

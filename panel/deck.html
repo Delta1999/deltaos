@@ -37,7 +37,15 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 [data-tema="ios"] #hora{font-weight:200;letter-spacing:-.04em;font-size:50px}
 #fecha{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-top:6px}
 [data-tema="ios"] #fecha{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
-.barra{display:flex;gap:10px;align-items:center}
+.barra{position:relative;display:flex;align-items:center}
+#b-aj{padding:0;width:48px;justify-content:center;display:flex;align-items:center}
+#b-aj.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#menu-aj{position:absolute;right:0;top:calc(100% + 8px);z-index:50;display:flex;flex-direction:column;gap:10px;align-items:stretch;padding:12px;min-width:200px;
+  background:var(--surface-raised);border:1px solid var(--border-visible);border-radius:14px;box-shadow:0 12px 40px #0009}
+#menu-aj[hidden]{display:none}
+#menu-aj .paso{justify-content:space-between}
+#menu-aj .ctl{justify-content:center}
+#menu-aj .ctl[hidden]{display:none}
 .ctl{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-primary);
   background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);padding:12px 18px;min-height:48px;cursor:pointer}
 [data-tema="ios"] .ctl{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;border-radius:999px;backdrop-filter:blur(20px)}
@@ -115,6 +123,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .feed .vacio-f{margin:auto;font-family:var(--mono);font-size:clamp(10px,1.5vmin,13px);color:var(--text-secondary);text-transform:uppercase;letter-spacing:.08em}
 .feed .esp{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:calc(var(--radio)/1.4);
   background:var(--surface-raised);border:1px solid var(--border-visible);color:var(--c);cursor:pointer;padding:0 8px}
+.feed .esp.tres{flex:3}.feed .esp.cuarto{flex:1;border-left:1px solid var(--border-visible);border-radius:0}.feed .esp.cuarto svg{height:min(60%,44px)}
 .feed .esp:active{background:color-mix(in srgb,var(--c) 30%,transparent)}
 .feed .esp svg{height:min(78%,64px);width:auto;flex:none}
 .feed .esp b{display:block;font-family:var(--dot);font-weight:900;font-size:clamp(12px,2vmin,20px);color:var(--text-display);text-transform:uppercase;letter-spacing:.04em}
@@ -250,10 +259,13 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 <header>
   <div><div id="hora">--:--</div><div id="fecha"></div></div>
   <div class="barra" id="barra">
-    <button class="ctl" id="salir-marco" hidden>✕ Salir</button>
-    <div class="paso" id="p-cols"><button class="ctl" data-d="-1">−</button><b></b>col<button class="ctl" data-d="1">+</button></div>
-    <div class="paso" id="p-filas"><button class="ctl" data-d="-1">−</button><b></b>fil<button class="ctl" data-d="1">+</button></div>
-    <button class="ctl" id="b-edit">Editar</button>
+    <button class="ctl" id="b-aj" aria-label="Ajustes" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div id="menu-aj" hidden>
+      <button class="ctl" id="salir-marco" hidden>✕ Salir</button>
+      <div class="paso" id="p-cols"><button class="ctl" data-d="-1">−</button><b></b>col<button class="ctl" data-d="1">+</button></div>
+      <div class="paso" id="p-filas"><button class="ctl" data-d="-1">−</button><b></b>fil<button class="ctl" data-d="1">+</button></div>
+      <button class="ctl" id="b-edit">Editar</button>
+    </div>
   </div>
 </header>
 <main id="rejilla"></main>
@@ -284,6 +296,10 @@ if (window.parent !== window) {
   sm.onclick = fuera; addEventListener('keydown', e => { if (e.key === 'Escape') fuera(); });
 }
 const $ = i => document.getElementById(i);
+{ const aj = $('b-aj'), mn = $('menu-aj');   // engranaje arriba a la derecha: salir, filas/columnas y editar
+  const abre = v => { mn.hidden = !v; aj.classList.toggle('on', v); aj.setAttribute('aria-expanded', v); };
+  aj.onclick = e => { e.stopPropagation(); abre(mn.hidden); };
+  document.addEventListener('click', e => { if (!mn.hidden && !mn.contains(e.target)) abre(false); }); }
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
 const VERSION = 8;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
 const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
@@ -324,11 +340,12 @@ const IAS = [
 ];
 
 // Iconos de los espacios (SVG propio, trazo con currentColor)
+const CARPETA = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a4 4 0 0 1 4-4h14l6 7h24a4 4 0 0 1 4 4v23a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/></svg>';
 const ESPACIOS = [
   {id:'3d', n:'3D', s:'Makerworld + OrcaSlicer', c:'#FF9F0A', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 34V8M32 34 10 48M32 34l22 14"/><path d="M28 13l4-6 4 6M14 41l-1 7 7 1M50 41l1 7-7 1" stroke-width="2.4"/><text x="36" y="10" font-size="9" fill="currentColor" stroke="none" font-family="monospace">Z</text><text x="3" y="58" font-size="9" fill="currentColor" stroke="none" font-family="monospace">X</text><text x="55" y="58" font-size="9" fill="currentColor" stroke="none" font-family="monospace">Y</text></svg>'},
   {id:'procivil', n:'Procivil', s:'Web + KDE Connect', c:'#0A84FF', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="40" height="44" rx="5"/><path d="M14 22h22M14 30h16M14 38h10" stroke-width="2" opacity=".6"/><path d="M58 14 36 46l-3 8 8-3 22-32z"/><path d="M52 22l6 5" /></svg>'},
   {id:'dev', n:'Dev', s:'GitHub 3/4 · Agy-Fast 1/4 · Gemini', c:'#BF5AF2', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="6" y="8" width="52" height="48" rx="4"/><path d="M6 44h52"/><path d="M14 52h8M14 18h18M14 26h26M14 34h12" stroke-linecap="round" stroke-width="2.4" opacity=".7"/></svg>'},
-  {id:'chollos', n:'Chollos', s:'Búsquedas a la carta en la caja', c:'#30D158', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 32 32 6h22v22L28 54z"/><circle cx="44" cy="20" r="3.5"/><path d="M24 36l12-12M25 27h.1M35 37h.1"/></svg>'},
+  {id:'chollos', n:'Chollos', s:'Scraping Wallapop', c:'#30D158', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 32 32 6h22v22L28 54z"/><circle cx="44" cy="20" r="3.5"/><path d="M24 36l12-12M25 27h.1M35 37h.1"/></svg>'},
 ];
 
 /* Orbe de Delta: esfera de cristal con núcleo vivo, dos anillos orbitales y un destello; todo SVG, sin imágenes */
@@ -390,7 +407,8 @@ function pintar() {
       + `<div class="fila"><div class="mitad" data-b="vol_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico ig" style="--c:#34C759">${GLIFOS.vol}</div><div class="sub">Volumen</div></div><div class="mitad" data-b="vol_mas">▶</div></div>`;
     else if (k.t === 'tiempo') d.innerHTML = `<div class="ico ig">${GLIFOS.tiempo}</div>` + '<div class="tt" id="tp-t">–°</div><div class="td" id="tp-d">Tiempo</div><div class="tc" id="tp-c"></div>';
     else if (k.t === 'feed') { d.dataset.p = feedPag;
-      d.innerHTML = '<div class="pag p0" id="fd-l"></div><div class="pag p1">' + ESPACIOS.map(e => `<div class="esp" style="--c:${e.c}" data-b="espacio_${e.id}">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div>`).join('')
+      d.innerHTML = '<div class="pag p0" id="fd-l"></div><div class="pag p1">' + ESPACIOS.map(e => `<div class="esp${e.id === 'chollos' ? ' tres' : ''}" style="--c:${e.c}" data-b="espacio_${e.id}">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div>`
+          + (e.id === 'chollos' ? `<div class="esp cuarto" style="--c:${e.c}" data-b="chollos_resultados" title="Resultados">${CARPETA}</div>` : '')).join('')
         + '</div><div class="pt"><i></i><i></i></div>';
       d.onwheel = ev => { ev.preventDefault(); cambiarPag(ev.deltaY > 0 ? 1 : 0); };
       d.querySelector('.pt').onclick = ev => { ev.stopPropagation(); cambiarPag(feedPag ? 0 : 1); }; }
@@ -434,7 +452,7 @@ function ejecutar(k) {
     default: return accion(k.a);
   }
 }
-const accion = (a, extra) => a === 'espacio_chollos' ? abrirChollos() : ws({deck: {a, ...extra}});
+const accion = (a, extra) => a === 'espacio_chollos' ? abrirChollos() : a === 'chollos_resultados' && !extra ? abrirResultados() : ws({deck: {a, ...extra}});
 
 /* hoja de edición */
 function abrirHoja() {
@@ -549,10 +567,11 @@ $('v-cuerpo').addEventListener('click', e => {
 let chollos = [], chSeguro = null, chBusy = false, chEdit = null;
 const escH = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function abrirChollos() {
-  ventana('Chollos · búsquedas a la carta', '<div class="ch-est">Preguntando a la caja…</div>');
+  ventana('Chollos · Scraping Wallapop', '<div class="ch-est">Preguntando a la caja…</div>');
   pintarChollos(); accion('chollos_lista');
 }
 function chollosRes(r) {
+  if (r.a === 'chollos_resultados') return resultadosRes(r);
   chBusy = false;
   if (Array.isArray(r.chollos)) chollos = r.chollos;
   if (r.imprimiendo !== undefined) chImp = r.imprimiendo;
@@ -562,6 +581,45 @@ function chollosRes(r) {
   if ($('vent').classList.contains('on') && $('v-tit').textContent.startsWith('Chollos')) pintarChollos();
 }
 let chImp = false, chEstado = '';
+/* Carpeta de resultados: lo que ha encontrado cada búsqueda, con descarga en CSV o JSON */
+let reItems = null;
+function abrirResultados() { reItems = null; ventana('Resultados · Scraping Wallapop', '<div class="ch-est">Preguntando a la caja…</div>'); ws({deck: {a: 'chollos_resultados'}}); }
+function resultadosRes(r) {
+  if (!$('vent').classList.contains('on') || !$('v-tit').textContent.startsWith('Resultados')) return;
+  if (r.ok === false) { $('v-cuerpo').innerHTML = `<div class="ch-est">${escH(r.msg)}</div>`; return; }
+  if (r.items) { reItems = {id: r.id, items: r.items}; return pintarItems(); }
+  $('v-cuerpo').innerHTML = (r.resumen || []).length ? r.resumen.map(b => `<div class="ch-it"><div><b>${escH(b.texto)}</b><small>${b.n} anuncio${b.n === 1 ? '' : 's'} guardado${b.n === 1 ? '' : 's'}</small></div>
+      <div><button class="ctl" data-re="ver" data-id="${escH(b.id)}"${b.n ? '' : ' disabled'}>Abrir</button></div></div>`).join('')
+    : '<div class="ch-est">Aún no hay búsquedas. Programa una en Chollos y aquí aparecerán sus resultados.</div>';
+}
+function pintarItems() {
+  const {id, items} = reItems, b = chollos.find(x => x.id === id);
+  const seguro = u => /^https?:\/\//.test(u || '') ? escH(u) : '';
+  $('v-cuerpo').innerHTML = `<div class="ch-bt"><button class="ctl" data-re="atras">‹ Carpeta</button>
+      <button class="ctl on" data-re="csv">Descargar CSV</button><button class="ctl" data-re="json">Descargar JSON</button></div>
+    <div class="ch-est">${items.length} anuncio${items.length === 1 ? '' : 's'}${b ? ' · ' + escH(b.texto) : ''}</div>` +
+    items.slice().reverse().map(x => `<div class="ch-it"><div><b>${escH(x.title || '(sin título)')}</b><small>${escH(x.price ?? '')} € · ${escH(x.encontrado || '')}${x.platform ? ' · ' + escH(x.platform) : ''}</small></div>
+      <div>${seguro(x.url) ? `<a class="ctl" href="${seguro(x.url)}" target="_blank" rel="noopener noreferrer">Ver</a>` : ''}</div></div>`).join('');
+}
+function descargar(nombre, tipo, texto) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], {type: tipo})); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function aCSV(items) {
+  const cols = [...new Set(items.flatMap(x => Object.keys(x)))];
+  const c = v => { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return '\ufeff' + [cols.join(','), ...items.map(x => cols.map(k => c(x[k])).join(','))].join('\r\n');
+}
+$('v-cuerpo').addEventListener('click', e => {
+  const b = e.target.closest('[data-re]'); if (!b || b.disabled) return;
+  const op = b.dataset.re;
+  if (op === 'ver') { $('v-cuerpo').innerHTML = '<div class="ch-est">Leyendo de la caja…</div>'; return ws({deck: {a: 'chollos_resultados', id: b.dataset.id}}); }
+  if (op === 'atras') return abrirResultados();
+  if (!reItems) return;
+  const base = 'chollos_' + reItems.id + '_' + new Date().toISOString().slice(0, 10);
+  if (op === 'csv') descargar(base + '.csv', 'text/csv;charset=utf-8', aCSV(reItems.items));
+  if (op === 'json') descargar(base + '.json', 'application/json', JSON.stringify(reItems.items, null, 1));
+});
 function pintarChollos() {
   const e = chEdit || {};
   const f = `<div class="ch-f">

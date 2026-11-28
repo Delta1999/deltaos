@@ -11,6 +11,8 @@ Subcomandos (los datos entran por stdin como JSON, nunca por la línea de comand
   borrar ID
   ahora ID         -> la lanza ya y avisa por Telegram
   debidas          -> (timer) lanza las activas cuya cadencia ha vencido
+  resultados       -> resumen de lo encontrado por cada búsqueda
+  resultados ID    -> los anuncios guardados de esa búsqueda (para verlos/descargarlos)
 """
 from __future__ import annotations
 
@@ -26,6 +28,9 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 FICHERO = BASE / "a_la_carta.json"
 CERROJO = BASE / ".a_la_carta.lock"
+RESULTADOS = BASE / "a_la_carta_resultados"
+MAX_RESULTADOS = 500
+ID_OK = re.compile(r"[a-z0-9_]{1,40}")
 MIN_CADENCIA, MAX_CADENCIA = 5, 1440  # el timer pasa cada 5 min
 
 
@@ -102,8 +107,40 @@ def lanzar(b: dict) -> dict:
     cfg = {"global_max_price": b["precio_max"], "latitude": 40.4168, "longitude": -3.7038,
            "vinted": b["vinted"], "categories": [categoria(b)]}
     deals = dh.scan_once(cfg, dh.DealDatabase(dh.DEFAULT_DB_PATH), notify_telegram=True, max_alerts_per_scan=8)
+    guardar_resultados(b["id"], deals)
     return {"id": b["id"], "chollos": len(deals),
             "top": [{"t": d["title"][:80], "p": d["price"], "u": d["url"]} for d in deals[:5]]}
+
+
+def guardar_resultados(bid: str, deals: list[dict]) -> None:
+    """Acumula (sin repetir url) lo encontrado, para consultarlo y descargarlo desde el deck."""
+    if not deals or not ID_OK.fullmatch(bid):
+        return
+    RESULTADOS.mkdir(exist_ok=True)
+    f = RESULTADOS / f"{bid}.json"
+    try:
+        viejos = json.loads(f.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        viejos = []
+    vistas = {x.get("url") for x in viejos}
+    ahora = time.strftime("%Y-%m-%d %H:%M")
+    for d in deals:
+        if d.get("url") in vistas:
+            continue
+        reg = {k: (v[:300] if isinstance(v, str) else v) for k, v in d.items() if isinstance(v, (str, int, float, bool))}
+        reg["encontrado"] = ahora
+        viejos.append(reg)
+        vistas.add(d.get("url"))
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(viejos[-MAX_RESULTADOS:], ensure_ascii=False), encoding="utf-8")
+    tmp.replace(f)
+
+
+def leer_resultados(bid: str) -> list[dict]:
+    try:
+        return json.loads((RESULTADOS / f"{bid}.json").read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return []
 
 
 def marcar(bid: str) -> None:
@@ -135,6 +172,8 @@ def main() -> int:
     elif cmd == "borrar" and len(sys.argv) == 3:
         with Cerrojo():
             guardar_todo([x for x in cargar() if x["id"] != sys.argv[2]])
+        if ID_OK.fullmatch(sys.argv[2]):
+            (RESULTADOS / f"{sys.argv[2]}.json").unlink(missing_ok=True)
         print(json.dumps({"ok": True}))
     elif cmd == "ahora" and len(sys.argv) == 3:
         b = next((x for x in cargar() if x["id"] == sys.argv[2]), None)
@@ -143,6 +182,13 @@ def main() -> int:
         res = lanzar(b)
         marcar(b["id"])
         print(json.dumps(res, ensure_ascii=False))
+    elif cmd == "resultados":
+        if len(sys.argv) == 3:
+            if not ID_OK.fullmatch(sys.argv[2]):
+                raise ValueError("id no válido")
+            print(json.dumps({"id": sys.argv[2], "items": leer_resultados(sys.argv[2])}, ensure_ascii=False))
+        else:
+            print(json.dumps({"resumen": [{"id": b["id"], "texto": b["texto"], "n": len(leer_resultados(b["id"]))} for b in cargar()]}, ensure_ascii=False))
     elif cmd == "debidas":
         if imprimiendo():
             print("imprimiendo: salto")
