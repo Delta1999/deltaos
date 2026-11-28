@@ -719,7 +719,7 @@ async def _ventanas():
         return set()
 
 
-async def _a_principal(antes, espera=20):
+async def _a_principal(antes, espera=20, geom=None):
     """El deck vive en la pantalla del portátil (secundaria): lo que abre debe salir en la principal (la ultrawide, en 0,0).
     KWin abre las ventanas donde está el foco, así que las nuevas se mueven a mano con kdotool."""
     if not shutil.which("kdotool"):
@@ -729,13 +729,105 @@ async def _a_principal(antes, espera=20):
         await asyncio.sleep(0.5)
         for w in (await _ventanas()) - antes - movidas:
             movidas.add(w); ultima = i
-            await (await asyncio.create_subprocess_exec("kdotool", "windowmove", w, "80", "60", stderr=asyncio.subprocess.DEVNULL)).wait()
+            if geom:   # (x, y, ancho, alto) en la ultrawide: para los espacios de trabajo
+                await (await asyncio.create_subprocess_exec("kdotool", "windowsize", w, str(geom[2]), str(geom[3]), stderr=asyncio.subprocess.DEVNULL)).wait()
+                await (await asyncio.create_subprocess_exec("kdotool", "windowmove", w, str(geom[0]), str(geom[1]), stderr=asyncio.subprocess.DEVNULL)).wait()
+            else:
+                await (await asyncio.create_subprocess_exec("kdotool", "windowmove", w, "80", "60", stderr=asyncio.subprocess.DEVNULL)).wait()
             await (await asyncio.create_subprocess_exec("kdotool", "windowactivate", w, stderr=asyncio.subprocess.DEVNULL)).wait()
         if movidas and i - ultima > 8:   # 4 s sin ventanas nuevas: ya está (Orca saca primero un splash)
             break
 
 
 _PRINCIPAL_OFF = False
+
+# ---- módulo Feed del deck: titulares de Google News (RSS) por temas de tus gustos ----
+FEED_TEMAS = ["impresión 3D", "Guardia Civil oposiciones", "BMW diagnosis", "Gemini inteligencia artificial", "Steam Deck"]
+
+
+def _feed_sync():
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    listas = []
+    for tema in FEED_TEMAS:
+        try:
+            r = httpx.get("https://news.google.com/rss/search", timeout=10, follow_redirects=True,
+                          params={"q": tema + " when:3d", "hl": "es", "gl": "ES", "ceid": "ES:es"})
+            items = []
+            for it in ET.fromstring(r.content).iter("item"):
+                t, u = (it.findtext("title") or "").strip(), (it.findtext("link") or "").strip()
+                fuente = (it.findtext("source") or "").strip()
+                if fuente and t.endswith(" - " + fuente):
+                    t = t[:-len(fuente) - 3]
+                if t and u.startswith("https://"):
+                    try:
+                        h = int(parsedate_to_datetime(it.findtext("pubDate")).timestamp())
+                    except Exception:
+                        h = 0
+                    items.append({"t": t, "s": fuente, "u": u, "h": h, "tema": tema})
+            listas.append(sorted(items, key=lambda x: -x["h"])[:6])
+        except Exception:
+            listas.append([])
+    vistos, out = set(), []
+    for i in range(6):   # una de cada tema por turno: variedad en vez de cinco noticias de lo mismo
+        for l in listas:
+            if i < len(l) and l[i]["t"] not in vistos:
+                vistos.add(l[i]["t"]); out.append(l[i])
+    return out[:16]
+
+
+async def _poll_feed():
+    while True:
+        try:
+            f = await asyncio.to_thread(_feed_sync)
+            if f:
+                S["feed"] = f
+        except Exception:
+            pass
+        await asyncio.sleep(1200)
+
+
+# ---- espacios de trabajo del deck: abren varias cosas a la vez en la ultrawide ----
+UW_W, UW_H = 2560, 1080
+
+
+async def _abrir_en_uw(argv, geom=None, espera=20, env=None):
+    antes = await _ventanas()
+    subprocess.Popen(argv, start_new_session=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    await _a_principal(antes, espera, geom)
+
+
+async def _espacio(id_):
+    if id_ == "3d":
+        async def _3d():
+            await _abrir_en_uw(["google-chrome", "--new-window", "https://makerworld.com/es"], (0, 0, UW_W // 2, UW_H), 12)
+            await _abrir_en_uw(["flatpak", "run", "com.orcaslicer.OrcaSlicer"], (UW_W // 2, 0, UW_W // 2, UW_H), 60)
+        asyncio.create_task(_3d())
+        return "Espacio 3D: Makerworld y OrcaSlicer"
+    if id_ == "procivil":
+        asyncio.create_task(_abrir_en_uw(["google-chrome", "--new-window", DECK_URLS["procivil"]], None, 12))
+        try:
+            d = await asyncio.to_thread(_dispositivos)
+        except Exception:
+            d = []
+        if not d:
+            chk = "KDE Connect: sin dispositivos"
+        else:
+            chk = " · ".join(f"{x['nombre']} " + (f"{x['carga']}%" if x["carga"] is not None else "al alcance") if x["alcance"]
+                             else f"{x['nombre']} sin conexión" for x in d)
+        return "Procivil abierto · " + chk
+    if id_ == "dev":
+        pth = f"{Path.home()}/.local/bin:{Path.home()}/.npm-global/bin:" + os.environ.get("PATH", "")
+        async def _dev():   # de atrás hacia delante: Gemini, Agy-Fast (1/4 de abajo) y GitHub (3/4 de arriba) encima
+            tres = UW_H * 3 // 4
+            await _abrir_en_uw(["google-chrome", "--new-window", DECK_URLS["gemini"]], (0, 0, UW_W, UW_H), 12)
+            if shutil.which("konsole") and shutil.which("agy-fast", path=pth):
+                await _abrir_en_uw(["konsole", "--workdir", str(Path.home()), "-e", "bash", "-c", "agy-fast; exec bash"],
+                                   (0, tres, UW_W, UW_H - tres), 12, {**os.environ, "PATH": pth})
+            await _abrir_en_uw(["google-chrome", "--new-window", "https://github.com"], (0, 0, UW_W, tres), 12)
+        asyncio.create_task(_dev())
+        return "Espacio Dev: GitHub, Agy-Fast y Gemini"
+    return ""
 
 
 async def _deck_brillo(delta):
@@ -777,6 +869,16 @@ async def _deck(ST, r):
                              start_new_session=True, env={**os.environ, "PATH": pth},
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return {"ok": True, "msg": "Abriendo " + tit}
+        if a == "feed_abrir":   # solo titulares del feed que el servidor ya tiene: nunca una URL que mande el cliente
+            f = S.get("feed") or []
+            n = int(r.get("n", -1))
+            if not 0 <= n < len(f):
+                return {"ok": False, "msg": "Ese titular ya no está"}
+            asyncio.create_task(_abrir_en_uw(["google-chrome", "--new-window", f[n]["u"]], None, 12))
+            return {"ok": True, "msg": "Abriendo la noticia"}
+        if a.startswith("espacio_"):
+            m = await _espacio(a[8:])
+            return {"ok": bool(m), "msg": m or "Espacio desconocido"}
         if a == "orca":
             antes = await _ventanas()
             asyncio.create_task(_a_principal(antes, 60))
@@ -1228,7 +1330,7 @@ async def start(ST, voz):
     except Exception as e:
         print(f"Panel no disponible: {e}")
         return False
-    for f in (_poll_sistema, _poll_impresora, _poll_clima, _poll_audio, _poll_dispositivos, _poll_agenda):
+    for f in (_poll_sistema, _poll_impresora, _poll_clima, _poll_audio, _poll_dispositivos, _poll_agenda, _poll_feed):
         acciones.tarea(f())
     acciones.tarea(_poll_arreglos(ST))
     acciones.tarea(_difusor(ST))

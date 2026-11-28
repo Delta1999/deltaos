@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "Deck: módulo de noticias (Google News por tus temas, titulares que abren en la ultrawide) y, con la rueda del ratón, espacios de trabajo: 3D (Makerworld + OrcaSlicer), Procivil (web + KDE Connect) y Dev (GitHub, Agy-Fast y Gemini)",
+  "como": "Toca un titular o gira la rueda sobre la tecla Feed del deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "Deck: brillo y volumen en una sola tecla y mini estación del tiempo (por tu ubicación) que abre Nothing Weather",
   "como": "Toca la tecla del tiempo en el deck",
   "voz": false
