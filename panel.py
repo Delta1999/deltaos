@@ -1145,6 +1145,7 @@ async def start(ST, voz):
         app.router.add_get("/ws", _ws)
         app.router.add_get("/deck", lambda r: _con_version("deck.html", "text/html"))
         app.router.add_static("/fonts", AQUI / "panel" / "fonts")
+        app.router.add_static("/deck_ico", AQUI / "panel" / "deck_ico")
         for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js", "equipo.js"):
             app.router.add_get("/" + js, lambda r, js=js: _con_version(js, "application/javascript"))
         for js in ("three.module.js", "novedades.json"):

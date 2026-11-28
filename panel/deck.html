@@ -55,6 +55,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
   cursor:pointer;overflow:hidden;transition:transform .08s,background .15s,border-color .15s;padding:8px}
 [data-tema="ios"] .tecla{border-color:var(--border);backdrop-filter:blur(24px);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
 .tecla:active,.tecla.pulso{transform:scale(.94)}
+.ico img,.ia img{width:1.15em;height:1.15em;object-fit:contain;display:block;filter:none!important;border-radius:22%;background:#fff;padding:5px;box-sizing:border-box}
+.ia img{width:clamp(30px,5.4vmin,60px);height:clamp(30px,5.4vmin,60px)}
 .tecla .ico{font-size:clamp(28px,5.2vmin,64px);line-height:1}
 [data-tema="nothing"] .ico{filter:grayscale(1) contrast(1.4) brightness(1.15)}   /* sin color: el panel habla en puntos */
 .tecla .nom{font-family:var(--dot);font-weight:900;font-size:clamp(13px,2.2vmin,22px);letter-spacing:.04em;text-align:center;line-height:1.05;text-transform:uppercase;color:var(--text-display)}
@@ -179,12 +181,12 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 <script>
 const $ = i => document.getElementById(i);
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 2;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const VERSION = 3;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
 const POR_DEFECTO = {v: VERSION, cols: 6, filas: 4, teclas: [
   {n:'IAs', i:'', c:'#D97757', w:2, h:1, t:'ias'},
-  {n:'Procivil', s:'Web', i:'🛡️', c:'#0A84FF', a:'procivil'},
-  {n:'OrcaSlicer', s:'Laminador', i:'🖨️', c:'#FF9F0A', a:'orca'},
-  {n:'Wallapop', s:'Web', i:'🛍️', c:'#30D158', a:'wallapop'},
+  {n:'Procivil', s:'Web', img:'procivil', i:'🛡️', c:'#0A84FF', a:'procivil'},
+  {n:'OrcaSlicer', s:'Laminador', img:'orca', i:'🖨️', c:'#FF9F0A', a:'orca'},
+  {n:'Wallapop', s:'Web', img:'wallapop', i:'🛍️', c:'#30D158', a:'wallapop'},
   {n:'Equipo', s:'Procesos', i:'🧠', c:'#BF5AF2', a:'equipo'},
   {n:'Estudio', s:'Apuntes', i:'📚', c:'#64D2FF', a:'notas'},
   {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor', a:'silencio'},
@@ -228,10 +230,10 @@ function pintar() {
     d.className = 'tecla' + (k.t ? ' ' + k.t : '') + (k.on ? ' activa' : '') + (idx === sel && editando ? ' sel' : '');
     if (k.c) { d.dataset.c = 1; d.style.setProperty('--c', k.c); }
     d.style.gridColumn = `span ${clamp(k.w || 1, 1, cfg.cols)}`; d.style.gridRow = `span ${clamp(k.h || 1, 1, cfg.filas)}`;
-    if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia" data-ia="${a.id}" style="--c:${a.c}">${a.g}<span>${a.n}</span></div>`).join('');
+    if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia" data-ia="${a.id}" style="--c:${a.c}"><img src="/deck_ico/${a.id}.png" alt=""><span>${a.n}</span></div>`).join('');
     else if (k.t === 'brillo') d.innerHTML = '<div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0"><div class="ico">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div>';
     else if (k.t === 'estado') d.innerHTML = '<div class="nom" id="est-n"></div><div class="sub" id="est-s"></div><div class="barra-p"><i id="est-p"></i></div>';
-    else d.innerHTML = (k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
+    else d.innerHTML = (k.img ? `<div class="ico"><img src="/deck_ico/${k.img}.png" alt=""></div>` : k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
     d.onclick = ev => pulsar(idx, d, ev);
     R.appendChild(d);
   });
