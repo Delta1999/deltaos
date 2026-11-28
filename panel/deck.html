@@ -124,11 +124,14 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .tecla.activa .ig{background:rgba(0,0,0,.28);box-shadow:none}
 [data-tema="ios"] .tecla.activa .ig{background:rgba(255,255,255,.28)}
 .tecla.tiempo .ig{position:absolute;top:8px;left:10px;font-size:clamp(14px,2.6vmin,26px)}
-.brillo .ig{font-size:clamp(20px,3.6vmin,38px)}
-.brillo .sub{display:none}
-.brillo .mitad{font-size:clamp(18px,3.2vmin,34px)}
+.brillo .ig{font-size:clamp(16px,2.8vmin,30px)}
+.brillo .mitad{font-size:clamp(12px,2vmin,22px)}
+.brillo .sub{font-size:clamp(8px,1.2vmin,11px)}
 #rejilla .tecla:not(.ias):not(.feed) .ico:not(.ig){font-size:clamp(24px,4.2vmin,48px)}
-#rejilla .tecla .ig{max-height:100%}
+#rejilla > .tecla:not(.mas):not(.vacio) > .sub{display:none}   /* sin la palabra bajo el icono (Apuntes, Calendario…) para ganar sitio; Brillo y Volumen la conservan */
+.tecla .ico,.ig{flex-shrink:0}
+.ig{aspect-ratio:1}
+.ico img{aspect-ratio:1}
 /* confirmación dentro de la propia tecla */
 .tecla.pregunta{gap:8px;cursor:default}
 .tecla.pregunta::after{display:none}
@@ -205,7 +208,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brillo .fila+.fila{border-top:1px solid var(--border-visible)}
 .brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,5vmin,56px);color:var(--text-display)}
 .brillo .mitad:active{background:var(--c)}
-.brillo .centro{display:flex;flex-direction:row;gap:8px;align-items:center;gap:4px;pointer-events:none}
+.brillo .centro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
 .brillo .sol{pointer-events:auto;padding:4px 14px;border-radius:50%}
 .brillo .sol:active{background:var(--c)}
 .brillo .mitad+.mitad{border-left:1px solid var(--border-visible)}
