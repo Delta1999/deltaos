@@ -79,7 +79,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .tecla.reloj .nom{font-size:clamp(28px,7vmin,80px);letter-spacing:.02em}
 [data-tema="ios"] .tecla.reloj .nom{font-weight:200;letter-spacing:-.04em}
 
-/* teclas compuestas: las 4 IAs, el brillo partido y Estado */
+/* teclas compuestas: las 4 IAs, brillo/volumen y el tiempo */
 .tecla.ias{flex-direction:row;gap:6px;padding:6px;align-items:stretch}
 .ias .ia{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:calc(var(--radio)/1.4);overflow:hidden;
   background:var(--surface-raised);border:1px solid var(--border-visible);color:var(--c)}
@@ -92,19 +92,19 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .ias .mi b{font-family:var(--mono);font-size:clamp(11px,1.8vmin,18px);color:var(--c);flex:none;line-height:1}
 .ias .mi span{font-family:var(--mono);font-size:clamp(8px,1.25vmin,12px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-tema="ios"] .ias .mi span{font-family:var(--sans);text-transform:none;font-weight:600}
-.tecla.brillo{flex-direction:row;padding:0;gap:0}
+.tecla.brillo{flex-direction:column;padding:0;gap:0}
+.brillo .fila{flex:1;min-height:0;width:100%;display:flex;position:relative}
+.brillo .fila+.fila{border-top:1px solid var(--border-visible)}
 .brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,5vmin,56px);color:var(--text-display)}
 .brillo .mitad:active{background:var(--c)}
 .brillo .centro{display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 .brillo .sol{pointer-events:auto;padding:4px 14px;border-radius:50%}
 .brillo .sol:active{background:var(--c)}
 .brillo .mitad+.mitad{border-left:1px solid var(--border-visible)}
-.tecla.estado{align-items:stretch;justify-content:center;gap:6px;text-align:center}
-.tecla.estado .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tecla.estado .barra-p{height:5px;border-radius:3px;background:var(--border-visible);overflow:hidden;margin:2px 6px 0}
-.tecla.estado .barra-p i{display:block;height:100%;background:var(--c,var(--accent));width:0}
-.tecla.estado.mal{border-color:#ff6b6b}
-.tecla.estado.mal .nom{color:#ff6b6b}
+.tecla.tiempo{align-items:stretch;justify-content:center;gap:2px;text-align:center;padding:6px 4px}
+.tiempo .tt{font-family:var(--dot);font-weight:900;font-size:clamp(26px,5.6vmin,56px);line-height:1;color:var(--text-display)}
+.tiempo .td{font-size:clamp(9px,1.5vmin,14px);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiempo .tc{font-family:var(--mono);font-size:clamp(8px,1.25vmin,12px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* tecla Delta: panel resumen de notificaciones + orbe */
 .tecla.delta{align-items:stretch;justify-content:flex-start;gap:0;padding:14px 16px 12px;text-align:left}
@@ -226,7 +226,7 @@ if (window.parent !== window) {
 }
 const $ = i => document.getElementById(i);
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 4;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const VERSION = 5;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
 const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'IAs', i:'', c:'#D97757', w:3, h:1, t:'ias'},
   {n:'Procivil', s:'Web', img:'procivil', i:'🛡️', c:'#0A84FF', a:'procivil'},
@@ -237,14 +237,10 @@ const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'Delta', s:'Hablar', i:'', c:'#0A84FF', w:2, h:2, t:'delta', a:'hablar'},
   {n:'Equipo', s:'Procesos', i:'🧠', c:'#BF5AF2', a:'equipo'},
   {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A', a:'tema'},
-  {n:'Ajustes', i:'⚙️', c:'#8E8E93'},
+  {n:'Tiempo', i:'⛅', c:'#64D2FF', t:'tiempo', a:'tiempo'},
   {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor', a:'silencio'},
-  {n:'Pantalla', s:'Brillo', i:'☀️', c:'#FFD60A', w:2, h:1, t:'brillo'},
-  {n:'Novedades', i:'✨', c:'#BF5AF2'},
-  {n:'Pegado', s:'Leer', i:'📋', c:'#64D2FF'},
-  {n:'Vol +', i:'🔊', c:'#8E8E93', a:'vol_mas'},
-  {n:'Vol −', i:'🔉', c:'#8E8E93', a:'vol_menos'},
-  {n:'Estado', s:'DeltaOS', i:'', c:'#30D158', w:2, h:1, t:'estado', a:'estado'},
+  {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:2, h:2, t:'brillo'},
+  {n:'', w:4, h:1, t:'vacio'},   // hueco libre bajo Delta (reservado para lo siguiente)
   {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93', w:3, h:1, a:'reiniciar', conf:1},
   {n:'Apagar PC', i:'⏻', c:'#D71921', w:3, h:1, a:'apagar', conf:1},
 ]};
@@ -308,8 +304,10 @@ function pintar() {
     if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia${a.cli ? ' par' : ''}" style="--c:${a.c}"><div class="mi" data-ia="${a.id}"><img src="/deck_ico/${a.id}.png" alt=""><span>${a.n}</span></div>`
       + (a.cli ? `<div class="mi cli" data-ia="${a.cli.a}"><b>&gt;_</b><span>${a.cli.n}</span></div>` : '') + '</div>').join('');
     else if (k.t === 'delta') d.innerHTML = PANEL_DELTA;
-    else if (k.t === 'brillo') d.innerHTML = '<div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0"><div class="ico sol" data-b="pantalla_principal">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div>';
-    else if (k.t === 'estado') d.innerHTML = '<div class="nom" id="est-n"></div><div class="sub" id="est-s"></div><div class="barra-p"><i id="est-p"></i></div>';
+    else if (k.t === 'brillo') d.innerHTML = '<div class="fila"><div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico sol" data-b="pantalla_principal">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div></div>'
+      + '<div class="fila"><div class="mitad" data-b="vol_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico">🔊</div><div class="sub">Volumen</div></div><div class="mitad" data-b="vol_mas">▶</div></div>';
+    else if (k.t === 'tiempo') d.innerHTML = '<div class="tt" id="tp-t">–°</div><div class="td" id="tp-d">Tiempo</div><div class="tc" id="tp-c"></div>';
+    else if (k.t === 'vacio') { d.style.visibility = editando ? 'visible' : 'hidden'; d.style.pointerEvents = editando ? '' : 'none'; d.innerHTML = '<div class="sub">hueco</div>'; }
     else d.innerHTML = (k.img ? `<div class="ico"><img src="/deck_ico/${k.img}.png" alt=""></div>` : k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
     d.onclick = ev => pulsar(idx, d, ev);
     R.appendChild(d);
@@ -319,7 +317,7 @@ function pintar() {
     m.onclick = () => { cfg.teclas.push({n:'Nueva', s:'', i:'⭐', c:COLORES[cfg.teclas.length % COLORES.length]}); sel = cfg.teclas.length - 1; guardar(); pintar(); abrirHoja(); };
     R.appendChild(m);
   }
-  reloj(); estado(); panelDelta();
+  reloj(); tiempo(); panelDelta();
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -344,7 +342,7 @@ function ejecutar(k) {
     case 'tema': tema = tema === 'ios' ? 'nothing' : 'ios'; aplicarTema(); return ws({cmd: 'cambiar_tema'});
     case 'agenda': return ws({cmd: 'estudio'}), aviso('Abriendo el calendario');
     case 'equipo': return abrirProcesos();
-    case 'estado': return abrirEstado();
+    case 'tiempo': return ws({cmd: 'tiempo'});
     case undefined: return aviso(`«${k.n}» todavía no hace nada`);
     default: return accion(k.a);
   }
@@ -356,7 +354,7 @@ function abrirHoja() {
   const k = cfg.teclas[sel]; if (!k) return cerrarHoja();
   $('e-nom').value = k.n || ''; $('e-sub').value = k.s || ''; $('e-ico').value = k.i || '';
   $('e-w').querySelector('b').textContent = k.w || 1; $('e-h').querySelector('b').textContent = k.h || 1;
-  $('e-tipo').textContent = 'Tipo: ' + ({delta:'Delta', ias:'IAs', brillo:'brillo', estado:'estado', interruptor:'interruptor'}[k.t] || 'botón');
+  $('e-tipo').textContent = 'Tipo: ' + ({delta:'Delta', ias:'IAs', brillo:'brillo', tiempo:'tiempo', vacio:'hueco', interruptor:'interruptor'}[k.t] || 'botón');
   document.querySelectorAll('#e-col i').forEach(i => i.classList.toggle('sel', i.dataset.v === (k.c || '')));
   $('hoja').classList.add('on');
 }
@@ -398,7 +396,8 @@ function conectar() {
     if (m.deck_res) { if (m.deck_res.a === 'log' && logPendiente) logPendiente(m.deck_res.msg); else aviso(m.deck_res.msg); return; }
     Object.assign(S, m);
     if ('notifs' in m || 'nuevas' in m || 'avisos' in m || 'priv' in m) panelDelta();
-    if ('silencio' in m || 'trabajos' in m || 'progreso' in m) { sincronizar(); estado(); }
+    if ('silencio' in m || 'trabajos' in m || 'progreso' in m) { sincronizar(); }
+    if ('clima' in m) tiempo();
     if (m.tema && m.tema !== tema) { tema = m.tema; aplicarTema(); }
   };
   sock.onclose = () => setTimeout(conectar, 2000);
@@ -407,30 +406,13 @@ function sincronizar() {
   const k = cfg.teclas.find(k => k.a === 'silencio'); if (k && !!k.on !== !!S.silencio) { k.on = !!S.silencio; pintar(); }
 }
 
-/* —— Estado DeltaOS: el trabajo activo; si falló, al tocarlo dice por qué —— */
-function trabajoActivo() {
-  const T = S.trabajos || {}, P = S.progreso || {}, nombres = Object.keys(T);
-  const curso = nombres.filter(n => T[n] === 'en curso');
-  if (curso.length) { const n = curso[curso.length - 1]; return {n, est: 'en curso', p: P[n] || {}}; }
-  const mal = nombres.filter(n => !T[n].startsWith('terminó')).sort((a, b) => ((P[b] || {}).fin || 0) - ((P[a] || {}).fin || 0));
-  if (mal.length) return {n: mal[0], est: T[mal[0]], p: P[mal[0]] || {}, mal: true};
-  return null;
-}
-function estado() {
-  const t = trabajoActivo(), el = $('est-n'); if (!el) return;
-  const card = el.parentElement;
-  card.classList.toggle('mal', !!(t && t.mal));
-  el.textContent = !t ? 'Todo en calma' : t.mal ? 'Algo falló' : t.n.replace(/_/g, ' ');
-  $('est-s').textContent = !t ? 'Sin procesos activos' : t.mal ? t.n.replace(/_/g, ' ') + ' · ' + t.est : (t.p.etapa || 'trabajando…');
-  $('est-p').style.width = t && t.p.pct != null ? t.p.pct + '%' : (t && !t.mal ? '35%' : '0');
-}
-function abrirEstado() {
-  const t = trabajoActivo();
-  if (!t) return aviso('DeltaOS no tiene ningún proceso activo');
-  if (!t.mal) return ventana('Estado DeltaOS', `<pre>Ahora: ${esc(t.n)}\nEtapa: ${esc(t.p.etapa || 'trabajando…')}${t.p.pct != null ? '\nAvance: ' + t.p.pct + ' %' : ''}</pre>`);
-  ventana('¿Por qué falló?', '<pre>Cargando…</pre>');
-  const f = r => { $('v-cuerpo').innerHTML = `<pre><b>${esc(t.n)}</b> · ${esc(t.est)}\n\nFinal de su registro:\n${esc(r)}</pre>`; };
-  logPendiente = f; ws({deck: {a: 'log', n: t.n}});
+/* —— mini estación meteorológica: el clima lo calcula Delta (ubicación por GPS/wifi/IP, sigue al usuario fuera de casa) —— */
+function tiempo() {
+  const w = S.clima, t = $('tp-t'); if (!t) return;
+  if (!w) { $('tp-d').textContent = 'Sin datos'; return; }
+  t.textContent = w.temp + '°';
+  $('tp-d').textContent = w.desc;
+  $('tp-c').textContent = `${w.ciudad} · ${w.min}°/${w.max}° · 💨${w.viento} · 💧${w.lluvia}%`;
 }
 let logPendiente = null;
 

@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "Deck: brillo y volumen en una sola tecla y mini estación del tiempo (por tu ubicación) que abre Nothing Weather",
+  "como": "Toca la tecla del tiempo en el deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "En el deck, el sol de la tecla Pantalla apaga la ultrawide y deja encendido el portátil con el deck; otra pulsación la enciende",
   "como": "Toca el sol del deck",
   "voz": false
