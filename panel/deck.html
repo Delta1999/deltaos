@@ -97,7 +97,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brillo .fila+.fila{border-top:1px solid var(--border-visible)}
 .brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,5vmin,56px);color:var(--text-display)}
 .brillo .mitad:active{background:var(--c)}
-.brillo .centro{display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.brillo .centro{display:flex;flex-direction:row;gap:8px;align-items:center;gap:4px;pointer-events:none}
 .brillo .sol{pointer-events:auto;padding:4px 14px;border-radius:50%}
 .brillo .sol:active{background:var(--c)}
 .brillo .mitad+.mitad{border-left:1px solid var(--border-visible)}
@@ -226,7 +226,7 @@ if (window.parent !== window) {
 }
 const $ = i => document.getElementById(i);
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 5;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const VERSION = 6;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
 const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'IAs', i:'', c:'#D97757', w:3, h:1, t:'ias'},
   {n:'Procivil', s:'Web', img:'procivil', i:'🛡️', c:'#0A84FF', a:'procivil'},
@@ -239,8 +239,8 @@ const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A', a:'tema'},
   {n:'Tiempo', i:'⛅', c:'#64D2FF', t:'tiempo', a:'tiempo'},
   {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor', a:'silencio'},
-  {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:2, h:2, t:'brillo'},
-  {n:'', w:4, h:1, t:'vacio'},   // hueco libre bajo Delta (reservado para lo siguiente)
+  {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:2, h:1, t:'brillo'},
+  {n:'', w:6, h:1, t:'vacio'},   // fila libre entera (reservado para lo siguiente)
   {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93', w:3, h:1, a:'reiniciar', conf:1},
   {n:'Apagar PC', i:'⏻', c:'#D71921', w:3, h:1, a:'apagar', conf:1},
 ]};
