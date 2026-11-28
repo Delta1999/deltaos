@@ -96,6 +96,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,5vmin,56px);color:var(--text-display)}
 .brillo .mitad:active{background:var(--c)}
 .brillo .centro{display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.brillo .sol{pointer-events:auto;padding:4px 14px;border-radius:50%}
+.brillo .sol:active{background:var(--c)}
 .brillo .mitad+.mitad{border-left:1px solid var(--border-visible)}
 .tecla.estado{align-items:stretch;justify-content:center;gap:6px;text-align:center}
 .tecla.estado .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -306,7 +308,7 @@ function pintar() {
     if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia${a.cli ? ' par' : ''}" style="--c:${a.c}"><div class="mi" data-ia="${a.id}"><img src="/deck_ico/${a.id}.png" alt=""><span>${a.n}</span></div>`
       + (a.cli ? `<div class="mi cli" data-ia="${a.cli.a}"><b>&gt;_</b><span>${a.cli.n}</span></div>` : '') + '</div>').join('');
     else if (k.t === 'delta') d.innerHTML = PANEL_DELTA;
-    else if (k.t === 'brillo') d.innerHTML = '<div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0"><div class="ico">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div>';
+    else if (k.t === 'brillo') d.innerHTML = '<div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0"><div class="ico sol" data-b="pantalla_principal">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div>';
     else if (k.t === 'estado') d.innerHTML = '<div class="nom" id="est-n"></div><div class="sub" id="est-s"></div><div class="barra-p"><i id="est-p"></i></div>';
     else d.innerHTML = (k.img ? `<div class="ico"><img src="/deck_ico/${k.img}.png" alt=""></div>` : k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
     d.onclick = ev => pulsar(idx, d, ev);

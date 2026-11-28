@@ -735,6 +735,9 @@ async def _a_principal(antes, espera=20):
             break
 
 
+_PRINCIPAL_OFF = False
+
+
 async def _deck_brillo(delta):
     mx = int((await acciones._run([*acciones.BRILLO, "brightnessMax"]))[1].split()[-1])
     act = int((await acciones._run([*acciones.BRILLO, "brightness"]))[1].split()[-1])
@@ -788,6 +791,15 @@ async def _deck(ST, r):
             return {"ok": True, "msg": "Abriendo los apuntes"}
         if a in ("vol_mas", "vol_menos"):
             return {"ok": True, "msg": await acciones.volumen("subir" if a == "vol_mas" else "bajar", 5)}
+        if a == "pantalla_principal":
+            # apaga solo la ultrawide (HDMI-A-1); el portátil con el deck sigue encendido.
+            # Segunda pulsación = encender (el estado de kscreen no es fiable, lo guardo yo)
+            global _PRINCIPAL_OFF
+            _PRINCIPAL_OFF = not _PRINCIPAL_OFF
+            args = ["--dpms", "off", "--dpms-excluded", "eDP-1"] if _PRINCIPAL_OFF else ["--dpms", "on"]
+            p = await asyncio.create_subprocess_exec("kscreen-doctor", *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+            await p.wait()
+            return {"ok": True, "msg": "Pantalla principal apagada" if _PRINCIPAL_OFF else "Pantalla principal encendida"}
         if a in ("brillo_mas", "brillo_menos"):
             return {"ok": True, "msg": await _deck_brillo(10 if a == "brillo_mas" else -10)}
         if a == "hablar":  # vale con Delta en silencio, en privacidad o dormido: es un toque tuyo

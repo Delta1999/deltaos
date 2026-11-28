@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "En el deck, el sol de la tecla Pantalla apaga la ultrawide y deja encendido el portátil con el deck; otra pulsación la enciende",
+  "como": "Toca el sol del deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "Deck: IAs partidas en web y terminal (Claude Code, Agy-Fast, Codex), tecla Delta con resumen de notificaciones y orbe, y todo lo que abre el deck sale en la pantalla principal",
   "como": "Abre el deck y toca Claude Code",
   "voz": false
