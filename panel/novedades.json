@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "Deck táctil: brillo y volumen comparten un solo cuadro y las filas inferiores se aprietan para dejar un hueco libre abajo (sitio para futuros widgets)",
+  "como": "Mira el hueco libre bajo el deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "En el deck, junto al círculo de temperatura, hay un selector de energía de tres iconos: reiniciar Delta (izquierda), equipo (centro, el de por defecto) y apagar el PC (derecha); reiniciar y apagar piden confirmación Sí/No. Sustituye a las teclas Reiniciar y Apagar PC de abajo.",
   "como": "Toca el icono de apagar junto a la temperatura y confirma",
   "voz": false

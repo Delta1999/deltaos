@@ -104,7 +104,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 
 /* —— la rejilla gigante —— */
 #rejilla{display:grid;gap:var(--gap);min-height:0;
-  grid-auto-flow:dense;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--filas),1fr)}
+  grid-auto-flow:dense;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:var(--filas-t);
+  align-self:start;height:74%}   /* las filas se aprietan y abajo queda un hueco libre para widgets */
 .tecla{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0;
   background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);color:var(--text-primary);
   cursor:pointer;overflow:hidden;transition:transform .08s,background .15s,border-color .15s;padding:8px}
@@ -124,6 +125,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 [data-tema="ios"] .tecla.activa .ig{background:rgba(255,255,255,.28)}
 .tecla.tiempo .ig{position:absolute;top:8px;left:10px;font-size:clamp(14px,2.6vmin,26px)}
 .brillo .ig{font-size:clamp(20px,3.6vmin,38px)}
+.brillo .sub{display:none}
+.brillo .mitad{font-size:clamp(18px,3.2vmin,34px)}
+#rejilla .tecla:not(.ias):not(.feed) .ico:not(.ig){font-size:clamp(24px,4.2vmin,48px)}
+#rejilla .tecla .ig{max-height:100%}
 /* confirmación dentro de la propia tecla */
 .tecla.pregunta{gap:8px;cursor:default}
 .tecla.pregunta::after{display:none}
@@ -362,7 +367,7 @@ const $ = i => document.getElementById(i);
   aj.onclick = e => { e.stopPropagation(); abre(mn.hidden); };
   document.addEventListener('click', e => { if (!mn.hidden && !mn.contains(e.target)) abre(false); }); }
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 10;  // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const VERSION = 11;  // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
 const POR_DEFECTO = {v: VERSION, cols: 6, filas: 4, teclas: [
   {n:'IAs', i:'', c:'#D97757', w:3, h:1, t:'ias'},
   {n:'Procivil', s:'Web', img:'procivil', g:1, inv:1, c:'#0A84FF', a:'procivil'},
@@ -370,8 +375,8 @@ const POR_DEFECTO = {v: VERSION, cols: 6, filas: 4, teclas: [
   {n:'Wallapop', s:'Web', img:'wallapop', g:1, c:'#30D158', a:'wallapop'},
   {n:'Estudio', s:'Apuntes', ig:'libro', c:'#5E9BFF', a:'notas'},
   {n:'Agenda', s:'Calendario', ig:'agenda', c:'#FF6B4A', a:'agenda'},
-  {n:'Delta', s:'Hablar', i:'', c:'#0A84FF', w:2, h:2, t:'delta', a:'hablar'},
-  {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:2, h:2, t:'brillo'},
+  {n:'Delta', s:'Hablar', i:'', c:'#0A84FF', w:3, h:2, t:'delta', a:'hablar'},
+  {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:1, h:2, t:'brillo'},
   {n:'Tiempo', ig:'tiempo', c:'#32ADE6', t:'tiempo', a:'tiempo'},
   {n:'Silenciar', s:'Micrófono', ig:'mic', c:'#FF453A', t:'interruptor', a:'silencio'},
   {n:'Feed', s:'Noticias y espacios', c:'#64D2FF', w:6, h:1, t:'feed'},
@@ -446,6 +451,7 @@ function aviso(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on
 function pintar() {
   const R = $('rejilla');
   R.style.setProperty('--cols', cfg.cols); R.style.setProperty('--filas', cfg.filas);
+  R.style.setProperty('--filas-t', '1.25fr ' + Array(Math.max(cfg.filas - 1, 1)).fill('.8fr').join(' '));
   $('p-cols').querySelector('b').textContent = cfg.cols; $('p-filas').querySelector('b').textContent = cfg.filas;
   R.innerHTML = '';
   cfg.teclas.forEach((k, idx) => {
