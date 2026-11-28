@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "El deck tiene un reloj digital negro de 7 segmentos con segundos y reflejo, y las IAs se ven más grandes",
+  "como": "(se ve en el deck, arriba a la izquierda)",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "Deck táctil: brillo y volumen comparten un solo cuadro y las filas inferiores se aprietan para dejar un hueco libre abajo (sitio para futuros widgets)",
   "como": "Mira el hueco libre bajo el deck",
   "voz": false

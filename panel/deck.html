@@ -33,8 +33,24 @@ html,body{height:100%;background:var(--bg);color:var(--text-primary);font-family
 body{display:grid;grid-template-rows:auto 1fr;gap:18px;padding:22px 28px}
 
 header{display:flex;justify-content:space-between;align-items:center;gap:20px}
-#hora{font-family:var(--dot);font-weight:900;font-size:46px;line-height:.9;color:var(--text-display);letter-spacing:.02em}
-[data-tema="ios"] #hora{font-weight:200;letter-spacing:-.04em;font-size:50px}
+/* reloj digital de 7 segmentos (CodePen «Clock-digital» de Metty, adaptado: negro, a escala local, con reflejo) */
+#hora{--u:4px;--t:1.25;--seg:#000;display:block;padding:calc(var(--u)*1.6) calc(var(--u)*2.4) 0;border-radius:calc(var(--radio,14px)/1.4);
+  background:linear-gradient(#f1f1ec,#d9d9d3);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);width:max-content;line-height:0;overflow:hidden}
+#hora .fila{display:flex;align-items:flex-start;gap:calc(var(--u)*1.1);height:calc(var(--u)*11)}
+#hora .refl{transform:scaleY(-1);opacity:.28;height:calc(var(--u)*5);overflow:hidden;filter:blur(.6px);margin-top:calc(var(--u)*.5);
+  -webkit-mask-image:linear-gradient(to top,transparent,#000);mask-image:linear-gradient(to top,transparent,#000)}
+#hora .refl .fila{transform:none;height:calc(var(--u)*11)}
+#hora .d{position:relative;width:calc(var(--u)*6);height:calc(var(--u)*11);flex:none}
+#hora .d i{position:absolute;background:var(--seg);opacity:.07;transition:opacity .25s;filter:drop-shadow(0 0 calc(var(--u)*.35) rgba(0,0,0,.45))}
+#hora .d i.on{opacity:1}
+#hora .d i.h{left:calc(var(--u)*.55);width:calc(var(--u)*4.9);height:calc(var(--u)*var(--t));clip-path:polygon(0 50%,16% 0,84% 0,100% 50%,84% 100%,16% 100%)}
+#hora .d i.v{width:calc(var(--u)*var(--t));height:calc(var(--u)*4.7);clip-path:polygon(50% 0,100% 16%,100% 84%,50% 100%,0 84%,0 16%)}
+#hora .d i.a{top:0}#hora .d i.m{top:calc(var(--u)*(11 - var(--t))/2)}#hora .d i.g{bottom:0}
+#hora .d i.v.u{top:calc(var(--u)*.55)}#hora .d i.v.l{bottom:calc(var(--u)*.55)}
+#hora .d i.v.i{left:0}#hora .d i.v.r{right:0}
+#hora .p{position:relative;width:calc(var(--u)*1.4);height:calc(var(--u)*11);flex:none}
+#hora .p::before,#hora .p::after{content:"";position:absolute;left:50%;width:calc(var(--u)*1.25);height:calc(var(--u)*1.25);margin-left:calc(var(--u)*-.625);background:var(--seg);border-radius:50%}
+#hora .p::before{top:calc(var(--u)*3.2)}#hora .p::after{top:calc(var(--u)*6.5)}
 #fecha{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-top:6px}
 [data-tema="ios"] #fecha{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
 .barra{position:relative;display:flex;align-items:center}
@@ -197,11 +213,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .ias .mi{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px}
 .ias .mi+.mi{border-top:1px solid var(--border-visible)}      /* la línea horizontal que parte la IA en web / terminal */
 .ias .mi:active{background:color-mix(in srgb,var(--c) 30%,transparent)}
-.ias .mi img{height:min(60%,34px);width:auto;max-width:34px;object-fit:contain;flex:none}
-.ias .ia:not(.par) .mi img{height:min(55%,46px);max-width:46px}
+.ias .mi img{height:min(69%,39px);width:auto;max-width:39px;object-fit:contain;flex:none}
+.ias .ia:not(.par) .mi img{height:min(63%,53px);max-width:53px}
 .ias .ia:not(.par) .mi{flex-direction:column;gap:4px}
-.ias .mi b{font-family:var(--mono);font-size:clamp(11px,1.8vmin,18px);color:var(--c);flex:none;line-height:1}
-.ias .mi span{font-family:var(--mono);font-size:clamp(8px,1.25vmin,12px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ias .mi b{font-family:var(--mono);font-size:clamp(13px,2.1vmin,21px);color:var(--c);flex:none;line-height:1}
+.ias .mi span{font-family:var(--mono);font-size:clamp(10px,1.55vmin,15px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-tema="ios"] .ias .mi span{font-family:var(--sans);text-transform:none;font-weight:600}
 .tecla.brillo{flex-direction:column;padding:0;gap:0}
 .brillo .fila{flex:1;min-height:0;width:100%;display:flex;position:relative}
@@ -215,7 +231,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .tecla.tiempo{align-items:stretch;justify-content:center;gap:2px;text-align:center;padding:6px 4px}
 .tiempo .tt{font-family:var(--dot);font-weight:900;font-size:clamp(26px,5.6vmin,56px);line-height:1;color:var(--text-display)}
 .tiempo .td{font-size:clamp(9px,1.5vmin,14px);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tiempo .tc{font-family:var(--mono);font-size:clamp(8px,1.25vmin,12px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiempo .tc{font-family:var(--mono);font-size:clamp(10px,1.55vmin,15px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* tecla Delta: panel resumen de notificaciones + orbe */
 .tecla.delta{align-items:stretch;justify-content:flex-start;gap:0;padding:14px 16px 12px;text-align:left}
@@ -309,12 +325,12 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
   border-radius:var(--radio);padding:12px 20px;color:var(--text-primary);pointer-events:none}
 [data-tema="ios"] #aviso{font-family:var(--sans);border-radius:999px}
 #aviso.on{opacity:1;transform:translate(-50%,0)}
-@media (max-width:700px){body{padding:14px}#hora{font-size:32px}.ctl{padding:10px 12px}}
+@media (max-width:700px){body{padding:14px}#hora{--u:3px}.ctl{padding:10px 12px}}
 </style>
 </head>
 <body>
 <header>
-  <div><div id="hora">--:--</div><div id="fecha"></div></div>
+  <div><div id="hora"><div class="fila"></div><div class="refl"><div class="fila"></div></div></div><div id="fecha"></div></div>
   <div class="barra" id="barra">
     <div role="radiogroup" class="theme-switcher" id="sw-pc" aria-label="Energía">
       <button type="button" role="radio" class="theme-switcher_switch" data-a="reiniciar" data-active="false" aria-label="Reiniciar Delta" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg></button>
@@ -548,12 +564,25 @@ $('b-edit').onclick = () => { editando = !editando; document.body.classList.togg
 [['p-cols','cols',2,12],['p-filas','filas',2,8]].forEach(([id,f,a,b]) => $(id).querySelectorAll('button').forEach(bt => bt.onclick = () => {
   cfg[f] = clamp(cfg[f] + +bt.dataset.d, a, b); guardar(); pintar(); }));
 
-function reloj() {
-  const n = new Date(), h = n.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}),
-        f = n.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
-  $('hora').textContent = h; $('fecha').textContent = f;
+// segmentos de cada dígito: a=arriba m=medio g=abajo; v: u/l = superior/inferior, i/r = izquierda/derecha
+var SEG = [['h a','0236789'],['h m','2345689'],['h g','0235689'],['v u i','045689'],['v u r','01234789'],['v l i','0268'],['v l r','013456789']];
+function montarReloj() {
+  document.querySelectorAll('#hora .fila').forEach(f => { f.innerHTML = '';
+    [0,1,'p',2,3,'p',4,5].forEach(x => { const d = document.createElement('div');
+      if (x === 'p') d.className = 'p'; else { d.className = 'd'; d.dataset.pos = x; d.innerHTML = SEG.map(([c]) => `<i class="${c}"></i>`).join(''); }
+      f.appendChild(d); }); });
 }
-setInterval(reloj, 15000);
+function reloj() {
+  if (!document.querySelector('#hora .d')) montarReloj();
+  const n = new Date(), p = v => String(v).padStart(2, '0'),
+        t = p(n.getHours()) + p(n.getMinutes()) + p(n.getSeconds()),
+        f = n.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
+  document.querySelectorAll('#hora .d').forEach(d => { const c = t[d.dataset.pos];
+    if (d.dataset.v === c) return; d.dataset.v = c;
+    d.querySelectorAll('i').forEach((i, k) => i.classList.toggle('on', SEG[k][1].includes(c))); });
+  $('hora').title = t.replace(/(..)(..)(..)/, '$1:$2:$3'); $('fecha').textContent = f;
+}
+setInterval(reloj, 1000);
 
 $('sw-tema').onchange = () => { tema = $('sw-tema').checked ? 'nothing' : 'ios'; aplicarTema(); ws({cmd: 'cambiar_tema'}); };
 $('b-tl').onclick = () => abrirProcesos();
