@@ -33,24 +33,22 @@ html,body{height:100%;background:var(--bg);color:var(--text-primary);font-family
 body{display:grid;grid-template-rows:auto 1fr;gap:18px;padding:22px 28px}
 
 header{display:flex;justify-content:space-between;align-items:center;gap:20px}
-/* reloj digital de 7 segmentos (CodePen «Clock-digital» de Metty, adaptado: negro, a escala local, con reflejo) */
-#hora{--u:4px;--t:1.25;--seg:#000;display:block;padding:calc(var(--u)*1.6) calc(var(--u)*2.4) 0;border-radius:calc(var(--radio,14px)/1.4);
-  background:linear-gradient(#f1f1ec,#d9d9d3);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);width:max-content;line-height:0;overflow:hidden}
-#hora .fila{display:flex;align-items:flex-start;gap:calc(var(--u)*1.1);height:calc(var(--u)*11)}
-#hora .refl{transform:scaleY(-1);opacity:.28;height:calc(var(--u)*5);overflow:hidden;filter:blur(.6px);margin-top:calc(var(--u)*.5);
-  -webkit-mask-image:linear-gradient(to top,transparent,#000);mask-image:linear-gradient(to top,transparent,#000)}
-#hora .refl .fila{transform:none;height:calc(var(--u)*11)}
-#hora .d{position:relative;width:calc(var(--u)*6);height:calc(var(--u)*11);flex:none}
-#hora .d i{position:absolute;background:var(--seg);opacity:.07;transition:opacity .25s;filter:drop-shadow(0 0 calc(var(--u)*.35) rgba(0,0,0,.45))}
-#hora .d i.on{opacity:1}
-#hora .d i.h{left:calc(var(--u)*.55);width:calc(var(--u)*4.9);height:calc(var(--u)*var(--t));clip-path:polygon(0 50%,16% 0,84% 0,100% 50%,84% 100%,16% 100%)}
-#hora .d i.v{width:calc(var(--u)*var(--t));height:calc(var(--u)*4.7);clip-path:polygon(50% 0,100% 16%,100% 84%,50% 100%,0 84%,0 16%)}
-#hora .d i.a{top:0}#hora .d i.m{top:calc(var(--u)*(11 - var(--t))/2)}#hora .d i.g{bottom:0}
-#hora .d i.v.u{top:calc(var(--u)*.55)}#hora .d i.v.l{bottom:calc(var(--u)*.55)}
-#hora .d i.v.i{left:0}#hora .d i.v.r{right:0}
-#hora .p{position:relative;width:calc(var(--u)*1.4);height:calc(var(--u)*11);flex:none}
-#hora .p::before,#hora .p::after{content:"";position:absolute;left:50%;width:calc(var(--u)*1.25);height:calc(var(--u)*1.25);margin-left:calc(var(--u)*-.625);background:var(--seg);border-radius:50%}
-#hora .p::before{top:calc(var(--u)*3.2)}#hora .p::after{top:calc(var(--u)*6.5)}
+/* reloj de esferas (CodePen de segundos/minutos/hora, adaptado): esfera de 360px reducida con --s */
+#hora{--s:.29;--clock-size:360px;position:relative;width:calc(360px*var(--s));height:calc(360px*var(--s));border-radius:50%;background:#000;color:#fff;overflow:hidden;
+  font-family:var(--sans,system-ui),sans-serif;box-shadow:0 0 0 1px rgba(128,128,128,.35)}
+#hora,#hora *,#hora *::before,#hora *::after{box-sizing:border-box}
+#hora .clock{position:absolute;left:0;top:0;width:var(--clock-size);height:var(--clock-size);transform:scale(var(--s));transform-origin:0 0;border-radius:50%}
+#hora .spike{position:absolute;width:8px;height:1px;background:#fff9;line-height:20px;transform-origin:50%;z-index:5;inset:0;margin:auto;font-style:normal;
+  transform:rotate(var(--rotate)) translateX(var(--dail-size))}
+#hora .spike:nth-child(5n + 1){box-shadow:-7px 0 #fff9}
+#hora .spike:nth-child(5n + 1)::after{content:attr(data-i);position:absolute;right:22px;top:-10px;transition:1s linear;transform:rotate(calc(var(--dRotate) - var(--rotate)))}
+#hora .seconds{--dRotate:0deg;--dail-size:calc((var(--clock-size)/2) - 8px);font-weight:800;font-size:18px;transform:rotate(calc(-1*var(--dRotate)));position:absolute;inset:0;margin:auto;transition:1s linear}
+#hora .minutes{--dail-size:calc((var(--clock-size)/2) - 65px);font-size:16px;transform:rotate(calc(-1*var(--dRotate)));position:absolute;inset:0;margin:auto;transition:1s linear}
+#hora .stop-anim{transition:0s linear}
+#hora .stop-anim .spike::after{transition:0s linear!important}
+#hora .hour{font-size:70px;font-weight:900;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#hora .minute{font-size:36px;font-weight:900;position:absolute;background:#000;z-index:10;right:calc(var(--clock-size)/4.5);top:50%;transform:translateY(-50%)}
+#hora .minute::after{content:'';position:absolute;border:2px solid #fff;border-right:none;height:50px;left:-10px;top:50%;border-radius:40px 0 0 40px;width:calc(var(--clock-size)/2.75);transform:translateY(-50%)}
 #fecha{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-top:6px}
 [data-tema="ios"] #fecha{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
 .barra{position:relative;display:flex;align-items:center}
@@ -325,12 +323,12 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
   border-radius:var(--radio);padding:12px 20px;color:var(--text-primary);pointer-events:none}
 [data-tema="ios"] #aviso{font-family:var(--sans);border-radius:999px}
 #aviso.on{opacity:1;transform:translate(-50%,0)}
-@media (max-width:700px){body{padding:14px}#hora{--u:3px}.ctl{padding:10px 12px}}
+@media (max-width:700px){body{padding:14px}#hora{--s:.25}.ctl{padding:10px 12px}}
 </style>
 </head>
 <body>
 <header>
-  <div><div id="hora"><div class="fila"></div><div class="refl"><div class="fila"></div></div></div><div id="fecha"></div></div>
+  <div><div id="hora"><div class="clock"><div class="seconds"></div><div class="minutes"></div><div class="minute"></div><div class="hour"></div></div></div><div id="fecha"></div></div>
   <div class="barra" id="barra">
     <div role="radiogroup" class="theme-switcher" id="sw-pc" aria-label="Energía">
       <button type="button" role="radio" class="theme-switcher_switch" data-a="reiniciar" data-active="false" aria-label="Reiniciar Delta" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg></button>
@@ -564,23 +562,20 @@ $('b-edit').onclick = () => { editando = !editando; document.body.classList.togg
 [['p-cols','cols',2,12],['p-filas','filas',2,8]].forEach(([id,f,a,b]) => $(id).querySelectorAll('button').forEach(bt => bt.onclick = () => {
   cfg[f] = clamp(cfg[f] + +bt.dataset.d, a, b); guardar(); pintar(); }));
 
-// segmentos de cada dígito: a=arriba m=medio g=abajo; v: u/l = superior/inferior, i/r = izquierda/derecha
-var SEG = [['h a','0236789'],['h m','2345689'],['h g','0235689'],['v u i','045689'],['v u r','01234789'],['v l i','0268'],['v l r','013456789']];
 function montarReloj() {
-  document.querySelectorAll('#hora .fila').forEach(f => { f.innerHTML = '';
-    [0,1,'p',2,3,'p',4,5].forEach(x => { const d = document.createElement('div');
-      if (x === 'p') d.className = 'p'; else { d.className = 'd'; d.dataset.pos = x; d.innerHTML = SEG.map(([c]) => `<i class="${c}"></i>`).join(''); }
-      f.appendChild(d); }); });
+  const S = document.querySelector('#hora .seconds'), M = document.querySelector('#hora .minutes');
+  for (let k = 0; k < 60; k++) [S, M].forEach(el => { const i = document.createElement('i');
+    i.className = 'spike'; i.style.setProperty('--rotate', 6 * k + 'deg'); i.dataset.i = k; el.append(i); });
 }
 function reloj() {
-  if (!document.querySelector('#hora .d')) montarReloj();
-  const n = new Date(), p = v => String(v).padStart(2, '0'),
-        t = p(n.getHours()) + p(n.getMinutes()) + p(n.getSeconds()),
+  if (!document.querySelector('#hora .spike')) montarReloj();
+  const n = new Date(), sg = n.getSeconds(), mi = n.getMinutes(), S = document.querySelector('#hora .seconds'), M = document.querySelector('#hora .minutes'),
         f = n.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
-  document.querySelectorAll('#hora .d').forEach(d => { const c = t[d.dataset.pos];
-    if (d.dataset.v === c) return; d.dataset.v = c;
-    d.querySelectorAll('i').forEach((i, k) => i.classList.toggle('on', SEG[k][1].includes(c))); });
-  $('hora').title = t.replace(/(..)(..)(..)/, '$1:$2:$3'); $('fecha').textContent = f;
+  document.querySelector('#hora .hour').textContent = n.getHours();
+  document.querySelector('#hora .minute').textContent = mi;
+  M.style.setProperty('--dRotate', 6 * mi + 'deg'); S.style.setProperty('--dRotate', 6 * sg + 'deg');
+  S.classList.toggle('stop-anim', sg === 0); M.classList.toggle('stop-anim', mi === 0);
+  $('fecha').textContent = f;
 }
 setInterval(reloj, 1000);
 
