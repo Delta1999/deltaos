@@ -363,11 +363,11 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 
 
 /* ===== Estilo Tahoe (macOS 26 «Liquid Glass»): capa de solo-deck sobre claro/oscuro ===== */
-[data-estilo="tahoe"]{--sans:Inter,"SF Pro Display",-apple-system,"Helvetica Neue",sans-serif;--radio:26px;--accent:#0A84FF;--on:#fff;
+[data-estilo="tahoe"]{--sans:Inter,"SF Pro Display",-apple-system,"Helvetica Neue",sans-serif;--mono:var(--sans);--dot:var(--sans);font-variant-numeric:tabular-nums;--radio:26px;--accent:#0A84FF;--on:#fff;
   --cristal:rgba(255,255,255,.16);--canto:rgba(255,255,255,.55);--sombra:0 10px 34px rgba(20,30,70,.16)}
-[data-estilo="tahoe"][data-tema="nothing"]{--cristal:rgba(255,255,255,.075);--canto:rgba(255,255,255,.32);--sombra:0 12px 38px rgba(0,0,0,.45);
+[data-estilo="tahoe"][data-tema="nothing"]{--text-secondary:rgba(235,235,245,.72);--cristal:rgba(255,255,255,.075);--canto:rgba(255,255,255,.32);--sombra:0 12px 38px rgba(0,0,0,.45);
   --surface:rgba(255,255,255,.07);--surface-raised:rgba(40,44,62,.55);--border:rgba(255,255,255,.12);--border-visible:rgba(255,255,255,.2)}
-[data-estilo="tahoe"][data-tema="ios"]{--surface:rgba(255,255,255,.35);--surface-raised:rgba(255,255,255,.55);--border:rgba(255,255,255,.6);--border-visible:rgba(255,255,255,.7)}
+[data-estilo="tahoe"][data-tema="ios"]{--text-secondary:#3c3c43b3;--text-primary:#1c1c1e;--surface:rgba(255,255,255,.35);--surface-raised:rgba(255,255,255,.55);--border:rgba(255,255,255,.6);--border-visible:rgba(255,255,255,.7)}
 /* fondo vivo: manchas grandes y suaves que el cristal desenfoca */
 [data-estilo="tahoe"] body{background-color:#dfe6f7;background-attachment:fixed;background-size:140% 140%;font-family:var(--sans);
   background-image:radial-gradient(40% 45% at 15% 20%,#8ec5ff 0,transparent 70%),radial-gradient(38% 42% at 85% 15%,#ffb3d9 0,transparent 70%),
