@@ -1,5 +1,11 @@
 [
  {
+  "f": "2026-11-28",
+  "t": "El deck táctil (/deck) ya hace cosas: abre Procivil, OrcaSlicer, Wallapop y las 4 IAs, lista procesos con ✕ para cerrarlos, abre tus apuntes y la agenda, controla volumen, brillo, silencio, tema, reinicio y apagado, y la tecla Estado DeltaOS dice qué hace Delta y por qué falla.",
+  "como": "abre la dirección /deck en el panel y toca una tecla",
+  "voz": false
+ },
+ {
   "f": "2026-11-17",
   "t": "El panel se adapta solo cuando pones el portátil de lado (pantalla vertical): una columna, pie en 2×2 y cabecera que envuelve.",
   "como": "gira la pantalla y el panel se reorganiza",

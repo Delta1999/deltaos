@@ -702,6 +702,77 @@ async def _equipo_pedir(ws, texto):
         await ws.send_str(json.dumps({"equipo_plan": r}))
 
 
+# ---- el deck táctil (/deck): acciones de sus teclas; solo desde el PC y solo ids de esta lista ----
+DECK_URLS = {"procivil": "https://app.procivil.es/", "wallapop": "https://es.wallapop.com", "claude": "https://claude.ai/new",
+             "gemini": "https://gemini.google.com/app", "chatgpt": "https://chatgpt.com/", "deepseek": "https://chat.deepseek.com/"}
+DECK_NOTAS = Path.home() / "Escritorio" / "Temario_Guardia_Civil" / "DeltaOs"
+
+
+async def _deck_brillo(delta):
+    mx = int((await acciones._run([*acciones.BRILLO, "brightnessMax"]))[1].split()[-1])
+    act = int((await acciones._run([*acciones.BRILLO, "brightness"]))[1].split()[-1])
+    nuevo = max(1, min(mx, act + round(mx * delta / 100)))
+    await acciones._run([*acciones.BRILLO, "setBrightness", "i", str(nuevo)])
+    return f"Brillo al {round(100 * nuevo / mx)} %"
+
+
+def _deck_matar(pid):
+    """Solo grupos que _procesos_sync marca como «si» o «mira» (nunca Delta, Claude ni el sistema); se vuelve a comprobar aquí."""
+    g = next((g for g in _procesos_sync()["grupos"] if g["pid"] == pid), None)
+    if not g or g["tipo"] not in ("si", "mira"):
+        return {"ok": False, "msg": "Ese proceso no se puede cerrar desde aquí"}
+    try:
+        os.kill(pid, 15)
+    except OSError as e:
+        return {"ok": False, "msg": f"No se pudo cerrar {g['nombre']}: {e.strerror}"}
+    return {"ok": True, "msg": f"Cerrando {g['nombre']}"}
+
+
+async def _deck(ST, r):
+    a = str(r.get("a", ""))
+    try:
+        if a in DECK_URLS:
+            subprocess.Popen(["xdg-open", DECK_URLS[a]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {"ok": True, "msg": "Abriendo " + a}
+        if a == "orca":
+            subprocess.Popen(["flatpak", "run", "com.orcaslicer.OrcaSlicer"], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {"ok": True, "msg": "Abriendo OrcaSlicer"}
+        if a == "notas":
+            DECK_NOTAS.mkdir(parents=True, exist_ok=True)
+            subprocess.Popen(["xdg-open", str(DECK_NOTAS)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {"ok": True, "msg": "Abriendo los apuntes"}
+        if a in ("vol_mas", "vol_menos"):
+            return {"ok": True, "msg": await acciones.volumen("subir" if a == "vol_mas" else "bajar", 5)}
+        if a in ("brillo_mas", "brillo_menos"):
+            return {"ok": True, "msg": await _deck_brillo(10 if a == "brillo_mas" else -10)}
+        if a == "hablar":  # vale con Delta en silencio, en privacidad o dormido: es un toque tuyo
+            if acciones.silencio_total():
+                import proactivo
+                await proactivo.silencio_total("0")
+            ST["privacidad"] = False
+            acciones.activar()
+            return {"ok": True, "msg": "Te escucho"}
+        if a == "reiniciar":
+            subprocess.Popen([str(Path(__file__).with_name("reiniciar.sh"))], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {"ok": True, "msg": "Reiniciando Delta…"}
+        if a == "apagar":
+            subprocess.Popen(["systemctl", "poweroff"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {"ok": True, "msg": "Apagando el PC…"}
+        if a == "matar":
+            return await asyncio.to_thread(_deck_matar, int(r.get("pid")))
+        if a == "log":  # por qué falló un trabajo: el final de su log
+            n = str(r.get("n", ""))
+            if n not in ST["trabajos"]:
+                return {"ok": False, "msg": "Ese trabajo ya no está"}
+            f = acciones.TRABAJOS / f"{n}.log"
+            return {"ok": True, "msg": f.read_text(errors="replace")[-900:].strip() if f.exists() else "Sin log"}
+    except Exception as e:
+        return {"ok": False, "msg": f"Falló: {str(e)[:120]}"}
+    return {"ok": False, "msg": "Acción desconocida"}
+
+
 async def _ws(request):
     # Los WebSocket no tienen CORS: sin esto cualquier web abierta leería la conversación y pulsaría botones.
     if request.headers.get("Origin") not in ORIGENES:
@@ -721,6 +792,9 @@ async def _ws(request):
                     _llave(msg["llave"])
                 if isinstance(msg.get("disposicion"), str):  # «Personalizar» del panel: la misma orden de texto que la voz; solo desde el PC
                     await ws.send_str(json.dumps({"disposicion_res": disposicion.orden(msg["disposicion"][:80])}))
+                if isinstance(msg.get("deck"), dict):  # teclas del deck táctil
+                    res = await _deck(request.app["ST"], msg["deck"])
+                    await ws.send_str(json.dumps({"deck_res": {**res, "a": msg["deck"].get("a")}}))
                 if isinstance(msg.get("pegar"), str):
                     _pegar(request.app["ST"], msg["pegar"])
                 if isinstance(msg.get("encargo"), str) and msg["encargo"].strip():  # delta_pide.py (Claude Code)

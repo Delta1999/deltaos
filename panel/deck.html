@@ -77,6 +77,43 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .tecla.reloj .nom{font-size:clamp(28px,7vmin,80px);letter-spacing:.02em}
 [data-tema="ios"] .tecla.reloj .nom{font-weight:200;letter-spacing:-.04em}
 
+/* teclas compuestas: las 4 IAs, el brillo partido y Estado */
+.tecla.ias{flex-direction:row;gap:8px;padding:8px}
+.ias .ia{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:calc(var(--radio)/1.4);
+  background:var(--surface-raised);border:1px solid var(--border-visible);color:var(--c);font-size:clamp(24px,4.4vmin,52px);line-height:1}
+.ias .ia span{font-family:var(--mono);font-size:clamp(8px,1.2vmin,11px);letter-spacing:.05em;color:var(--text-secondary);text-transform:uppercase}
+[data-tema="ios"] .ias .ia span{font-family:var(--sans);text-transform:none}
+.ias .ia:active{transform:scale(.92)}
+.tecla.brillo{flex-direction:row;padding:0;gap:0}
+.brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,5vmin,56px);color:var(--text-display)}
+.brillo .mitad:active{background:var(--c)}
+.brillo .centro{display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.brillo .mitad+.mitad{border-left:1px solid var(--border-visible)}
+.tecla.estado{align-items:stretch;justify-content:center;gap:6px;text-align:center}
+.tecla.estado .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tecla.estado .barra-p{height:5px;border-radius:3px;background:var(--border-visible);overflow:hidden;margin:2px 6px 0}
+.tecla.estado .barra-p i{display:block;height:100%;background:var(--c,var(--accent));width:0}
+.tecla.estado.mal{border-color:#ff6b6b}
+.tecla.estado.mal .nom{color:#ff6b6b}
+
+/* ventana (procesos / explicación) */
+#vent{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;display:none;align-items:center;justify-content:center;padding:28px}
+#vent.on{display:flex}
+#vent .caja{background:var(--surface-raised);border:1px solid var(--border-visible);border-radius:var(--radio);width:min(900px,100%);max-height:100%;
+  display:flex;flex-direction:column;overflow:hidden}
+[data-tema="ios"] #vent .caja{border-radius:28px;backdrop-filter:blur(30px)}
+#vent .cab{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border-visible);
+  font-family:var(--dot);font-weight:900;font-size:20px;color:var(--text-display);text-transform:uppercase}
+[data-tema="ios"] #vent .cab{font-family:var(--sans);font-weight:600;text-transform:none}
+#vent .cuerpo{overflow:auto;padding:6px 20px 16px;font-family:var(--mono);font-size:13px;color:var(--text-primary);user-select:text}
+#vent pre{white-space:pre-wrap;padding-top:14px;line-height:1.5}
+.proc{display:grid;grid-template-columns:1fr 70px 80px 60px 56px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.proc .por{grid-column:1/-1;color:var(--text-secondary);font-size:11px;margin-top:-6px}
+.proc.h{color:var(--text-secondary);font-size:11px;text-transform:uppercase;position:sticky;top:0;background:var(--surface-raised)}
+.proc .x{width:48px;height:44px;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
+.proc .x[disabled]{opacity:.25}
+.proc .x.seguro{background:#c62828;border-color:#c62828;color:#fff;font-size:11px}
+
 /* edición */
 body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infinite alternate}
 [data-tema="ios"] body.editando .tecla{border-style:solid}
@@ -116,7 +153,6 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
   <div class="barra" id="barra">
     <div class="paso" id="p-cols"><button class="ctl" data-d="-1">−</button><b></b>col<button class="ctl" data-d="1">+</button></div>
     <div class="paso" id="p-filas"><button class="ctl" data-d="-1">−</button><b></b>fil<button class="ctl" data-d="1">+</button></div>
-    <button class="ctl" id="b-tema"></button>
     <button class="ctl" id="b-edit">Editar</button>
   </div>
 </header>
@@ -138,42 +174,46 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
   </div>
 </section>
 <div id="aviso"></div>
+<div id="vent"><div class="caja"><div class="cab"><span id="v-tit"></span><button class="ctl" id="v-x">✕ Cerrar</button></div><div class="cuerpo" id="v-cuerpo"></div></div></div>
 
 <script>
 const $ = i => document.getElementById(i);
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const POR_DEFECTO = {cols: 6, filas: 4, teclas: [
-  {n:'Hora', i:'', c:'', w:2, h:1, t:'reloj'},
-  {n:'Tele salón', s:'Fire TV', i:'📺', c:'#0A84FF'},
-  {n:'Impresora', s:'Moonraker', i:'🖨️', c:'#FF9F0A'},
-  {n:'Cámara', s:'GoPro', i:'📷', c:'#30D158'},
-  {n:'Equipo', s:'Agentes', i:'🧠', c:'#BF5AF2'},
-  {n:'Estudio', s:'Plan', i:'📚', c:'#64D2FF'},
-  {n:'Hábitos', i:'✅', c:'#30D158'},
-  {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor'},
-  {n:'Vol +', i:'🔊', c:'#8E8E93'},
-  {n:'Vol −', i:'🔉', c:'#8E8E93'},
-  {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A'},
-  {n:'Chollos', s:'Analista', i:'🏷️', c:'#FF9F0A'},
-  {n:'Apagar PC', i:'⏻', c:'#D71921', w:1, h:1},
-  {n:'Pantalla', s:'Brillo', i:'☀️', c:'#FFD60A'},
-  {n:'Delta', s:'Hablar', i:'🔵', c:'#0A84FF', w:2, h:2},
-  {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93'},
+const VERSION = 2;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const POR_DEFECTO = {v: VERSION, cols: 6, filas: 4, teclas: [
+  {n:'IAs', i:'', c:'#D97757', w:2, h:1, t:'ias'},
+  {n:'Procivil', s:'Web', i:'🛡️', c:'#0A84FF', a:'procivil'},
+  {n:'OrcaSlicer', s:'Laminador', i:'🖨️', c:'#FF9F0A', a:'orca'},
+  {n:'Wallapop', s:'Web', i:'🛍️', c:'#30D158', a:'wallapop'},
+  {n:'Equipo', s:'Procesos', i:'🧠', c:'#BF5AF2', a:'equipo'},
+  {n:'Estudio', s:'Apuntes', i:'📚', c:'#64D2FF', a:'notas'},
+  {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor', a:'silencio'},
+  {n:'Vol +', i:'🔊', c:'#8E8E93', a:'vol_mas'},
+  {n:'Vol −', i:'🔉', c:'#8E8E93', a:'vol_menos'},
+  {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A', a:'tema'},
+  {n:'Estado', s:'DeltaOS', i:'', c:'#30D158', t:'estado', a:'estado'},
+  {n:'Pantalla', s:'Brillo', i:'☀️', c:'#FFD60A', w:2, h:1, t:'brillo'},
+  {n:'Delta', s:'Hablar', i:'🔵', c:'#0A84FF', w:2, h:2, a:'hablar'},
   {n:'Novedades', i:'✨', c:'#BF5AF2'},
   {n:'Ajustes', i:'⚙️', c:'#8E8E93'},
-  {n:'Agenda', s:'Hoy', i:'📅', c:'#FF9F0A'},
+  {n:'Agenda', s:'Calendario', i:'📅', c:'#FF9F0A', a:'agenda'},
   {n:'Pegado', s:'Leer', i:'📋', c:'#64D2FF'},
+  {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93', a:'reiniciar', conf:1},
+  {n:'Apagar PC', i:'⏻', c:'#D71921', a:'apagar', conf:1},
 ]};
+const IAS = [
+  {id:'claude', n:'Claude', g:'✺', c:'#D97757'}, {id:'gemini', n:'Gemini', g:'✦', c:'#4285F4'},
+  {id:'chatgpt', n:'ChatGPT', g:'⬡', c:'#10A37F'}, {id:'deepseek', n:'DeepSeek', g:'🐳', c:'#4D6BFE'},
+];
 let cfg, sel = -1, editando = false;
 const guardar = () => { try { localStorage.setItem('deck_cfg', JSON.stringify(cfg)); } catch(e){} };
 try { cfg = JSON.parse(localStorage.getItem('deck_cfg')); } catch(e){}
-if (!cfg || !Array.isArray(cfg.teclas)) cfg = JSON.parse(JSON.stringify(POR_DEFECTO));
-let tema = 'nothing'; try { tema = localStorage.getItem('deck_tema') || tema; } catch(e){}
+if (!cfg || !Array.isArray(cfg.teclas) || cfg.v !== VERSION) cfg = JSON.parse(JSON.stringify(POR_DEFECTO));
+let S = {}, tema = 'nothing'; try { tema = localStorage.getItem('deck_tema') || tema; } catch(e){}
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
 function aplicarTema() {
   document.documentElement.dataset.tema = tema;
-  $('b-tema').textContent = tema === 'ios' ? 'Tema: iOS' : 'Tema: Nothing';
   try { localStorage.setItem('deck_tema', tema); } catch(e){}
 }
 function aviso(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 1600); }
@@ -185,12 +225,14 @@ function pintar() {
   R.innerHTML = '';
   cfg.teclas.forEach((k, idx) => {
     const d = document.createElement('div');
-    d.className = 'tecla' + (k.t === 'reloj' ? ' reloj' : '') + (k.on ? ' activa' : '') + (idx === sel && editando ? ' sel' : '');
+    d.className = 'tecla' + (k.t ? ' ' + k.t : '') + (k.on ? ' activa' : '') + (idx === sel && editando ? ' sel' : '');
     if (k.c) { d.dataset.c = 1; d.style.setProperty('--c', k.c); }
     d.style.gridColumn = `span ${clamp(k.w || 1, 1, cfg.cols)}`; d.style.gridRow = `span ${clamp(k.h || 1, 1, cfg.filas)}`;
-    if (k.t === 'reloj') d.innerHTML = '<div class="nom" id="t-reloj">--:--</div><div class="sub" id="t-fecha"></div>';
+    if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia" data-ia="${a.id}" style="--c:${a.c}">${a.g}<span>${a.n}</span></div>`).join('');
+    else if (k.t === 'brillo') d.innerHTML = '<div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0"><div class="ico">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div>';
+    else if (k.t === 'estado') d.innerHTML = '<div class="nom" id="est-n"></div><div class="sub" id="est-s"></div><div class="barra-p"><i id="est-p"></i></div>';
     else d.innerHTML = (k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
-    d.onclick = () => pulsar(idx, d);
+    d.onclick = ev => pulsar(idx, d, ev);
     R.appendChild(d);
   });
   if (editando) {
@@ -198,24 +240,44 @@ function pintar() {
     m.onclick = () => { cfg.teclas.push({n:'Nueva', s:'', i:'⭐', c:COLORES[cfg.teclas.length % COLORES.length]}); sel = cfg.teclas.length - 1; guardar(); pintar(); abrirHoja(); };
     R.appendChild(m);
   }
-  reloj();
+  reloj(); estado();
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function pulsar(idx, el) {
+function pulsar(idx, el, ev) {
   if (editando) { sel = idx; pintar(); abrirHoja(); return; }
   const k = cfg.teclas[idx];
   el.classList.add('pulso'); setTimeout(() => el.classList.remove('pulso'), 140);
-  if (k.t === 'interruptor') { k.on = !k.on; guardar(); pintar(); }
-  aviso(`«${k.n}» todavía no hace nada`);   // aquí irá la acción de cada tecla
+  const ia = ev && ev.target.closest('[data-ia]'), b = ev && ev.target.closest('[data-b]');
+  if (ia) return abrirURL(ia.dataset.ia);
+  if (b) return accion(b.dataset.b);
+  if (k.conf && !armado(idx)) return;
+  ejecutar(k);
 }
+let armada = null;
+function armado(idx) {   // apagar/reiniciar piden un segundo toque en 3 s
+  if (armada && armada.idx === idx) { clearTimeout(armada.t); armada = null; return true; }
+  armada = {idx, t: setTimeout(() => armada = null, 3000)}; aviso(`Toca otra vez «${cfg.teclas[idx].n}» para confirmar`); return false;
+}
+function ejecutar(k) {
+  switch (k.a) {
+    case 'silencio': return ws({cmd: S.silencio ? 'silencio_off' : 'silencio_on'});
+    case 'tema': tema = tema === 'ios' ? 'nothing' : 'ios'; aplicarTema(); return ws({cmd: 'cambiar_tema'});
+    case 'agenda': return ws({cmd: 'estudio'}), aviso('Abriendo el calendario');
+    case 'equipo': return abrirProcesos();
+    case 'estado': return abrirEstado();
+    case undefined: return aviso(`«${k.n}» todavía no hace nada`);
+    default: return accion(k.a);
+  }
+}
+const accion = (a, extra) => ws({deck: {a, ...extra}});
 
 /* hoja de edición */
 function abrirHoja() {
   const k = cfg.teclas[sel]; if (!k) return cerrarHoja();
   $('e-nom').value = k.n || ''; $('e-sub').value = k.s || ''; $('e-ico').value = k.i || '';
   $('e-w').querySelector('b').textContent = k.w || 1; $('e-h').querySelector('b').textContent = k.h || 1;
-  $('e-tipo').textContent = 'Tipo: ' + ({reloj:'reloj', interruptor:'interruptor'}[k.t] || 'botón');
+  $('e-tipo').textContent = 'Tipo: ' + ({ias:'IAs', brillo:'brillo', estado:'estado', interruptor:'interruptor'}[k.t] || 'botón');
   document.querySelectorAll('#e-col i').forEach(i => i.classList.toggle('sel', i.dataset.v === (k.c || '')));
   $('hoja').classList.add('on');
 }
@@ -227,7 +289,7 @@ campo('e-nom','n'); campo('e-sub','s'); campo('e-ico','i');
 ['e-w','e-h'].forEach(id => $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
   const k = cfg.teclas[sel], f = id === 'e-w' ? 'w' : 'h', max = f === 'w' ? cfg.cols : cfg.filas;
   k[f] = clamp((k[f] || 1) + +b.dataset.d, 1, max); guardar(); abrirHoja(); pintar(); }));
-$('e-tipo').onclick = () => { const k = cfg.teclas[sel]; k.t = k.t === 'interruptor' ? '' : 'interruptor'; k.on = false; guardar(); abrirHoja(); pintar(); };
+$('e-tipo').onclick = () => { const k = cfg.teclas[sel]; if (k.t && k.t !== 'interruptor') return aviso('Esta tecla tiene un tipo propio'); k.t = k.t === 'interruptor' ? '' : 'interruptor'; k.on = false; guardar(); abrirHoja(); pintar(); };
 $('e-izq').onclick = () => { if (sel > 0) { const T = cfg.teclas; [T[sel-1], T[sel]] = [T[sel], T[sel-1]]; sel--; guardar(); pintar(); } };
 $('e-der').onclick = () => { const T = cfg.teclas; if (sel < T.length - 1) { [T[sel+1], T[sel]] = [T[sel], T[sel+1]]; sel++; guardar(); pintar(); } };
 $('e-borrar').onclick = () => { cfg.teclas.splice(sel, 1); guardar(); cerrarHoja(); };
@@ -237,7 +299,6 @@ $('e-ok').onclick = cerrarHoja;
 $('b-edit').onclick = () => { editando = !editando; document.body.classList.toggle('editando', editando);
   $('b-edit').textContent = editando ? 'Hecho' : 'Editar'; $('b-edit').classList.toggle('on', editando);
   if (!editando) $('hoja').classList.remove('on'); sel = -1; pintar(); };
-$('b-tema').onclick = () => { tema = tema === 'ios' ? 'nothing' : 'ios'; aplicarTema(); };
 [['p-cols','cols',2,12],['p-filas','filas',2,8]].forEach(([id,f,a,b]) => $(id).querySelectorAll('button').forEach(bt => bt.onclick = () => {
   cfg[f] = clamp(cfg[f] + +bt.dataset.d, a, b); guardar(); pintar(); }));
 
@@ -245,9 +306,83 @@ function reloj() {
   const n = new Date(), h = n.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}),
         f = n.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
   $('hora').textContent = h; $('fecha').textContent = f;
-  const a = $('t-reloj'), b = $('t-fecha'); if (a) a.textContent = h; if (b) b.textContent = f;
 }
 setInterval(reloj, 15000);
+
+/* —— conexión con Delta —— */
+let sock, cola = [];
+function ws(m) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(m)); else aviso('Sin conexión con Delta'); }
+function conectar() {
+  sock = new WebSocket(`ws://${location.host}/ws`);
+  sock.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch(_) { return; }
+    if (m.deck_res) { if (m.deck_res.a === 'log' && logPendiente) logPendiente(m.deck_res.msg); else aviso(m.deck_res.msg); return; }
+    Object.assign(S, m);
+    if ('silencio' in m || 'trabajos' in m || 'progreso' in m) { sincronizar(); estado(); }
+    if (m.tema && m.tema !== tema) { tema = m.tema; aplicarTema(); }
+  };
+  sock.onclose = () => setTimeout(conectar, 2000);
+}
+function sincronizar() {
+  const k = cfg.teclas.find(k => k.a === 'silencio'); if (k && !!k.on !== !!S.silencio) { k.on = !!S.silencio; pintar(); }
+}
+
+/* —— Estado DeltaOS: el trabajo activo; si falló, al tocarlo dice por qué —— */
+function trabajoActivo() {
+  const T = S.trabajos || {}, P = S.progreso || {}, nombres = Object.keys(T);
+  const curso = nombres.filter(n => T[n] === 'en curso');
+  if (curso.length) { const n = curso[curso.length - 1]; return {n, est: 'en curso', p: P[n] || {}}; }
+  const mal = nombres.filter(n => !T[n].startsWith('terminó')).sort((a, b) => ((P[b] || {}).fin || 0) - ((P[a] || {}).fin || 0));
+  if (mal.length) return {n: mal[0], est: T[mal[0]], p: P[mal[0]] || {}, mal: true};
+  return null;
+}
+function estado() {
+  const t = trabajoActivo(), el = $('est-n'); if (!el) return;
+  const card = el.parentElement;
+  card.classList.toggle('mal', !!(t && t.mal));
+  el.textContent = !t ? 'Todo en calma' : t.mal ? 'Algo falló' : t.n.replace(/_/g, ' ');
+  $('est-s').textContent = !t ? 'Sin procesos activos' : t.mal ? t.n.replace(/_/g, ' ') + ' · ' + t.est : (t.p.etapa || 'trabajando…');
+  $('est-p').style.width = t && t.p.pct != null ? t.p.pct + '%' : (t && !t.mal ? '35%' : '0');
+}
+function abrirEstado() {
+  const t = trabajoActivo();
+  if (!t) return aviso('DeltaOS no tiene ningún proceso activo');
+  if (!t.mal) return ventana('Estado DeltaOS', `<pre>Ahora: ${esc(t.n)}\nEtapa: ${esc(t.p.etapa || 'trabajando…')}${t.p.pct != null ? '\nAvance: ' + t.p.pct + ' %' : ''}</pre>`);
+  ventana('¿Por qué falló?', '<pre>Cargando…</pre>');
+  const f = r => { $('v-cuerpo').innerHTML = `<pre><b>${esc(t.n)}</b> · ${esc(t.est)}\n\nFinal de su registro:\n${esc(r)}</pre>`; };
+  logPendiente = f; ws({deck: {a: 'log', n: t.n}});
+}
+let logPendiente = null;
+
+/* —— ventana modal y procesos —— */
+let timerProc = null;
+function ventana(tit, html) { $('v-tit').textContent = tit; $('v-cuerpo').innerHTML = html; $('vent').classList.add('on'); }
+function cerrarVentana() { $('vent').classList.remove('on'); clearInterval(timerProc); timerProc = null; logPendiente = null; }
+$('v-x').onclick = cerrarVentana;
+$('vent').onclick = e => { if (e.target === $('vent')) cerrarVentana(); };
+let seguro = null;
+async function pintarProcesos() {
+  try {
+    const d = await (await fetch('/sistema/procesos')).json();
+    $('v-cuerpo').innerHTML = '<div class="proc h"><span>Proceso</span><span>Cuántos</span><span>RAM</span><span>CPU</span><span></span></div>' +
+      d.grupos.map(g => `<div class="proc"><span>${esc(g.nombre)}</span><span>${g.n}</span><span>${g.mb} MB</span><span>${g.cpu} %</span>` +
+        `<button class="ctl x${seguro === g.pid ? ' seguro' : ''}" data-pid="${g.pid}" data-t="${g.tipo}"${g.tipo === 'no' ? ' disabled' : ''}>${seguro === g.pid ? '¿Seguro?' : '✕'}</button>` +
+        (g.por ? `<span class="por">${esc(g.por)}</span>` : '') + '</div>').join('');
+  } catch (e) { $('v-cuerpo').innerHTML = '<pre>No se pudo leer la lista de procesos</pre>'; }
+}
+function abrirProcesos() {
+  ventana('Equipo · procesos', '<pre>Cargando…</pre>'); seguro = null; pintarProcesos();
+  timerProc = setInterval(pintarProcesos, 3000);
+}
+$('v-cuerpo').addEventListener('click', e => {
+  const b = e.target.closest('.x'); if (!b || b.disabled) return;
+  const pid = +b.dataset.pid;
+  if (b.dataset.t === 'mira' && seguro !== pid) { seguro = pid; setTimeout(() => { if (seguro === pid) { seguro = null; pintarProcesos(); } }, 3000); return pintarProcesos(); }
+  seguro = null; accion('matar', {pid}); setTimeout(pintarProcesos, 800);
+});
+// la respuesta del log llega por deck_res: la ventana de «¿Por qué falló?» la pinta
+
+conectar();
 aplicarTema(); pintar();
 </script>
 </body>
