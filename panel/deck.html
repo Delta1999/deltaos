@@ -20,16 +20,16 @@
   --radio:4px;--gap:10px;--on:#fff;
 }
 [data-tema="ios"]{
-  --bg:#000;--surface:rgba(28,28,30,.78);--surface-raised:rgba(44,44,46,.9);--text-display:#fff;--text-primary:#F5F5F7;
-  --text-secondary:rgba(235,235,245,.62);--text-disabled:rgba(235,235,245,.3);--accent:#0A84FF;
-  --border:rgba(255,255,255,.09);--border-visible:rgba(255,255,255,.16);
+  --bg:#f2f2f7;--surface:rgba(255,255,255,.82);--surface-raised:#fff;--text-display:#1c1c1e;--text-primary:#1c1c1e;
+  --text-secondary:#636366;--text-disabled:#8e8e93;--accent:#007aff;
+  --border:rgba(60,60,67,.18);--border-visible:rgba(60,60,67,.28);
   --dot:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;--mono:"SF Mono",ui-monospace,Menlo,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;
   --radio:26px;--gap:14px;
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{height:100%;background:var(--bg);color:var(--text-primary);font-family:var(--sans);overflow:hidden;touch-action:manipulation}
-[data-tema="ios"] body{background:radial-gradient(120% 90% at 20% 0%,#16213a 0%,#05060b 60%,#000 100%)}
+[data-tema="ios"] body{background:linear-gradient(180deg,#f7f7fb 0%,#e8eaf2 100%)}
 body{display:grid;grid-template-rows:auto 1fr;gap:18px;padding:22px 28px}
 
 header{display:flex;justify-content:space-between;align-items:center;gap:20px}
@@ -53,12 +53,32 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .tecla{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0;
   background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);color:var(--text-primary);
   cursor:pointer;overflow:hidden;transition:transform .08s,background .15s,border-color .15s;padding:8px}
-[data-tema="ios"] .tecla{border-color:var(--border);backdrop-filter:blur(24px);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
+[data-tema="ios"] .tecla{border-color:var(--border);backdrop-filter:blur(24px);box-shadow:0 8px 28px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.9)}
 .tecla:active,.tecla.pulso{transform:scale(.94)}
-.ico img,.ia img{width:1.15em;height:1.15em;object-fit:contain;display:block;filter:none!important;border-radius:22%;background:#fff;padding:5px;box-sizing:border-box}
+.ico img,.ia img{width:1.15em;height:1.15em;object-fit:contain;display:block;filter:none!important;box-sizing:border-box}
 .ia img{width:clamp(30px,5.4vmin,60px);height:clamp(30px,5.4vmin,60px)}
 .tecla .ico{font-size:clamp(28px,5.2vmin,64px);line-height:1}
-[data-tema="nothing"] .ico{filter:grayscale(1) contrast(1.4) brightness(1.15)}   /* sin color: el panel habla en puntos */
+.ico img.g{width:1.38em;height:1.38em}   /* Procivil, OrcaSlicer, Wallapop: un 20 % más grandes */
+[data-tema="nothing"] .ico img.inv,[data-tema="nothing"] .ia img.inv{filter:invert(1) brightness(1.15)!important}   /* logos oscuros: se invierten en el tema oscuro */
+/* iconos estilo iOS: azulejo redondeado con degradado del color de la tecla y glifo blanco */
+.ig{width:1.3em;height:1.3em;border-radius:24%;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c,#8E8E93) 62%,#fff),var(--c,#8E8E93) 55%,color-mix(in srgb,var(--c,#8E8E93) 78%,#000));
+  box-shadow:0 3px 8px color-mix(in srgb,var(--c,#8E8E93) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+.ig svg{width:64%;height:64%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tecla.activa .ig{background:rgba(0,0,0,.28);box-shadow:none}
+[data-tema="ios"] .tecla.activa .ig{background:rgba(255,255,255,.28)}
+.tecla.tiempo .ig{position:absolute;top:8px;left:10px;font-size:clamp(14px,2.6vmin,26px)}
+.brillo .ig{font-size:clamp(20px,3.6vmin,38px)}
+/* confirmación dentro de la propia tecla */
+.tecla.pregunta{gap:8px;cursor:default}
+.tecla.pregunta::after{display:none}
+.pregunta .q{font-weight:600;font-size:clamp(12px,2vmin,19px);text-align:center;color:var(--text-display);line-height:1.15}
+.pregunta .bs{display:flex;gap:12px;width:min(84%,320px)}
+.pregunta .bs button{flex:1;min-height:clamp(34px,6vmin,56px);border:0;border-radius:999px;font:inherit;font-weight:700;font-size:clamp(13px,2.2vmin,20px);cursor:pointer;color:#fff}
+.pregunta .bs button:active{transform:scale(.94)}
+.pregunta .bs .si{background:#ff3b30}
+.pregunta .bs .no{background:var(--text-disabled);color:#fff}
+[data-tema="nothing"] .pregunta .bs .no{background:#333}
 .tecla .nom{font-family:var(--dot);font-weight:900;font-size:clamp(13px,2.2vmin,22px);letter-spacing:.04em;text-align:center;line-height:1.05;text-transform:uppercase;color:var(--text-display)}
 [data-tema="ios"] .tecla .nom{font-family:var(--sans);font-weight:600;text-transform:none;letter-spacing:-.01em;font-size:clamp(14px,2.1vmin,20px)}
 .tecla .sub{font-family:var(--mono);font-size:clamp(9px,1.4vmin,12px);letter-spacing:.06em;color:var(--text-secondary);text-transform:uppercase}
@@ -70,10 +90,13 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 [data-tema="nothing"] .tecla.activa{background:var(--c);border-color:var(--c)}
 [data-tema="nothing"] .tecla.activa .nom,[data-tema="nothing"] .tecla.activa .sub{color:#000}
 [data-tema="nothing"] .tecla.activa::after{background:#000}
-[data-tema="ios"] .tecla[data-c]{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 38%,rgba(28,28,30,.85)),rgba(28,28,30,.82))}
+[data-tema="ios"] .tecla[data-c]{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 16%,#fff),rgba(255,255,255,.86))}
 [data-tema="ios"] .tecla[data-c]::after{display:none}
 [data-tema="ios"] .tecla.activa{background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 70%,#000))}
-[data-tema="ios"] .tecla.activa .sub{color:rgba(255,255,255,.8)}
+[data-tema="ios"] .tecla.activa .sub{color:rgba(255,255,255,.85)}
+[data-tema="ios"] .tecla.activa .nom{color:#fff}
+[data-tema="ios"] .dl-n.hay{color:#fff}
+[data-tema="ios"] .dl-f.alerta{color:#d70015}
 
 /* tecla reloj (decorativa) */
 .tecla.reloj .nom{font-size:clamp(28px,7vmin,80px);letter-spacing:.02em}
@@ -248,29 +271,41 @@ if (window.parent !== window) {
 }
 const $ = i => document.getElementById(i);
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 7;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const VERSION = 8;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
 const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'IAs', i:'', c:'#D97757', w:3, h:1, t:'ias'},
-  {n:'Procivil', s:'Web', img:'procivil', i:'🛡️', c:'#0A84FF', a:'procivil'},
-  {n:'OrcaSlicer', s:'Laminador', img:'orca', i:'🖨️', c:'#FF9F0A', a:'orca'},
-  {n:'Wallapop', s:'Web', img:'wallapop', i:'🛍️', c:'#30D158', a:'wallapop'},
-  {n:'Estudio', s:'Apuntes', i:'📚', c:'#64D2FF', a:'notas'},
-  {n:'Agenda', s:'Calendario', i:'📅', c:'#FF9F0A', a:'agenda'},
+  {n:'Procivil', s:'Web', img:'procivil', g:1, inv:1, c:'#0A84FF', a:'procivil'},
+  {n:'OrcaSlicer', s:'Laminador', img:'orca', g:1, c:'#FF9F0A', a:'orca'},
+  {n:'Wallapop', s:'Web', img:'wallapop', g:1, c:'#30D158', a:'wallapop'},
+  {n:'Estudio', s:'Apuntes', ig:'libro', c:'#5E9BFF', a:'notas'},
+  {n:'Agenda', s:'Calendario', ig:'agenda', c:'#FF6B4A', a:'agenda'},
   {n:'Delta', s:'Hablar', i:'', c:'#0A84FF', w:2, h:2, t:'delta', a:'hablar'},
-  {n:'Equipo', s:'Procesos', i:'🧠', c:'#BF5AF2', a:'equipo'},
-  {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A', a:'tema'},
-  {n:'Tiempo', i:'⛅', c:'#64D2FF', t:'tiempo', a:'tiempo'},
-  {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor', a:'silencio'},
+  {n:'Equipo', s:'Procesos', ig:'equipo', c:'#BF5AF2', a:'equipo'},
+  {n:'Tema', s:'Nothing / iOS', ig:'tema', c:'#FFB020', a:'tema'},
+  {n:'Tiempo', ig:'tiempo', c:'#32ADE6', t:'tiempo', a:'tiempo'},
+  {n:'Silenciar', s:'Micrófono', ig:'mic', c:'#FF453A', t:'interruptor', a:'silencio'},
   {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:2, h:1, t:'brillo'},
   {n:'Feed', s:'Noticias y espacios', c:'#64D2FF', w:6, h:1, t:'feed'},
-  {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93', w:3, h:1, a:'reiniciar', conf:1},
-  {n:'Apagar PC', i:'⏻', c:'#D71921', w:3, h:1, a:'apagar', conf:1},
+  {n:'Reiniciar', s:'Delta', ig:'reiniciar', c:'#8E8E93', w:3, h:1, a:'reiniciar', conf:1},
+  {n:'Apagar PC', ig:'apagar', c:'#FF3B30', w:3, h:1, a:'apagar', conf:1},
 ]};
 // Cada IA: arriba su web, abajo (si tiene) su terminal. DeepSeek, entera.
+const GLIFOS = {
+  libro:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7"/></svg>',
+  agenda:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor"/><circle cx="12" cy="14.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".9" fill="currentColor"/></svg>',
+  equipo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.4"/><circle cx="5.5" cy="17.5" r="2.4"/><circle cx="18.5" cy="17.5" r="2.4"/><path d="M10.7 8l-4 7.5M13.3 8l4 7.5M8 17.5h8"/></svg>',
+  tema:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+  tiempo:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.3M2.5 9h1.3M4.4 4.4l.9.9M13.6 4.4l-.9.9"/><path d="M8 20h9.5a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.4 1.2A3 3 0 0 0 8 20z"/></svg>',
+  mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>',
+  sol:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>',
+  vol:'<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
+  reiniciar:'<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg>',
+  apagar:'<svg viewBox="0 0 24 24"><path d="M12 3v8.5"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/></svg>',
+};
 const IAS = [
   {id:'claude', n:'Claude', c:'#D97757', cli:{a:'claude_code', n:'Claude Code'}},
   {id:'gemini', n:'Gemini', c:'#4285F4', cli:{a:'agy_fast', n:'Agy-Fast'}},
-  {id:'chatgpt', n:'ChatGPT', c:'#10A37F', cli:{a:'codex', n:'Codex'}},
+  {id:'chatgpt', n:'ChatGPT', c:'#10A37F', inv:1, cli:{a:'codex', n:'Codex'}},
   {id:'deepseek', n:'DeepSeek', c:'#4D6BFE'},
 ];
 
@@ -330,19 +365,22 @@ function pintar() {
     d.className = 'tecla' + (k.t ? ' ' + k.t : '') + (k.on ? ' activa' : '') + (idx === sel && editando ? ' sel' : '');
     if (k.c) { d.dataset.c = 1; d.style.setProperty('--c', k.c); }
     d.style.gridColumn = `span ${clamp(k.w || 1, 1, cfg.cols)}`; d.style.gridRow = `span ${clamp(k.h || 1, 1, cfg.filas)}`;
-    if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia${a.cli ? ' par' : ''}" style="--c:${a.c}"><div class="mi" data-ia="${a.id}"><img src="/deck_ico/${a.id}.png" alt=""><span>${a.n}</span></div>`
+    if (idx === pregunta) {
+      d.className += ' pregunta'; const v = k.a === 'apagar' ? 'apagar' : 'reiniciar';
+      d.innerHTML = `<div class="q">¿Seguro que quieres ${v}${v === 'reiniciar' ? ' Delta' : ' el PC'}?</div><div class="bs"><button class="si" data-q="si">Sí</button><button class="no" data-q="no">No</button></div>`;
+    } else if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia${a.cli ? ' par' : ''}" style="--c:${a.c}"><div class="mi" data-ia="${a.id}"><img src="/deck_ico/${a.id}.png" class="${a.inv ? 'inv' : ''}" alt=""><span>${a.n}</span></div>`
       + (a.cli ? `<div class="mi cli" data-ia="${a.cli.a}"><b>&gt;_</b><span>${a.cli.n}</span></div>` : '') + '</div>').join('');
     else if (k.t === 'delta') d.innerHTML = PANEL_DELTA;
-    else if (k.t === 'brillo') d.innerHTML = '<div class="fila"><div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico sol" data-b="pantalla_principal">☀️</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div></div>'
-      + '<div class="fila"><div class="mitad" data-b="vol_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico">🔊</div><div class="sub">Volumen</div></div><div class="mitad" data-b="vol_mas">▶</div></div>';
-    else if (k.t === 'tiempo') d.innerHTML = '<div class="tt" id="tp-t">–°</div><div class="td" id="tp-d">Tiempo</div><div class="tc" id="tp-c"></div>';
+    else if (k.t === 'brillo') d.innerHTML = `<div class="fila"><div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico sol ig" style="--c:#FFB020" data-b="pantalla_principal">${GLIFOS.sol}</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div></div>`
+      + `<div class="fila"><div class="mitad" data-b="vol_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico ig" style="--c:#34C759">${GLIFOS.vol}</div><div class="sub">Volumen</div></div><div class="mitad" data-b="vol_mas">▶</div></div>`;
+    else if (k.t === 'tiempo') d.innerHTML = `<div class="ico ig">${GLIFOS.tiempo}</div>` + '<div class="tt" id="tp-t">–°</div><div class="td" id="tp-d">Tiempo</div><div class="tc" id="tp-c"></div>';
     else if (k.t === 'feed') { d.dataset.p = feedPag;
       d.innerHTML = '<div class="pag p0" id="fd-l"></div><div class="pag p1">' + ESPACIOS.map(e => `<div class="esp" style="--c:${e.c}" data-b="espacio_${e.id}">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div>`).join('')
         + '</div><div class="pt"><i></i><i></i></div>';
       d.onwheel = ev => { ev.preventDefault(); cambiarPag(ev.deltaY > 0 ? 1 : 0); };
       d.querySelector('.pt').onclick = ev => { ev.stopPropagation(); cambiarPag(feedPag ? 0 : 1); }; }
     else if (k.t === 'vacio') { d.style.visibility = editando ? 'visible' : 'hidden'; d.style.pointerEvents = editando ? '' : 'none'; d.innerHTML = '<div class="sub">hueco</div>'; }
-    else d.innerHTML = (k.img ? `<div class="ico"><img src="/deck_ico/${k.img}.png" alt=""></div>` : k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
+    else d.innerHTML = (k.img ? `<div class="ico"><img src="/deck_ico/${k.img}.png" class="${k.g ? 'g' : ''}${k.inv ? ' inv' : ''}" alt=""></div>` : k.ig ? `<div class="ico ig">${GLIFOS[k.ig]}</div>` : k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
     d.onclick = ev => pulsar(idx, d, ev);
     R.appendChild(d);
   });
@@ -360,17 +398,16 @@ function pulsar(idx, el, ev) {
   const k = cfg.teclas[idx];
   el.classList.add('pulso'); setTimeout(() => el.classList.remove('pulso'), 140);
   const ia = ev && ev.target.closest('[data-ia]'), b = ev && ev.target.closest('[data-b]');
+  const q = ev && ev.target.closest('[data-q]');
+  if (q) { clearTimeout(pregunta_t); pregunta = null; pintar(); if (q.dataset.q === 'si') ejecutar(k); return; }
+  if (pregunta !== null) { pregunta = null; pintar(); }
   if (ia) return accion(ia.dataset.ia);
   if (b) return accion(b.dataset.b, b.dataset.n !== undefined ? {n: +b.dataset.n} : undefined);
   if (k.t === 'feed') return;
-  if (k.conf && !armado(idx)) return;
+  if (k.conf) { pregunta = idx; clearTimeout(pregunta_t); pregunta_t = setTimeout(() => { pregunta = null; pintar(); }, 6000); return pintar(); }
   ejecutar(k);
 }
-let armada = null;
-function armado(idx) {   // apagar/reiniciar piden un segundo toque en 3 s
-  if (armada && armada.idx === idx) { clearTimeout(armada.t); armada = null; return true; }
-  armada = {idx, t: setTimeout(() => armada = null, 3000)}; aviso(`Toca otra vez «${cfg.teclas[idx].n}» para confirmar`); return false;
-}
+let pregunta = null, pregunta_t = null;   // tecla que está preguntando «¿seguro?» (reiniciar / apagar)
 function ejecutar(k) {
   switch (k.a) {
     case 'silencio': return ws({cmd: S.silencio ? 'silencio_off' : 'silencio_on'});
