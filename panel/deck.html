@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es" data-tema="nothing">
+<head>
+<meta charset="utf-8">
+<title>Delta · Deck</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+@font-face{font-family:Doto;font-weight:400;src:url(/fonts/doto-400.ttf)}
+@font-face{font-family:Doto;font-weight:900;src:url(/fonts/doto-900.ttf)}
+@font-face{font-family:"Space Grotesk";font-weight:500;src:url(/fonts/spacegrotesk-500.ttf)}
+@font-face{font-family:"Space Grotesk";font-weight:700;src:url(/fonts/spacegrotesk-700.ttf)}
+@font-face{font-family:"Space Mono";font-weight:400;src:url(/fonts/spacemono-400.ttf)}
+@font-face{font-family:"Space Mono";font-weight:700;src:url(/fonts/spacemono-700.ttf)}
+
+/* Mismas variables que el panel: tema «nothing» (por defecto) y «ios». */
+:root{
+  --bg:#000;--surface:#111;--surface-raised:#1A1A1A;--text-display:#fff;--text-primary:#E8E8E8;
+  --text-secondary:#999;--text-disabled:#666;--accent:#D71921;--border:#222;--border-visible:#333;
+  --dot:"Doto","Space Mono",monospace;--mono:"Space Mono",ui-monospace,monospace;--sans:"Space Grotesk",ui-sans-serif,sans-serif;
+  --radio:4px;--gap:10px;--on:#fff;
+}
+[data-tema="ios"]{
+  --bg:#000;--surface:rgba(28,28,30,.78);--surface-raised:rgba(44,44,46,.9);--text-display:#fff;--text-primary:#F5F5F7;
+  --text-secondary:rgba(235,235,245,.62);--text-disabled:rgba(235,235,245,.3);--accent:#0A84FF;
+  --border:rgba(255,255,255,.09);--border-visible:rgba(255,255,255,.16);
+  --dot:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;--mono:"SF Mono",ui-monospace,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;
+  --radio:26px;--gap:14px;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;background:var(--bg);color:var(--text-primary);font-family:var(--sans);overflow:hidden;touch-action:manipulation}
+[data-tema="ios"] body{background:radial-gradient(120% 90% at 20% 0%,#16213a 0%,#05060b 60%,#000 100%)}
+body{display:grid;grid-template-rows:auto 1fr;gap:18px;padding:22px 28px}
+
+header{display:flex;justify-content:space-between;align-items:center;gap:20px}
+#hora{font-family:var(--dot);font-weight:900;font-size:46px;line-height:.9;color:var(--text-display);letter-spacing:.02em}
+[data-tema="ios"] #hora{font-weight:200;letter-spacing:-.04em;font-size:50px}
+#fecha{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-top:6px}
+[data-tema="ios"] #fecha{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
+.barra{display:flex;gap:10px;align-items:center}
+.ctl{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-primary);
+  background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);padding:12px 18px;min-height:48px;cursor:pointer}
+[data-tema="ios"] .ctl{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;border-radius:999px;backdrop-filter:blur(20px)}
+.ctl.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctl:active{transform:scale(.96)}
+.paso{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--text-secondary)}
+.paso b{min-width:22px;text-align:center;color:var(--text-primary)}
+.paso .ctl{padding:0;width:48px;justify-content:center;display:flex;align-items:center}
+
+/* —— la rejilla gigante —— */
+#rejilla{display:grid;gap:var(--gap);min-height:0;
+  grid-auto-flow:dense;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--filas),1fr)}
+.tecla{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0;
+  background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);color:var(--text-primary);
+  cursor:pointer;overflow:hidden;transition:transform .08s,background .15s,border-color .15s;padding:8px}
+[data-tema="ios"] .tecla{border-color:var(--border);backdrop-filter:blur(24px);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
+.tecla:active,.tecla.pulso{transform:scale(.94)}
+.tecla .ico{font-size:clamp(28px,5.2vmin,64px);line-height:1}
+[data-tema="nothing"] .ico{filter:grayscale(1) contrast(1.4) brightness(1.15)}   /* sin color: el panel habla en puntos */
+.tecla .nom{font-family:var(--dot);font-weight:900;font-size:clamp(13px,2.2vmin,22px);letter-spacing:.04em;text-align:center;line-height:1.05;text-transform:uppercase;color:var(--text-display)}
+[data-tema="ios"] .tecla .nom{font-family:var(--sans);font-weight:600;text-transform:none;letter-spacing:-.01em;font-size:clamp(14px,2.1vmin,20px)}
+.tecla .sub{font-family:var(--mono);font-size:clamp(9px,1.4vmin,12px);letter-spacing:.06em;color:var(--text-secondary);text-transform:uppercase}
+[data-tema="ios"] .tecla .sub{font-family:var(--sans);text-transform:none;letter-spacing:0}
+
+/* color de cada tecla: en «nothing» solo un filo y un punto; en «ios» el degradado entero */
+.tecla[data-c]::after{content:"";position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--c)}
+[data-tema="nothing"] .tecla[data-c]{border-color:color-mix(in srgb,var(--c) 55%,#333)}
+[data-tema="nothing"] .tecla.activa{background:var(--c);border-color:var(--c)}
+[data-tema="nothing"] .tecla.activa .nom,[data-tema="nothing"] .tecla.activa .sub{color:#000}
+[data-tema="nothing"] .tecla.activa::after{background:#000}
+[data-tema="ios"] .tecla[data-c]{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 38%,rgba(28,28,30,.85)),rgba(28,28,30,.82))}
+[data-tema="ios"] .tecla[data-c]::after{display:none}
+[data-tema="ios"] .tecla.activa{background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 70%,#000))}
+[data-tema="ios"] .tecla.activa .sub{color:rgba(255,255,255,.8)}
+
+/* tecla reloj (decorativa) */
+.tecla.reloj .nom{font-size:clamp(28px,7vmin,80px);letter-spacing:.02em}
+[data-tema="ios"] .tecla.reloj .nom{font-weight:200;letter-spacing:-.04em}
+
+/* edición */
+body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infinite alternate}
+[data-tema="ios"] body.editando .tecla{border-style:solid}
+@keyframes tiembla{from{transform:rotate(-.35deg)}to{transform:rotate(.35deg)}}
+.tecla.sel{outline:2px solid var(--accent);outline-offset:2px;animation:none!important}
+.tecla.mas{background:transparent;border:1px dashed var(--border-visible);color:var(--text-secondary);animation:none!important}
+.tecla.mas .ico{filter:none;font-size:clamp(28px,6vmin,56px);font-weight:200}
+
+#hoja{position:fixed;left:0;right:0;bottom:0;background:var(--surface-raised);border-top:1px solid var(--border-visible);
+  padding:20px 28px 26px;transform:translateY(105%);transition:transform .22s ease;z-index:10;
+  border-radius:var(--radio) var(--radio) 0 0;backdrop-filter:blur(30px)}
+[data-tema="ios"] #hoja{border-radius:28px 28px 0 0}
+#hoja.on{transform:none}
+#hoja .fila{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-bottom:14px}
+#hoja label{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px}
+[data-tema="ios"] #hoja label{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:12px}
+#hoja input[type=text]{font:inherit;font-size:18px;color:var(--text-display);background:var(--bg);border:1px solid var(--border-visible);
+  border-radius:calc(var(--radio)/1.5);padding:10px 14px;width:220px;user-select:text}
+#hoja input.ico-in{width:90px;font-size:26px;text-align:center}
+.colores{display:flex;gap:10px}
+.colores i{width:34px;height:34px;border-radius:50%;background:var(--c);border:2px solid transparent;cursor:pointer}
+.colores i.sel{border-color:#fff;box-shadow:0 0 0 2px var(--bg) inset}
+#hoja .pie{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#hoja .ctl.peligro{color:#ff6b6b;border-color:#5a2a2a}
+
+#aviso{position:fixed;left:50%;bottom:26px;transform:translate(-50%,40px);opacity:0;transition:.2s;z-index:20;
+  font-family:var(--mono);font-size:13px;background:var(--surface-raised);border:1px solid var(--border-visible);
+  border-radius:var(--radio);padding:12px 20px;color:var(--text-primary);pointer-events:none}
+[data-tema="ios"] #aviso{font-family:var(--sans);border-radius:999px}
+#aviso.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:700px){body{padding:14px}#hora{font-size:32px}.ctl{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <div><div id="hora">--:--</div><div id="fecha"></div></div>
+  <div class="barra" id="barra">
+    <div class="paso" id="p-cols"><button class="ctl" data-d="-1">−</button><b></b>col<button class="ctl" data-d="1">+</button></div>
+    <div class="paso" id="p-filas"><button class="ctl" data-d="-1">−</button><b></b>fil<button class="ctl" data-d="1">+</button></div>
+    <button class="ctl" id="b-tema"></button>
+    <button class="ctl" id="b-edit">Editar</button>
+  </div>
+</header>
+<main id="rejilla"></main>
+
+<section id="hoja">
+  <div class="fila">
+    <label>Nombre<input type="text" id="e-nom" maxlength="22"></label>
+    <label>Subtítulo<input type="text" id="e-sub" maxlength="26"></label>
+    <label>Icono<input type="text" id="e-ico" class="ico-in" maxlength="4"></label>
+    <label>Color<div class="colores" id="e-col"></div></label>
+    <label>Ancho<div class="paso" id="e-w"><button class="ctl" data-d="-1">−</button><b></b><button class="ctl" data-d="1">+</button></div></label>
+    <label>Alto<div class="paso" id="e-h"><button class="ctl" data-d="-1">−</button><b></b><button class="ctl" data-d="1">+</button></div></label>
+    <label>Tipo<div class="barra"><button class="ctl" id="e-tipo"></button></div></label>
+  </div>
+  <div class="pie">
+    <div class="barra"><button class="ctl" id="e-izq">◀ Mover</button><button class="ctl" id="e-der">Mover ▶</button></div>
+    <div class="barra"><button class="ctl peligro" id="e-borrar">Borrar</button><button class="ctl on" id="e-ok">Listo</button></div>
+  </div>
+</section>
+<div id="aviso"></div>
+
+<script>
+const $ = i => document.getElementById(i);
+const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
+const POR_DEFECTO = {cols: 6, filas: 4, teclas: [
+  {n:'Hora', i:'', c:'', w:2, h:1, t:'reloj'},
+  {n:'Tele salón', s:'Fire TV', i:'📺', c:'#0A84FF'},
+  {n:'Impresora', s:'Moonraker', i:'🖨️', c:'#FF9F0A'},
+  {n:'Cámara', s:'GoPro', i:'📷', c:'#30D158'},
+  {n:'Equipo', s:'Agentes', i:'🧠', c:'#BF5AF2'},
+  {n:'Estudio', s:'Plan', i:'📚', c:'#64D2FF'},
+  {n:'Hábitos', i:'✅', c:'#30D158'},
+  {n:'Silenciar', s:'Micrófono', i:'🎙️', c:'#D71921', t:'interruptor'},
+  {n:'Vol +', i:'🔊', c:'#8E8E93'},
+  {n:'Vol −', i:'🔉', c:'#8E8E93'},
+  {n:'Tema', s:'Nothing / iOS', i:'🎨', c:'#FFD60A'},
+  {n:'Chollos', s:'Analista', i:'🏷️', c:'#FF9F0A'},
+  {n:'Apagar PC', i:'⏻', c:'#D71921', w:1, h:1},
+  {n:'Pantalla', s:'Brillo', i:'☀️', c:'#FFD60A'},
+  {n:'Delta', s:'Hablar', i:'🔵', c:'#0A84FF', w:2, h:2},
+  {n:'Reiniciar', s:'Delta', i:'🔄', c:'#8E8E93'},
+  {n:'Novedades', i:'✨', c:'#BF5AF2'},
+  {n:'Ajustes', i:'⚙️', c:'#8E8E93'},
+  {n:'Agenda', s:'Hoy', i:'📅', c:'#FF9F0A'},
+  {n:'Pegado', s:'Leer', i:'📋', c:'#64D2FF'},
+]};
+let cfg, sel = -1, editando = false;
+const guardar = () => { try { localStorage.setItem('deck_cfg', JSON.stringify(cfg)); } catch(e){} };
+try { cfg = JSON.parse(localStorage.getItem('deck_cfg')); } catch(e){}
+if (!cfg || !Array.isArray(cfg.teclas)) cfg = JSON.parse(JSON.stringify(POR_DEFECTO));
+let tema = 'nothing'; try { tema = localStorage.getItem('deck_tema') || tema; } catch(e){}
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+function aplicarTema() {
+  document.documentElement.dataset.tema = tema;
+  $('b-tema').textContent = tema === 'ios' ? 'Tema: iOS' : 'Tema: Nothing';
+  try { localStorage.setItem('deck_tema', tema); } catch(e){}
+}
+function aviso(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 1600); }
+
+function pintar() {
+  const R = $('rejilla');
+  R.style.setProperty('--cols', cfg.cols); R.style.setProperty('--filas', cfg.filas);
+  $('p-cols').querySelector('b').textContent = cfg.cols; $('p-filas').querySelector('b').textContent = cfg.filas;
+  R.innerHTML = '';
+  cfg.teclas.forEach((k, idx) => {
+    const d = document.createElement('div');
+    d.className = 'tecla' + (k.t === 'reloj' ? ' reloj' : '') + (k.on ? ' activa' : '') + (idx === sel && editando ? ' sel' : '');
+    if (k.c) { d.dataset.c = 1; d.style.setProperty('--c', k.c); }
+    d.style.gridColumn = `span ${clamp(k.w || 1, 1, cfg.cols)}`; d.style.gridRow = `span ${clamp(k.h || 1, 1, cfg.filas)}`;
+    if (k.t === 'reloj') d.innerHTML = '<div class="nom" id="t-reloj">--:--</div><div class="sub" id="t-fecha"></div>';
+    else d.innerHTML = (k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
+    d.onclick = () => pulsar(idx, d);
+    R.appendChild(d);
+  });
+  if (editando) {
+    const m = document.createElement('div'); m.className = 'tecla mas'; m.innerHTML = '<div class="ico">+</div><div class="sub">Añadir tecla</div>';
+    m.onclick = () => { cfg.teclas.push({n:'Nueva', s:'', i:'⭐', c:COLORES[cfg.teclas.length % COLORES.length]}); sel = cfg.teclas.length - 1; guardar(); pintar(); abrirHoja(); };
+    R.appendChild(m);
+  }
+  reloj();
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function pulsar(idx, el) {
+  if (editando) { sel = idx; pintar(); abrirHoja(); return; }
+  const k = cfg.teclas[idx];
+  el.classList.add('pulso'); setTimeout(() => el.classList.remove('pulso'), 140);
+  if (k.t === 'interruptor') { k.on = !k.on; guardar(); pintar(); }
+  aviso(`«${k.n}» todavía no hace nada`);   // aquí irá la acción de cada tecla
+}
+
+/* hoja de edición */
+function abrirHoja() {
+  const k = cfg.teclas[sel]; if (!k) return cerrarHoja();
+  $('e-nom').value = k.n || ''; $('e-sub').value = k.s || ''; $('e-ico').value = k.i || '';
+  $('e-w').querySelector('b').textContent = k.w || 1; $('e-h').querySelector('b').textContent = k.h || 1;
+  $('e-tipo').textContent = 'Tipo: ' + ({reloj:'reloj', interruptor:'interruptor'}[k.t] || 'botón');
+  document.querySelectorAll('#e-col i').forEach(i => i.classList.toggle('sel', i.dataset.v === (k.c || '')));
+  $('hoja').classList.add('on');
+}
+function cerrarHoja() { $('hoja').classList.remove('on'); sel = -1; pintar(); }
+COLORES.concat(['']).forEach(c => { const i = document.createElement('i'); i.dataset.v = c; i.style.setProperty('--c', c || 'transparent');
+  if (!c) i.style.border = '2px dashed #666'; i.onclick = () => { cfg.teclas[sel].c = c; guardar(); abrirHoja(); pintar(); }; $('e-col').appendChild(i); });
+const campo = (id, f) => $(id).addEventListener('input', e => { cfg.teclas[sel][f] = e.target.value; guardar(); pintar(); });
+campo('e-nom','n'); campo('e-sub','s'); campo('e-ico','i');
+['e-w','e-h'].forEach(id => $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
+  const k = cfg.teclas[sel], f = id === 'e-w' ? 'w' : 'h', max = f === 'w' ? cfg.cols : cfg.filas;
+  k[f] = clamp((k[f] || 1) + +b.dataset.d, 1, max); guardar(); abrirHoja(); pintar(); }));
+$('e-tipo').onclick = () => { const k = cfg.teclas[sel]; k.t = k.t === 'interruptor' ? '' : 'interruptor'; k.on = false; guardar(); abrirHoja(); pintar(); };
+$('e-izq').onclick = () => { if (sel > 0) { const T = cfg.teclas; [T[sel-1], T[sel]] = [T[sel], T[sel-1]]; sel--; guardar(); pintar(); } };
+$('e-der').onclick = () => { const T = cfg.teclas; if (sel < T.length - 1) { [T[sel+1], T[sel]] = [T[sel], T[sel+1]]; sel++; guardar(); pintar(); } };
+$('e-borrar').onclick = () => { cfg.teclas.splice(sel, 1); guardar(); cerrarHoja(); };
+$('e-ok').onclick = cerrarHoja;
+
+/* barra superior */
+$('b-edit').onclick = () => { editando = !editando; document.body.classList.toggle('editando', editando);
+  $('b-edit').textContent = editando ? 'Hecho' : 'Editar'; $('b-edit').classList.toggle('on', editando);
+  if (!editando) $('hoja').classList.remove('on'); sel = -1; pintar(); };
+$('b-tema').onclick = () => { tema = tema === 'ios' ? 'nothing' : 'ios'; aplicarTema(); };
+[['p-cols','cols',2,12],['p-filas','filas',2,8]].forEach(([id,f,a,b]) => $(id).querySelectorAll('button').forEach(bt => bt.onclick = () => {
+  cfg[f] = clamp(cfg[f] + +bt.dataset.d, a, b); guardar(); pintar(); }));
+
+function reloj() {
+  const n = new Date(), h = n.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}),
+        f = n.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
+  $('hora').textContent = h; $('fecha').textContent = f;
+  const a = $('t-reloj'), b = $('t-fecha'); if (a) a.textContent = h; if (b) b.textContent = f;
+}
+setInterval(reloj, 15000);
+aplicarTema(); pintar();
+</script>
+</body>
+</html>
