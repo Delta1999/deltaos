@@ -361,6 +361,44 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 .est i.ok{background:#34c759}
 @media (max-width:700px){#widgets{grid-template-columns:1fr}#w-cal{display:none}}
 
+
+/* ===== Estilo Tahoe (macOS 26 «Liquid Glass»): capa de solo-deck sobre claro/oscuro ===== */
+[data-estilo="tahoe"]{--sans:Inter,"SF Pro Display",-apple-system,"Helvetica Neue",sans-serif;--radio:26px;--accent:#0A84FF;--on:#fff;
+  --cristal:rgba(255,255,255,.16);--canto:rgba(255,255,255,.55);--sombra:0 10px 34px rgba(20,30,70,.16)}
+[data-estilo="tahoe"][data-tema="nothing"]{--cristal:rgba(255,255,255,.075);--canto:rgba(255,255,255,.32);--sombra:0 12px 38px rgba(0,0,0,.45);
+  --surface:rgba(255,255,255,.07);--surface-raised:rgba(40,44,62,.55);--border:rgba(255,255,255,.12);--border-visible:rgba(255,255,255,.2)}
+[data-estilo="tahoe"][data-tema="ios"]{--surface:rgba(255,255,255,.35);--surface-raised:rgba(255,255,255,.55);--border:rgba(255,255,255,.6);--border-visible:rgba(255,255,255,.7)}
+/* fondo vivo: manchas grandes y suaves que el cristal desenfoca */
+[data-estilo="tahoe"] body{background-color:#dfe6f7;background-attachment:fixed;background-size:140% 140%;font-family:var(--sans);
+  background-image:radial-gradient(40% 45% at 15% 20%,#8ec5ff 0,transparent 70%),radial-gradient(38% 42% at 85% 15%,#ffb3d9 0,transparent 70%),
+  radial-gradient(45% 50% at 70% 90%,#b9a6ff 0,transparent 70%),radial-gradient(35% 40% at 10% 85%,#9ff0d0 0,transparent 70%);
+  animation:tahoe-fondo 40s ease-in-out infinite alternate}
+[data-estilo="tahoe"][data-tema="nothing"] body{background-color:#0b1020;
+  background-image:radial-gradient(40% 45% at 15% 20%,#1d4ed8 0,transparent 70%),radial-gradient(38% 42% at 85% 15%,#a21caf 0,transparent 70%),
+  radial-gradient(45% 50% at 70% 90%,#4338ca 0,transparent 70%),radial-gradient(35% 40% at 10% 85%,#0f766e 0,transparent 70%)}
+@keyframes tahoe-fondo{to{background-position:100% 100%}}
+/* material cristal */
+[data-estilo="tahoe"] .tecla,[data-estilo="tahoe"] .wg,[data-estilo="tahoe"] .ctl,[data-estilo="tahoe"] #menu-aj,[data-estilo="tahoe"] #conf-pc,
+[data-estilo="tahoe"] #vent .caja,[data-estilo="tahoe"] #hoja,[data-estilo="tahoe"] #aviso,[data-estilo="tahoe"] .theme-switcher{
+  background:var(--cristal);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid transparent;box-shadow:var(--sombra),inset 1.5px 1.5px 0 var(--canto),inset -1px -1px 0 rgba(255,255,255,.12),inset 0 0 22px rgba(255,255,255,.07)}
+[data-estilo="tahoe"] .tecla,[data-estilo="tahoe"] .wg{border-radius:28px;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),background .2s}
+[data-estilo="tahoe"] .tecla:active{transform:scale(.94)}
+[data-estilo="tahoe"] .tecla.activa{background:var(--accent);box-shadow:0 8px 26px rgba(10,132,255,.45),inset 1.5px 1.5px 0 rgba(255,255,255,.6)}
+[data-estilo="tahoe"] .tecla[data-c]{background:linear-gradient(145deg,color-mix(in srgb,var(--c) 26%,transparent),var(--cristal))}
+[data-estilo="tahoe"] .tecla .nom,[data-estilo="tahoe"] .feed .nt{font-family:var(--sans);text-transform:none;letter-spacing:-.01em;font-weight:600}
+[data-estilo="tahoe"] .ctl,[data-estilo="tahoe"] #aviso,[data-estilo="tahoe"] .theme-switcher{border-radius:999px;font-family:var(--sans);text-transform:none;letter-spacing:0}
+[data-estilo="tahoe"] #menu-aj,[data-estilo="tahoe"] #conf-pc,[data-estilo="tahoe"] #vent .caja{border-radius:30px}
+[data-estilo="tahoe"] #hoja{border-radius:30px 30px 0 0}
+[data-estilo="tahoe"] #vent{backdrop-filter:blur(8px);background:rgba(20,24,40,.35)}
+/* control segmentado ECO/NORMAL/TURBO con píldora de cristal */
+[data-estilo="tahoe"] .modos{background:rgba(120,120,140,.18);border-radius:999px;padding:.2em;gap:0;box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
+[data-estilo="tahoe"] .modos button{border:0;border-radius:999px;transition:background .3s,box-shadow .3s,color .3s}
+[data-estilo="tahoe"] .modos button.on{background:rgba(255,255,255,.9);color:#0a0a0f;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+[data-estilo="tahoe"][data-tema="nothing"] .modos button.on{background:rgba(255,255,255,.88)}
+/* interruptor de estilo en el menú */
+#b-tahoe[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+@media (prefers-reduced-motion:reduce){[data-estilo="tahoe"] body{animation:none}}
 </style>
 </head>
 <body>
@@ -384,6 +422,7 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
       </div>
       <div class="paso" id="p-cols"><button class="ctl" data-d="-1">−</button><b></b>col<button class="ctl" data-d="1">+</button></div>
       <div class="paso" id="p-filas"><button class="ctl" data-d="-1">−</button><b></b>fil<button class="ctl" data-d="1">+</button></div>
+      <button class="ctl" id="b-tahoe" aria-pressed="false">Estilo Tahoe</button>
       <button class="ctl" id="b-edit">Editar</button>
     </div>
   </div>
@@ -500,6 +539,12 @@ if (!cfg || !Array.isArray(cfg.teclas) || cfg.v !== VERSION) cfg = JSON.parse(JS
 let S = {}, tema = 'nothing'; try { tema = localStorage.getItem('deck_tema') || tema; } catch(e){}
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
+let estilo = ''; try { estilo = localStorage.getItem('deck_estilo') || ''; } catch(e){}
+function aplicarEstilo() {
+  if (estilo) document.documentElement.dataset.estilo = estilo; else delete document.documentElement.dataset.estilo;
+  $('b-tahoe').setAttribute('aria-pressed', estilo === 'tahoe');
+  try { localStorage.setItem('deck_estilo', estilo); } catch(e){}
+}
 function aplicarTema() {
   document.documentElement.dataset.tema = tema;
   $('sw-tema').checked = tema === 'nothing';   // marcado = oscuro
@@ -621,6 +666,7 @@ function reloj() {
 }
 setInterval(reloj, 1000);
 
+$('b-tahoe').onclick = () => { estilo = estilo === 'tahoe' ? '' : 'tahoe'; aplicarEstilo(); };
 $('sw-tema').onchange = () => { tema = $('sw-tema').checked ? 'nothing' : 'ios'; aplicarTema(); ws({cmd: 'cambiar_tema'}); };
 $('b-tl').onclick = () => abrirProcesos();
 { const sw = $('sw-pc'), cf = $('conf-pc'); let t;   // reiniciar / apagar piden «¿seguro?» debajo del selector
@@ -881,7 +927,7 @@ $('we-m').onclick = e => { const b = e.target.closest('button'); if (b) ws({rend
 setInterval(widgets, 30000);
 
 conectar();
-aplicarTema(); pintar(); widgets();
+aplicarEstilo(); aplicarTema(); pintar(); widgets();
 </script>
 </body>
 </html>
