@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "En el deck, junto al círculo de temperatura, hay un selector de energía de tres iconos: reiniciar Delta (izquierda), equipo (centro, el de por defecto) y apagar el PC (derecha); reiniciar y apagar piden confirmación Sí/No. Sustituye a las teclas Reiniciar y Apagar PC de abajo.",
+  "como": "Toca el icono de apagar junto a la temperatura y confirma",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "Deck: el tema se cambia con un interruptor sol/luna dentro del engranaje, y la temperatura con su anillo de color arriba abre los procesos del equipo",
   "como": "Toca el engranaje para cambiar de tema, o la temperatura para ver los procesos",
   "voz": false

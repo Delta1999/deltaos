@@ -73,6 +73,26 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
   font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:-.02em}
 [data-tema="ios"] #b-tl .tl-cen{background:#fff;color:#1c1c1e}
 @keyframes tl-rot{to{transform:rotate(360deg)}}
+/* selector de energía: reiniciar · equipo (por defecto) · apagar
+   From Uiverse.io by andrew-demchenk0 - https://uiverse.io/andrew-demchenk0/hot-bird-10
+   MIT License, Copyright (c) https://nextjs.org/learn?utm_source=next-site&utm_medium=homepage-cta&utm_campaign=home
+   Adaptado: 3 opciones (reiniciar / equipo / apagar), 48px de alto, colores de los temas y confirmación */
+.theme-switcher{box-sizing:border-box;padding:3px;width:fit-content;display:flex;border-radius:9999px;border:1px solid var(--border-visible);color:var(--text-secondary)}
+.theme-switcher_switch{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+.theme-switcher_switch[data-active="true"]{background-color:rgba(128,128,128,.25)}
+.theme-switcher_switch:hover>.icon{stroke:var(--text-display)}
+.theme-switcher_switch:active{background-color:rgba(128,128,128,.35)}
+.theme-switcher_switch:active>.icon{stroke:#fff}
+#conf-pc{position:absolute;right:0;top:calc(100% + 8px);z-index:50;display:flex;flex-direction:column;gap:10px;align-items:center;padding:14px 16px;min-width:230px;
+  background:var(--surface-raised);border:1px solid var(--border-visible);border-radius:14px;box-shadow:0 12px 40px #0009}
+#conf-pc[hidden]{display:none}
+#conf-pc .q{font-weight:600;font-size:15px;text-align:center;color:var(--text-display)}
+#conf-pc .bs{display:flex;gap:12px;width:100%}
+#conf-pc .bs button{flex:1;min-height:40px;border:0;border-radius:999px;font:inherit;font-weight:700;cursor:pointer;color:#fff}
+#conf-pc .bs button:active{transform:scale(.94)}
+#conf-pc .si{background:#ff3b30}
+#conf-pc .no{background:var(--text-disabled)}
+[data-tema="nothing"] #conf-pc .no{background:#333}
 .ctl{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-primary);
   background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);padding:12px 18px;min-height:48px;cursor:pointer}
 [data-tema="ios"] .ctl{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;border-radius:999px;backdrop-filter:blur(20px)}
@@ -288,6 +308,12 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 <header>
   <div><div id="hora">--:--</div><div id="fecha"></div></div>
   <div class="barra" id="barra">
+    <div role="radiogroup" class="theme-switcher" id="sw-pc" aria-label="Energía">
+      <button type="button" role="radio" class="theme-switcher_switch" data-a="reiniciar" data-active="false" aria-label="Reiniciar Delta" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg></button>
+      <button type="button" role="radio" class="theme-switcher_switch" data-a="equipo" data-active="true" aria-label="Equipo" aria-checked="true"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><rect ry="2" rx="2" height="14" width="20" y="3" x="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
+      <button type="button" role="radio" class="theme-switcher_switch" data-a="apagar" data-active="false" aria-label="Apagar el PC" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><path d="M12 3v8.5"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/></svg></button>
+    </div>
+    <div id="conf-pc" hidden></div>
     <button id="b-tl" aria-label="Equipo: temperatura y procesos"><span class="tl-ext"></span><span class="tl-cen" id="tl-n">–°</span></button>
     <button class="ctl" id="b-aj" aria-label="Ajustes" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <div id="menu-aj" hidden>
@@ -336,8 +362,8 @@ const $ = i => document.getElementById(i);
   aj.onclick = e => { e.stopPropagation(); abre(mn.hidden); };
   document.addEventListener('click', e => { if (!mn.hidden && !mn.contains(e.target)) abre(false); }); }
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 9;  // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
-const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
+const VERSION = 10;  // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const POR_DEFECTO = {v: VERSION, cols: 6, filas: 4, teclas: [
   {n:'IAs', i:'', c:'#D97757', w:3, h:1, t:'ias'},
   {n:'Procivil', s:'Web', img:'procivil', g:1, inv:1, c:'#0A84FF', a:'procivil'},
   {n:'OrcaSlicer', s:'Laminador', img:'orca', g:1, c:'#FF9F0A', a:'orca'},
@@ -349,8 +375,6 @@ const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'Tiempo', ig:'tiempo', c:'#32ADE6', t:'tiempo', a:'tiempo'},
   {n:'Silenciar', s:'Micrófono', ig:'mic', c:'#FF453A', t:'interruptor', a:'silencio'},
   {n:'Feed', s:'Noticias y espacios', c:'#64D2FF', w:6, h:1, t:'feed'},
-  {n:'Reiniciar', s:'Delta', ig:'reiniciar', c:'#8E8E93', w:3, h:1, a:'reiniciar', conf:1},
-  {n:'Apagar PC', ig:'apagar', c:'#FF3B30', w:3, h:1, a:'apagar', conf:1},
 ]};
 // Cada IA: arriba su web, abajo (si tiene) su terminal. DeepSeek, entera.
 const GLIFOS = {
@@ -524,6 +548,16 @@ setInterval(reloj, 15000);
 
 $('sw-tema').onchange = () => { tema = $('sw-tema').checked ? 'nothing' : 'ios'; aplicarTema(); ws({cmd: 'cambiar_tema'}); };
 $('b-tl').onclick = () => abrirProcesos();
+{ const sw = $('sw-pc'), cf = $('conf-pc'); let t;   // reiniciar / apagar piden «¿seguro?» debajo del selector
+  const cierra = () => { clearTimeout(t); cf.hidden = true;
+    sw.querySelectorAll('button').forEach(b => { const on = b.dataset.a === 'equipo'; b.dataset.active = on; b.setAttribute('aria-checked', on); }); };
+  sw.querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation();
+    const a = b.dataset.a; if (a === 'equipo') return cierra() || abrirProcesos();
+    cierra(); sw.querySelectorAll('button').forEach(x => { const on = x === b; x.dataset.active = on; x.setAttribute('aria-checked', on); });
+    cf.innerHTML = `<div class="q">¿Seguro que quieres ${a === 'apagar' ? 'apagar el PC' : 'reiniciar Delta'}?</div><div class="bs"><button class="si">Sí</button><button class="no">No</button></div>`;
+    cf.hidden = false; t = setTimeout(cierra, 6000);
+    cf.querySelector('.si').onclick = () => { cierra(); accion(a); }; cf.querySelector('.no').onclick = cierra; });
+  document.addEventListener('click', e => { if (!cf.hidden && !cf.contains(e.target)) cierra(); }); }
 
 /* —— conexión con Delta —— */
 let sock, cola = [];
