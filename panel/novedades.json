@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "El deck táctil se abre desde el botón «Deck» del menú superior y también sale en el carrusel de salvapantallas: queda por encima de todo (menos el ratón), el orbe no lo tapa y el PC no se suspende mientras se ve. Se sale con ✕ Salir o Esc.",
+  "como": "toca «Deck» junto a Privacidad",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "El deck táctil (/deck) ya hace cosas: abre Procivil, OrcaSlicer, Wallapop y las 4 IAs, lista procesos con ✕ para cerrarlos, abre tus apuntes y la agenda, controla volumen, brillo, silencio, tema, reinicio y apagado, y la tecla Estado DeltaOS dice qué hace Delta y por qué falla.",
   "como": "abre la dirección /deck en el panel y toca una tecla",
   "voz": false

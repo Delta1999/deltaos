@@ -153,6 +153,7 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 <header>
   <div><div id="hora">--:--</div><div id="fecha"></div></div>
   <div class="barra" id="barra">
+    <button class="ctl" id="salir-marco" hidden>✕ Salir</button>
     <div class="paso" id="p-cols"><button class="ctl" data-d="-1">−</button><b></b>col<button class="ctl" data-d="1">+</button></div>
     <div class="paso" id="p-filas"><button class="ctl" data-d="-1">−</button><b></b>fil<button class="ctl" data-d="1">+</button></div>
     <button class="ctl" id="b-edit">Editar</button>
@@ -179,6 +180,12 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 <div id="vent"><div class="caja"><div class="cab"><span id="v-tit"></span><button class="ctl" id="v-x">✕ Cerrar</button></div><div class="cuerpo" id="v-cuerpo"></div></div></div>
 
 <script>
+// dentro del salvapantallas de DeltaOS (iframe): botón y Esc para volver al panel
+if (window.parent !== window) {
+  const sm = document.getElementById('salir-marco'); sm.hidden = false;
+  const fuera = () => parent.postMessage('deck-salir', location.origin);
+  sm.onclick = fuera; addEventListener('keydown', e => { if (e.key === 'Escape') fuera(); });
+}
 const $ = i => document.getElementById(i);
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
 const VERSION = 3;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
@@ -251,7 +258,7 @@ function pulsar(idx, el, ev) {
   const k = cfg.teclas[idx];
   el.classList.add('pulso'); setTimeout(() => el.classList.remove('pulso'), 140);
   const ia = ev && ev.target.closest('[data-ia]'), b = ev && ev.target.closest('[data-b]');
-  if (ia) return abrirURL(ia.dataset.ia);
+  if (ia) return accion(ia.dataset.ia);
   if (b) return accion(b.dataset.b);
   if (k.conf && !armado(idx)) return;
   ejecutar(k);

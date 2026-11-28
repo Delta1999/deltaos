@@ -19,7 +19,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 const hhmm = () => new Date().toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
 const imprime = d => d.impresora && d.impresora.online && ['printing', 'paused'].includes(d.impresora.estado);
 // El orbe primero: es la de por defecto.
-const escenas = d => ['orbe', 'blob', 'reloj', 'calendario'].concat(d.clima ? ['tiempo'] : [], imprime(d) ? ['impresion'] : []);
+const escenas = d => ['orbe', 'blob', 'reloj', 'calendario', 'deck'].concat(d.clima ? ['tiempo'] : [], imprime(d) ? ['impresion'] : []);
 
 function elegir(d, saltar) {
   if (full && !saltar) return full === 'impresora' ? 'impresion' : 'sistema';
@@ -34,20 +34,34 @@ function elegir(d, saltar) {
 function poner(e) {
   if (e === escena) return;
   escena = e;
-  for (const n of ['orbe', 'blob', 'reloj', 'calendario', 'impresion', 'tiempo', 'sistema']) $('f-' + n).classList.toggle('on', n === e);
+  for (const n of ['orbe', 'blob', 'reloj', 'calendario', 'deck', 'impresion', 'tiempo', 'sistema']) $('f-' + n)?.classList.toggle('on', n === e);
   if (e === 'orbe') Orbe.entrar();
   if (e === 'blob') Gota.entrar();  // la gota vuelve a crecer desde una bola lisa
   if (e === 'sistema') Sis.ya();
   if (e === 'impresion') Imp.empezar();
   if (e === 'tiempo') Tiempo.entrar();
   if (e === 'calendario') calendario();
+  deck(e === 'deck');
 }
+
+// El deck táctil como pantalla: por encima de todo (menos el ratón) y sin que el PC se suspenda mientras se ve.
+let cerrojo = null;
+function deck(v) {
+  const f = $('f-deck-if'), url = '/deck?marco=1';
+  $('fondo').classList.toggle('deck', v);
+  if (v && !f.getAttribute('src')) f.src = url; else if (!v && f.getAttribute('src')) f.removeAttribute('src');
+  if (v && !cerrojo && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { cerrojo = l; l.addEventListener('release', () => { cerrojo = null; if (on && escena === 'deck') deck(true); }); }).catch(() => {});
+  if (!v && cerrojo) { const l = cerrojo; cerrojo = null; l.release().catch(() => {}); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && on && escena === 'deck') deck(true); });
+window.abrirDeck = () => { full = null; manual = 'deck'; forzado = true; fuera = 0; escena = null; window.fondoEspera(D); };
+addEventListener('message', e => { if (e.origin === location.origin && e.data === 'deck-salir') salir(); });
 
 function mostrar(v) {
   if (v === on) return;
   on = window.FONDO_ON = v;
   $('fondo').classList.toggle('on', v);
-  if (v) { escena = null; poner(elegir(D)); requestAnimationFrame(bucle); }
+  if (v) { escena = null; poner(elegir(D)); requestAnimationFrame(bucle); } else deck(false);
 }
 
 // Se llama en cada mensaje del WebSocket (≈ 0,4 s)
@@ -63,8 +77,8 @@ window.fondoEspera = d => {
   if (ultCompleta === null) ultCompleta = c ? c.id : 0;
   // el orbe y la gota son su propio sistema: puesto, se queda aunque le hables (pedido el 2026-10-21). Se quita
   // igual que siempre: doble clic, Esc o la rueda.
-  const pegado = on && (escena === 'orbe' || escena === 'blob');
-  const quiere = (forzado || pegado || d.estado === 'dormido') && !d.visor && !d.confirma && !document.body.classList.contains('chuleta') && !document.body.classList.contains('minimizado')
+  const pegado = on && (escena === 'orbe' || escena === 'blob' || escena === 'deck');
+  const quiere = (forzado || pegado || d.estado === 'dormido') && ((escena === 'deck' && on) || (!d.visor && !d.confirma && !document.body.classList.contains('chuleta'))) && !document.body.classList.contains('minimizado')
     && !document.body.classList.contains('widget')  // el orbe flotante es su propia ventana: ahí no hay salvapantallas
     && !$('cel').classList.contains('on') && performance.now() > fuera;
   if (!quiere) desde = null; else if (desde === null) desde = performance.now();

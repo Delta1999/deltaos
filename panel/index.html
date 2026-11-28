@@ -612,6 +612,8 @@ body.chuleta #chuleta{display:block}
 #fondo.on{opacity:1;pointer-events:auto}#fondo.noche{filter:brightness(.55)}
 #fondo>div{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;animation:deriva 480s ease-in-out infinite alternate}
 #fondo>div.on{display:flex}
+#fondo.deck{z-index:2147483000;cursor:auto}
+#f-deck{padding:0;animation:none!important}#f-deck-if{width:100%;height:100%;border:0;background:#000}
 @keyframes deriva{0%{transform:translate(-1.5vw,-1.2vh)}50%{transform:translate(1.2vw,1vh)}100%{transform:translate(-.8vw,1.4vh)}}
 #fr-hora{font-size:min(24vw,40vh);line-height:.85}#fr-fecha{margin-top:3vh;font-size:15px}#fr-pie{margin-top:2.2vh;font-size:14px;letter-spacing:.12em;color:var(--dim)}
 #f-orbe{animation:none}#fo-cv{position:absolute;inset:0;width:100%;height:100%}
@@ -1111,7 +1113,7 @@ body.widget :is(#t-card,#t-web).on{display:flex;flex-direction:column;min-height
     </div>
     <div id="tdia" class="tdia" role="group" aria-label="Las próximas horas" title="Rueda del ratón o clic: hoy ⇄ semana"></div><div id="td-pop" hidden></div>
     <div class="btns">
-      <button class="btn on" id="b-si" hidden>Permitir</button><button class="btn" id="b-no" hidden>Denegar</button><button class="btn" id="b-priv">Privacidad</button><button class="btn" id="b-modo">Alertas</button><button class="btn" id="b-equipo" title="Equipo de agentes: coordinador, cuotas y tareas">Equipo</button><button class="btn" id="b-omni" title="OmniRoute: modelos del modo teclado, cupos y gasto">OmniRoute</button><button class="btn" id="b-tema" title="Alternar diseño (Nothing / Apple iOS)">Tema</button>
+      <button class="btn on" id="b-si" hidden>Permitir</button><button class="btn" id="b-no" hidden>Denegar</button><button class="btn" id="b-deck" title="Deck táctil">Deck</button><button class="btn" id="b-priv">Privacidad</button><button class="btn" id="b-modo">Alertas</button><button class="btn" id="b-equipo" title="Equipo de agentes: coordinador, cuotas y tareas">Equipo</button><button class="btn" id="b-omni" title="OmniRoute: modelos del modo teclado, cupos y gasto">OmniRoute</button><button class="btn" id="b-tema" title="Alternar diseño (Nothing / Apple iOS)">Tema</button>
     </div>
   </div>
 </header>
@@ -1159,6 +1161,7 @@ body.widget :is(#t-card,#t-web).on{display:flex;flex-direction:column;min-height
   <div id="f-orbe"><canvas id="fo-cv"></canvas></div>
   <div id="f-blob"><canvas id="fb-cv"></canvas><div id="fb-hora">--<i>:</i>--</div><div id="fb-chat"></div></div>
   <div id="f-reloj"><div id="fr-hora" class="dot">--:--</div><div id="fr-fecha" class="lbl"></div><div id="fr-pie"></div></div>
+  <div id="f-deck"><iframe id="f-deck-if" title="Deck"></iframe></div>
   <div id="f-calendario" title="Clic: abrir el plan de estudio"></div>
   <div id="f-tiempo"><div id="ft-cab"><canvas id="ft-ico"></canvas><div id="ft-ahora"><div id="ft-temp" class="dot">--</div><div id="ft-desc" class="lbl"></div></div><div id="ft-datos"></div></div><canvas id="ft-graf"></canvas><div id="ft-dias"></div><div id="ft-pie"></div></div>
   <div id="f-impresion"><canvas id="fi-cv"></canvas><div id="fi-txt"><div id="fi-pct" class="dot">--</div><div id="fi-info"></div></div><div id="fi-full"></div></div>
@@ -1726,6 +1729,7 @@ if(rendEl){rendEl.addEventListener('change',()=>enviaRend(+rendEl.value));
  $('sis-c').addEventListener('click',e=>e.stopPropagation())}  // que tocar los mandos no abra el sistema a pantalla completa
 const elSis=$('sis'); if(elSis) elSis.addEventListener('click',()=>window.pantallaCompleta&&window.pantallaCompleta('sistema'));
 const elClima=$('clima'); if(elClima){elClima.style.cursor='pointer';elClima.title='Abrir Nothing Weather';elClima.addEventListener('click',()=>cmd('tiempo'))};
+$('b-deck').addEventListener('click',()=>window.abrirDeck&&window.abrirDeck());
 [['p-card-cerrar','quitar_tarjeta'],['b-cerrar','cerrar_visor'],['b-priv','privacidad'],['b-modo','modo'],['b-tema','cambiar_tema'],['b-si','permitir'],['b-no','denegar']].forEach(([i,c])=>{const el=$(i);if(el)el.addEventListener('click',()=>cmd(c))});
 let ESTADO={};  // el estado completo llega al conectar; después el panel solo manda las claves que cambian (dif) y aquí se juntan
 function ws(){const w=WS=new WebSocket(`ws://${location.host}/ws`);w.onopen=()=>geo(w);
