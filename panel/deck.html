@@ -123,7 +123,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .feed .vacio-f{margin:auto;font-family:var(--mono);font-size:clamp(10px,1.5vmin,13px);color:var(--text-secondary);text-transform:uppercase;letter-spacing:.08em}
 .feed .esp{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:calc(var(--radio)/1.4);
   background:var(--surface-raised);border:1px solid var(--border-visible);color:var(--c);cursor:pointer;padding:0 8px}
-.feed .esp.tres{flex:3}.feed .esp.cuarto{flex:1;border-left:1px solid var(--border-visible);border-radius:0}.feed .esp.cuarto svg{height:min(60%,44px)}
+.feed .esp.dos{padding:0;gap:0;align-items:stretch}.feed .esp.dos>div{display:flex;align-items:center;justify-content:center;gap:12px;min-width:0}
+.feed .esp.dos .ch-a{flex:3}.feed .esp.dos .ch-b{flex:1;border-left:1px solid var(--border-visible)}.feed .esp.dos .ch-b svg{height:min(60%,44px)}
+.feed .esp.dos>div:active{background:color-mix(in srgb,var(--c) 30%,transparent)}
 .feed .esp:active{background:color-mix(in srgb,var(--c) 30%,transparent)}
 .feed .esp svg{height:min(78%,64px);width:auto;flex:none}
 .feed .esp b{display:block;font-family:var(--dot);font-weight:900;font-size:clamp(12px,2vmin,20px);color:var(--text-display);text-transform:uppercase;letter-spacing:.04em}
@@ -407,8 +409,9 @@ function pintar() {
       + `<div class="fila"><div class="mitad" data-b="vol_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico ig" style="--c:#34C759">${GLIFOS.vol}</div><div class="sub">Volumen</div></div><div class="mitad" data-b="vol_mas">▶</div></div>`;
     else if (k.t === 'tiempo') d.innerHTML = `<div class="ico ig">${GLIFOS.tiempo}</div>` + '<div class="tt" id="tp-t">–°</div><div class="td" id="tp-d">Tiempo</div><div class="tc" id="tp-c"></div>';
     else if (k.t === 'feed') { d.dataset.p = feedPag;
-      d.innerHTML = '<div class="pag p0" id="fd-l"></div><div class="pag p1">' + ESPACIOS.map(e => `<div class="esp${e.id === 'chollos' ? ' tres' : ''}" style="--c:${e.c}" data-b="espacio_${e.id}">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div>`
-          + (e.id === 'chollos' ? `<div class="esp cuarto" style="--c:${e.c}" data-b="chollos_resultados" title="Resultados">${CARPETA}</div>` : '')).join('')
+      d.innerHTML = '<div class="pag p0" id="fd-l"></div><div class="pag p1">' + ESPACIOS.map(e => e.id === 'chollos'
+          ? `<div class="esp dos" style="--c:${e.c}"><div class="ch-a" data-b="espacio_chollos">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div><div class="ch-b" data-b="chollos_resultados" title="Resultados">${CARPETA}</div></div>`
+          : `<div class="esp" style="--c:${e.c}" data-b="espacio_${e.id}">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div>`).join('')
         + '</div><div class="pt"><i></i><i></i></div>';
       d.onwheel = ev => { ev.preventDefault(); cambiarPag(ev.deltaY > 0 ? 1 : 0); };
       d.querySelector('.pt').onclick = ev => { ev.stopPropagation(); cambiarPag(feedPag ? 0 : 1); }; }
