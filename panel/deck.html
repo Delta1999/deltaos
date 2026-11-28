@@ -46,6 +46,33 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 #menu-aj .paso{justify-content:space-between}
 #menu-aj .ctl{justify-content:center}
 #menu-aj .ctl[hidden]{display:none}
+#barra{gap:10px}
+/* interruptor de tema (sol · claro/oscuro · luna) en el menú del engranaje
+   From Uiverse.io by JaydipPrajapati1910 - https://uiverse.io/JaydipPrajapati1910/splendid-panda-57
+   MIT License, Copyright (c) JaydipPrajapati1910 (Jaydip Prajapati) — adaptado a los temas nothing/ios */
+.sw-fila{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text-secondary)}
+.sw-fila svg{flex:none}
+.sw-tema{position:relative;display:block;width:140px;height:36px;margin:0}
+.sw-tema input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw-in{display:block;position:relative;width:100%;height:100%;box-sizing:border-box;background:#E0E0E0;color:#424242;border:1px solid var(--border-visible);border-radius:26px;overflow:hidden;
+  font-family:var(--sans);font-size:12px;font-weight:600;transition:.3s}
+.sw-in:before{content:attr(data-on);position:absolute;top:0;right:20px;line-height:34px}
+.sw-in:after{content:attr(data-off);position:absolute;left:2px;top:2px;width:70px;height:30px;box-sizing:border-box;background:#fff;color:#424242;border-radius:26px;
+  text-align:center;line-height:30px;transition:.3s;box-shadow:0 0 6px -2px #111}
+.sw-tema input:checked + .sw-in{background:#151515;color:#fff}
+.sw-tema input:checked + .sw-in:after{content:attr(data-on);left:66px;background:#3c3c3c;color:#fff}
+.sw-tema input:checked + .sw-in:before{content:attr(data-off);right:auto;left:20px}
+/* medidor de temperatura que abre los procesos del equipo
+   From Uiverse.io by Ratinax - https://uiverse.io/Ratinax/brown-bulldog-69
+   MIT License, Copyright (c) Ratinax, Ratinax, Ratinax — adaptado: 48px, el número es la temperatura */
+#b-tl{position:relative;flex:none;width:48px;height:48px;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;color:#fff}
+#b-tl:active{transform:scale(.94)}
+#b-tl .tl-ext{position:absolute;inset:7px;border-radius:50%;background:#212121;animation:tl-rot 3s linear infinite;
+  box-shadow:0 -4px 7px #00e5ff,4px 0 7px #a6ff00,0 4px 7px #fff,-4px 0 7px #ffd400}
+#b-tl .tl-cen{position:absolute;inset:7px;border-radius:50%;background:#212121;display:grid;place-items:center;
+  font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:-.02em}
+[data-tema="ios"] #b-tl .tl-cen{background:#fff;color:#1c1c1e}
+@keyframes tl-rot{to{transform:rotate(360deg)}}
 .ctl{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-primary);
   background:var(--surface);border:1px solid var(--border-visible);border-radius:var(--radio);padding:12px 18px;min-height:48px;cursor:pointer}
 [data-tema="ios"] .ctl{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;border-radius:999px;backdrop-filter:blur(20px)}
@@ -261,9 +288,15 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 <header>
   <div><div id="hora">--:--</div><div id="fecha"></div></div>
   <div class="barra" id="barra">
+    <button id="b-tl" aria-label="Equipo: temperatura y procesos"><span class="tl-ext"></span><span class="tl-cen" id="tl-n">–°</span></button>
     <button class="ctl" id="b-aj" aria-label="Ajustes" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <div id="menu-aj" hidden>
       <button class="ctl" id="salir-marco" hidden>✕ Salir</button>
+      <div class="sw-fila">
+        <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg>
+        <label class="sw-tema"><input type="checkbox" id="sw-tema" aria-label="Tema oscuro"><span class="sw-in" data-on="Oscuro" data-off="Claro"></span></label>
+        <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/><path d="M10.794 3.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387a1.73 1.73 0 0 0-1.097 1.097l-.387 1.162a.217.217 0 0 1-.412 0l-.387-1.162A1.73 1.73 0 0 0 9.31 6.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387a1.73 1.73 0 0 0 1.097-1.097zM13.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/></svg>
+      </div>
       <div class="paso" id="p-cols"><button class="ctl" data-d="-1">−</button><b></b>col<button class="ctl" data-d="1">+</button></div>
       <div class="paso" id="p-filas"><button class="ctl" data-d="-1">−</button><b></b>fil<button class="ctl" data-d="1">+</button></div>
       <button class="ctl" id="b-edit">Editar</button>
@@ -303,7 +336,7 @@ const $ = i => document.getElementById(i);
   aj.onclick = e => { e.stopPropagation(); abre(mn.hidden); };
   document.addEventListener('click', e => { if (!mn.hidden && !mn.contains(e.target)) abre(false); }); }
 const COLORES = ['#D71921','#0A84FF','#30D158','#FF9F0A','#BF5AF2','#64D2FF','#FFD60A','#8E8E93'];
-const VERSION = 8;   // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
+const VERSION = 9;  // sube al cambiar POR_DEFECTO: la configuración guardada de una versión anterior se descarta
 const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'IAs', i:'', c:'#D97757', w:3, h:1, t:'ias'},
   {n:'Procivil', s:'Web', img:'procivil', g:1, inv:1, c:'#0A84FF', a:'procivil'},
@@ -312,11 +345,9 @@ const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
   {n:'Estudio', s:'Apuntes', ig:'libro', c:'#5E9BFF', a:'notas'},
   {n:'Agenda', s:'Calendario', ig:'agenda', c:'#FF6B4A', a:'agenda'},
   {n:'Delta', s:'Hablar', i:'', c:'#0A84FF', w:2, h:2, t:'delta', a:'hablar'},
-  {n:'Equipo', s:'Procesos', ig:'equipo', c:'#BF5AF2', a:'equipo'},
-  {n:'Tema', s:'Nothing / iOS', ig:'tema', c:'#FFB020', a:'tema'},
+  {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:2, h:2, t:'brillo'},
   {n:'Tiempo', ig:'tiempo', c:'#32ADE6', t:'tiempo', a:'tiempo'},
   {n:'Silenciar', s:'Micrófono', ig:'mic', c:'#FF453A', t:'interruptor', a:'silencio'},
-  {n:'Pantalla', s:'Brillo y volumen', i:'☀️', c:'#FFD60A', w:2, h:1, t:'brillo'},
   {n:'Feed', s:'Noticias y espacios', c:'#64D2FF', w:6, h:1, t:'feed'},
   {n:'Reiniciar', s:'Delta', ig:'reiniciar', c:'#8E8E93', w:3, h:1, a:'reiniciar', conf:1},
   {n:'Apagar PC', ig:'apagar', c:'#FF3B30', w:3, h:1, a:'apagar', conf:1},
@@ -325,8 +356,6 @@ const POR_DEFECTO = {v: VERSION, cols: 6, filas: 5, teclas: [
 const GLIFOS = {
   libro:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7"/></svg>',
   agenda:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor"/><circle cx="12" cy="14.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".9" fill="currentColor"/></svg>',
-  equipo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.4"/><circle cx="5.5" cy="17.5" r="2.4"/><circle cx="18.5" cy="17.5" r="2.4"/><path d="M10.7 8l-4 7.5M13.3 8l4 7.5M8 17.5h8"/></svg>',
-  tema:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
   tiempo:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.3M2.5 9h1.3M4.4 4.4l.9.9M13.6 4.4l-.9.9"/><path d="M8 20h9.5a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.4 1.2A3 3 0 0 0 8 20z"/></svg>',
   mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>',
   sol:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>',
@@ -385,6 +414,7 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
 function aplicarTema() {
   document.documentElement.dataset.tema = tema;
+  $('sw-tema').checked = tema === 'nothing';   // marcado = oscuro
   try { localStorage.setItem('deck_tema', tema); } catch(e){}
 }
 function aviso(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 1600); }
@@ -447,9 +477,7 @@ let pregunta = null, pregunta_t = null;   // tecla que está preguntando «¿seg
 function ejecutar(k) {
   switch (k.a) {
     case 'silencio': return ws({cmd: S.silencio ? 'silencio_off' : 'silencio_on'});
-    case 'tema': tema = tema === 'ios' ? 'nothing' : 'ios'; aplicarTema(); return ws({cmd: 'cambiar_tema'});
     case 'agenda': return ws({cmd: 'estudio'}), aviso('Abriendo el calendario');
-    case 'equipo': return abrirProcesos();
     case 'tiempo': return ws({cmd: 'tiempo'});
     case undefined: return aviso(`«${k.n}» todavía no hace nada`);
     default: return accion(k.a);
@@ -494,6 +522,9 @@ function reloj() {
 }
 setInterval(reloj, 15000);
 
+$('sw-tema').onchange = () => { tema = $('sw-tema').checked ? 'nothing' : 'ios'; aplicarTema(); ws({cmd: 'cambiar_tema'}); };
+$('b-tl').onclick = () => abrirProcesos();
+
 /* —— conexión con Delta —— */
 let sock, cola = [];
 function ws(m) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(m)); else aviso('Sin conexión con Delta'); }
@@ -518,7 +549,8 @@ function sincronizar() {
 
 /* —— mini estación meteorológica: el clima lo calcula Delta (ubicación por GPS/wifi/IP, sigue al usuario fuera de casa) —— */
 function tiempo() {
-  const w = S.clima, t = $('tp-t'); if (!t) return;
+  const w = S.clima; $('tl-n').textContent = w ? w.temp + '°' : '–°';
+  const t = $('tp-t'); if (!t) return;
   if (!w) { $('tp-d').textContent = 'Sin datos'; return; }
   t.textContent = w.temp + '°';
   $('tp-d').textContent = w.desc;

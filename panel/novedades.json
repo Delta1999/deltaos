@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "Deck: el tema se cambia con un interruptor sol/luna dentro del engranaje, y la temperatura con su anillo de color arriba abre los procesos del equipo",
+  "como": "Toca el engranaje para cambiar de tema, o la temperatura para ver los procesos",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "En el deck, Chollos pasa a «Scraping Wallapop» y gana una carpeta con lo que ha encontrado cada búsqueda, descargable en CSV o JSON; los botones de salir, filas/columnas y editar pasan a un engranaje arriba a la derecha",
   "como": "Toca la carpeta junto a Chollos en el deck",
   "voz": false
