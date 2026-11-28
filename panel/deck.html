@@ -192,6 +192,20 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 [data-tema="ios"] #vent .cab{font-family:var(--sans);font-weight:600;text-transform:none}
 #vent .cuerpo{overflow:auto;padding:6px 20px 16px;font-family:var(--mono);font-size:13px;color:var(--text-primary);user-select:text}
 #vent pre{white-space:pre-wrap;padding-top:14px;line-height:1.5}
+.ch-f{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:14px 0}
+.ch-f label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-secondary);text-transform:uppercase}
+.ch-f input[type=text],.ch-f input[type=number]{font:inherit;font-size:16px;color:var(--text-display);background:var(--bg);border:1px solid var(--border-visible);border-radius:var(--radio);padding:10px;min-height:44px;width:100%;box-sizing:border-box}
+[data-tema="ios"] .ch-f input{border-radius:14px}
+.ch-f .c6{grid-column:span 6}.ch-f .c3{grid-column:span 3}.ch-f .c2{grid-column:span 2}
+.ch-f .chk{flex-direction:row;align-items:center;gap:10px;font-size:13px;text-transform:none;color:var(--text-primary)}
+.ch-bt{display:flex;gap:10px;flex-wrap:wrap;grid-column:span 6}
+.ch-it{display:grid;grid-template-columns:1fr auto;gap:8px 10px;padding:12px 0;border-top:1px solid var(--border)}
+.ch-it b{color:var(--text-display);font-weight:600}.ch-it small{display:block;color:var(--text-secondary);font-size:11px;margin-top:2px}
+.ch-it.off b{opacity:.45}
+.ch-it .ctl{min-height:44px;padding:8px 12px}
+.ch-it .ctl.seguro{background:#c62828;border-color:#c62828;color:#fff}
+.ch-est{color:var(--text-secondary);font-size:12px;padding:6px 0}
+@media (max-width:700px){.ch-f .c3,.ch-f .c2{grid-column:span 6}}
 .proc{display:grid;grid-template-columns:1fr 70px 80px 60px 56px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
 .proc .por{grid-column:1/-1;color:var(--text-secondary);font-size:11px;margin-top:-6px}
 .proc.h{color:var(--text-secondary);font-size:11px;text-transform:uppercase;position:sticky;top:0;background:var(--surface-raised)}
@@ -314,6 +328,7 @@ const ESPACIOS = [
   {id:'3d', n:'3D', s:'Makerworld + OrcaSlicer', c:'#FF9F0A', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 34V8M32 34 10 48M32 34l22 14"/><path d="M28 13l4-6 4 6M14 41l-1 7 7 1M50 41l1 7-7 1" stroke-width="2.4"/><text x="36" y="10" font-size="9" fill="currentColor" stroke="none" font-family="monospace">Z</text><text x="3" y="58" font-size="9" fill="currentColor" stroke="none" font-family="monospace">X</text><text x="55" y="58" font-size="9" fill="currentColor" stroke="none" font-family="monospace">Y</text></svg>'},
   {id:'procivil', n:'Procivil', s:'Web + KDE Connect', c:'#0A84FF', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="40" height="44" rx="5"/><path d="M14 22h22M14 30h16M14 38h10" stroke-width="2" opacity=".6"/><path d="M58 14 36 46l-3 8 8-3 22-32z"/><path d="M52 22l6 5" /></svg>'},
   {id:'dev', n:'Dev', s:'GitHub 3/4 · Agy-Fast 1/4 · Gemini', c:'#BF5AF2', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="6" y="8" width="52" height="48" rx="4"/><path d="M6 44h52"/><path d="M14 52h8M14 18h18M14 26h26M14 34h12" stroke-linecap="round" stroke-width="2.4" opacity=".7"/></svg>'},
+  {id:'chollos', n:'Chollos', s:'Búsquedas a la carta en la caja', c:'#30D158', svg:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 32 32 6h22v22L28 54z"/><circle cx="44" cy="20" r="3.5"/><path d="M24 36l12-12M25 27h.1M35 37h.1"/></svg>'},
 ];
 
 /* Orbe de Delta: esfera de cristal con núcleo vivo, dos anillos orbitales y un destello; todo SVG, sin imágenes */
@@ -419,7 +434,7 @@ function ejecutar(k) {
     default: return accion(k.a);
   }
 }
-const accion = (a, extra) => ws({deck: {a, ...extra}});
+const accion = (a, extra) => a === 'espacio_chollos' ? abrirChollos() : ws({deck: {a, ...extra}});
 
 /* hoja de edición */
 function abrirHoja() {
@@ -465,6 +480,7 @@ function conectar() {
   sock = new WebSocket(`ws://${location.host}/ws`);
   sock.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch(_) { return; }
+    if (m.deck_res && m.deck_res.a && m.deck_res.a.startsWith('chollos_')) { chollosRes(m.deck_res); return; }
     if (m.deck_res) { if (m.deck_res.a === 'log' && logPendiente) logPendiente(m.deck_res.msg); else aviso(m.deck_res.msg); return; }
     Object.assign(S, m);
     if ('notifs' in m || 'nuevas' in m || 'avisos' in m || 'priv' in m) panelDelta();
@@ -528,6 +544,83 @@ $('v-cuerpo').addEventListener('click', e => {
   if (b.dataset.t === 'mira' && seguro !== pid) { seguro = pid; setTimeout(() => { if (seguro === pid) { seguro = null; pintarProcesos(); } }, 3000); return pintarProcesos(); }
   seguro = null; accion('matar', {pid}); setTimeout(pintarProcesos, 800);
 });
+
+/* Chollos a la carta: busca en Wallapop (y Vinted) desde la caja de la impresora; los avisos salen por Telegram */
+let chollos = [], chSeguro = null, chBusy = false, chEdit = null;
+const escH = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function abrirChollos() {
+  ventana('Chollos · búsquedas a la carta', '<div class="ch-est">Preguntando a la caja…</div>');
+  pintarChollos(); accion('chollos_lista');
+}
+function chollosRes(r) {
+  chBusy = false;
+  if (Array.isArray(r.chollos)) chollos = r.chollos;
+  if (r.imprimiendo !== undefined) chImp = r.imprimiendo;
+  if (r.msg && r.a !== 'chollos_lista') aviso(r.msg);
+  else if (r.ok === false) aviso(r.msg);
+  chEstado = r.ok === false ? r.msg : (r.a === 'chollos_ahora' ? r.msg : '');
+  if ($('vent').classList.contains('on') && $('v-tit').textContent.startsWith('Chollos')) pintarChollos();
+}
+let chImp = false, chEstado = '';
+function pintarChollos() {
+  const e = chEdit || {};
+  const f = `<div class="ch-f">
+    <label class="c6">Qué buscar<input type="text" id="ch-t" maxlength="80" placeholder="p. ej. steam deck oled" value="${escH(e.texto)}"></label>
+    <label class="c2">Cada (min)<input type="number" id="ch-c" min="5" max="1440" value="${escH(e.cadencia_min ?? 30)}"></label>
+    <label class="c2">Precio mín (€)<input type="number" id="ch-pmin" min="0" value="${escH(e.precio_min ?? 0)}"></label>
+    <label class="c2">Precio máx (€)<input type="number" id="ch-pmax" min="1" value="${escH(e.precio_max ?? '')}"></label>
+    <label class="c6">Palabras clave que deben salir en el anuncio (separadas por comas)<input type="text" id="ch-k" placeholder="oled, 512, caja" value="${escH((e.palabras || []).join(', '))}"></label>
+    <label class="c6 chk"><input type="checkbox" id="ch-v" ${e.vinted ? 'checked' : ''}> Buscar también en Vinted</label>
+    <div class="ch-bt"><button class="ctl on" data-ch="guardar">${e.id ? 'Guardar cambios' : 'Programar'}</button>
+      <button class="ctl" data-ch="ya">Buscar ya</button>${e.id ? '<button class="ctl" data-ch="nuevo">Nueva</button>' : ''}</div></div>`;
+  const est = (chBusy ? 'Buscando en la caja… puede tardar un par de minutos. ' : '') + (chImp ? 'La impresora está imprimiendo: las búsquedas programadas esperan. ' : '') + escH(chEstado);
+  const lista = chollos.length ? chollos.map(b => `<div class="ch-it${b.activa === false ? ' off' : ''}">
+      <div><b>${escH(b.texto)}</b><small>cada ${b.cadencia_min} min · ${b.precio_min}–${b.precio_max} €${b.palabras && b.palabras.length ? ' · ' + escH(b.palabras.join(', ')) : ''}${b.vinted ? ' · +Vinted' : ''}${b.ultima ? ' · última: ' + new Date(b.ultima * 1000).toLocaleString('es-ES', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : ''}</small></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="ctl" data-ch="ahora" data-id="${escH(b.id)}">Ya</button>
+        <button class="ctl" data-ch="editar" data-id="${escH(b.id)}">Editar</button>
+        <button class="ctl" data-ch="activa" data-id="${escH(b.id)}">${b.activa === false ? 'Activar' : 'Pausar'}</button>
+        <button class="ctl${chSeguro === b.id ? ' seguro' : ''}" data-ch="quitar" data-id="${escH(b.id)}">${chSeguro === b.id ? '¿Seguro?' : 'Quitar'}</button></div></div>`).join('')
+    : '<div class="ch-est">Todavía no hay búsquedas programadas.</div>';
+  // no machacar lo que se está escribiendo al repintar
+  const g = id => $(id) ? $(id).value : null, guard = chEscrito();
+  $('v-cuerpo').innerHTML = f + (est ? `<div class="ch-est">${est}</div>` : '') + lista;
+  if (guard) Object.entries(guard).forEach(([id, v]) => { if ($(id)) { if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v; } });
+}
+function chEscrito() {
+  if (!$('ch-t') || chRepintaLimpio) { chRepintaLimpio = false; return null; }
+  const r = {}; ['ch-t','ch-c','ch-pmin','ch-pmax','ch-k'].forEach(i => r[i] = $(i).value); r['ch-v'] = $('ch-v').checked; return r;
+}
+let chRepintaLimpio = false;
+function chForm() {
+  const num = id => $(id).value === '' ? NaN : +$(id).value;
+  const pal = $('ch-k').value.split(',').map(x => x.trim()).filter(Boolean);
+  return {texto: $('ch-t').value.trim(), cadencia_min: num('ch-c'), precio_min: num('ch-pmin'), precio_max: num('ch-pmax'), palabras: pal, vinted: $('ch-v').checked};
+}
+$('v-cuerpo').addEventListener('click', e => {
+  const b = e.target.closest('[data-ch]'); if (!b) return;
+  const op = b.dataset.ch, id = b.dataset.id, it = chollos.find(x => x.id === id);
+  if (op === 'guardar' || op === 'ya') {
+    const d = chForm();
+    if (d.texto.length < 2) return aviso('Escribe qué quieres buscar');
+    if (!(d.precio_max > 0)) return aviso('Pon un precio máximo');
+    if (!(d.cadencia_min >= 5)) return aviso('La cadencia mínima es de 5 minutos');
+    if (chEdit && chEdit.id) { d.id = chEdit.id; d.activa = chEdit.activa !== false; }
+    chBusy = op === 'ya'; chRepintaLimpio = false;
+    if (op === 'ya') { chEstado = ''; pintarChollos(); return ws({deck: {a: 'chollos_ahora', b: d}}); }
+    return accion('chollos_guardar', {b: d}), chEdit = null, chRepintaLimpio = true;
+  }
+  if (op === 'nuevo') { chEdit = null; chRepintaLimpio = true; return pintarChollos(); }
+  if (!it) return;
+  if (op === 'editar') { chEdit = it; chRepintaLimpio = true; return pintarChollos(); }
+  if (op === 'ahora') { chBusy = true; chEstado = ''; pintarChollos(); return accion('chollos_ahora', {id}); }
+  if (op === 'activa') return accion('chollos_guardar', {b: {...it, activa: it.activa === false}});
+  if (op === 'quitar') {
+    if (chSeguro !== id) { chSeguro = id; setTimeout(() => { if (chSeguro === id) { chSeguro = null; pintarChollos(); } }, 3000); return pintarChollos(); }
+    chSeguro = null; return accion('chollos_borrar', {id});
+  }
+});
+
 // la respuesta del log llega por deck_res: la ventana de «¿Por qué falló?» la pinta
 
 conectar();

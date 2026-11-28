@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-28",
+  "t": "Chollos a la carta en el deck: en el Feed (junto a 3D, Procivil y Dev) un botón abre un menú para programar búsquedas de Wallapop/Vinted en la caja de la impresora (qué buscar, cadencia, rango de precio y palabras clave); los avisos salen por Telegram",
+  "como": "Pulsa «Chollos» en el Feed del deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-28",
   "t": "Deck: temas Nothing (oscuro, con toques de color) e iOS claro como en DeltaOS, iconos sin fondo blanco y nuevos iconos estilo iOS; Reiniciar y Apagar PC preguntan «¿seguro?» con Sí / No dentro de la propia tecla",
   "como": "Toca Apagar PC en el deck y elige Sí o No",
   "voz": false

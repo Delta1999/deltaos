@@ -850,6 +850,60 @@ def _deck_matar(pid):
     return {"ok": True, "msg": f"Cerrando {g['nombre']}"}
 
 
+CAJA_SSH = "root@192.168.0.102"   # la caja de la impresora (Armbian): ahí viven los bots de chollos
+_ID_CHOLLO = __import__("re").compile(r"[a-z0-9_]{1,40}")
+
+
+async def _chollos(op, arg=None, datos=None, espera=25):
+    """Chollos «a la carta»: ordena por SSH a chollos_carta/a_la_carta.py de la caja.
+    Sin shell del usuario: el id va validado y los datos de la búsqueda por stdin como JSON."""
+    if arg is not None and not _ID_CHOLLO.fullmatch(str(arg)):
+        return {"ok": False, "error": "id no válido"}
+    remoto = "cd /home/Jose/wallapop-scraper && runuser -u Jose -- venv/bin/python a_la_carta.py " + op + (f" {arg}" if arg else "")
+    try:
+        p = await asyncio.create_subprocess_exec(
+            "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", CAJA_SSH, remoto,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        out, _ = await asyncio.wait_for(p.communicate(json.dumps(datos).encode() if datos is not None else b""), espera)
+    except asyncio.TimeoutError:
+        p.kill()
+        return {"ok": False, "error": "la caja tarda demasiado"}
+    except OSError as e:
+        return {"ok": False, "error": f"no puedo lanzar ssh: {e.strerror}"}
+    ult = (out.decode(errors="replace").strip().splitlines() or [""])[-1]
+    try:
+        r = json.loads(ult)
+    except ValueError:
+        return {"ok": False, "error": "la caja no contesta (¿apagada o sin red?)"}
+    return r
+
+
+async def _deck_chollos(a, r):
+    if a == "chollos_guardar":
+        res = await _chollos("guardar", datos=r.get("b") or {})
+        txt = "Búsqueda guardada"
+    elif a == "chollos_borrar":
+        res = await _chollos("borrar", arg=r.get("id"))
+        txt = "Búsqueda quitada"
+    elif a == "chollos_ahora":
+        ident = r.get("id")
+        if not ident and r.get("b"):   # «Buscar ya» desde el formulario: se guarda y se lanza
+            g = await _chollos("guardar", datos=r["b"])
+            if g.get("ok") is False:
+                return {"ok": False, "msg": g.get("error") or "Fallo en la caja"}
+            ident = g.get("id")
+        res = await _chollos("ahora", arg=ident, espera=150)
+        txt = f"{res.get('chollos', 0)} chollos · lo que sea nuevo ya va a tu Telegram" if res.get("chollos") else "Sin chollos por ahora"
+    else:
+        res, txt = {"ok": True}, ""
+    if res.get("ok") is False:
+        return {"ok": False, "msg": res.get("error") or "Fallo en la caja"}
+    lista = await _chollos("lista")
+    if lista.get("ok") is False:
+        return {"ok": False, "msg": lista.get("error") or "Fallo en la caja"}
+    return {"ok": True, "msg": txt, "chollos": lista.get("busquedas", []), "imprimiendo": bool(lista.get("imprimiendo"))}
+
+
 async def _deck(ST, r):
     a = str(r.get("a", ""))
     try:
@@ -876,6 +930,8 @@ async def _deck(ST, r):
                 return {"ok": False, "msg": "Ese titular ya no está"}
             asyncio.create_task(_abrir_en_uw(["google-chrome", "--new-window", f[n]["u"]], None, 12))
             return {"ok": True, "msg": "Abriendo la noticia"}
+        if a in ("chollos_lista", "chollos_guardar", "chollos_borrar", "chollos_ahora"):
+            return await _deck_chollos(a, r)
         if a.startswith("espacio_"):
             m = await _espacio(a[8:])
             return {"ok": bool(m), "msg": m or "Espacio desconocido"}
