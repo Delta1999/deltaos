@@ -49,7 +49,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 #hora .hour{font-size:70px;font-weight:900;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 #hora .minute{font-size:36px;font-weight:900;position:absolute;background:#000;z-index:10;right:calc(var(--clock-size)/4.5);top:50%;transform:translateY(-50%)}
 #hora .minute::after{content:'';position:absolute;border:2px solid #fff;border-right:none;height:50px;left:-10px;top:50%;border-radius:40px 0 0 40px;width:calc(var(--clock-size)/2.75);transform:translateY(-50%)}
-#fecha{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-top:6px}
+#fecha{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-top:6px}
 [data-tema="ios"] #fecha{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
 .barra{position:relative;display:flex;align-items:center}
 #b-aj{padding:0;width:48px;justify-content:center;display:flex;align-items:center}
@@ -92,7 +92,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
    MIT License, Copyright (c) https://nextjs.org/learn?utm_source=next-site&utm_medium=homepage-cta&utm_campaign=home
    Adaptado: 3 opciones (reiniciar / equipo / apagar), 48px de alto, colores de los temas y confirmación */
 .theme-switcher{box-sizing:border-box;padding:3px;width:fit-content;display:flex;border-radius:9999px;border:1px solid var(--border-visible);color:var(--text-secondary)}
-.theme-switcher_switch{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+.theme-switcher_switch{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
 .theme-switcher_switch[data-active="true"]{background-color:rgba(128,128,128,.25)}
 .theme-switcher_switch:hover>.icon{stroke:var(--text-display)}
 .theme-switcher_switch:active{background-color:rgba(128,128,128,.35)}
@@ -137,10 +137,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .ig svg{width:64%;height:64%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tecla.activa .ig{background:rgba(0,0,0,.28);box-shadow:none}
 [data-tema="ios"] .tecla.activa .ig{background:rgba(255,255,255,.28)}
-.tecla.tiempo .ig{position:absolute;top:8px;left:10px;font-size:clamp(14px,2.6vmin,26px)}
+.tecla.tiempo .tr{display:flex;align-items:center;justify-content:center;gap:.3em;min-width:0}
+.tecla.tiempo .ig{font-size:clamp(20px,3.6vmin,38px);flex:none}
 .brillo .ig{font-size:clamp(16px,2.8vmin,30px)}
-.brillo .mitad{font-size:clamp(12px,2vmin,22px)}
-.brillo .sub{font-size:clamp(8px,1.2vmin,11px)}
+.brillo .sub{font-size:clamp(12px,1.5vmin,14px)}
 #rejilla .tecla:not(.ias):not(.feed) .ico:not(.ig){font-size:clamp(24px,4.2vmin,48px)}
 #rejilla > .tecla:not(.mas):not(.vacio) > .sub{display:none}   /* sin la palabra bajo el icono (Apuntes, Calendario…) para ganar sitio; Brillo y Volumen la conservan */
 .tecla .ico,.ig{flex-shrink:0}
@@ -158,7 +158,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 [data-tema="nothing"] .pregunta .bs .no{background:#333}
 .tecla .nom{font-family:var(--dot);font-weight:900;font-size:clamp(13px,2.2vmin,22px);letter-spacing:.04em;text-align:center;line-height:1.05;text-transform:uppercase;color:var(--text-display)}
 [data-tema="ios"] .tecla .nom{font-family:var(--sans);font-weight:600;text-transform:none;letter-spacing:-.01em;font-size:clamp(14px,2.1vmin,20px)}
-.tecla .sub{font-family:var(--mono);font-size:clamp(9px,1.4vmin,12px);letter-spacing:.06em;color:var(--text-secondary);text-transform:uppercase}
+.tecla .sub{font-family:var(--mono);font-size:clamp(12px,1.5vmin,14px);letter-spacing:.06em;color:var(--text-secondary);text-transform:uppercase}
 [data-tema="ios"] .tecla .sub{font-family:var(--sans);text-transform:none;letter-spacing:0}
 
 /* color de cada tecla: en «nothing» solo un filo y un punto; en «ios» el degradado entero */
@@ -180,16 +180,17 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 [data-tema="ios"] .tecla.reloj .nom{font-weight:200;letter-spacing:-.04em}
 
 /* módulo Feed / Espacios: dos páginas que cambian con la rueda del ratón */
-.tecla.feed{display:block;padding:0;cursor:default}
-.feed .pag{position:absolute;inset:0;display:flex;align-items:stretch;padding:6px 26px 6px 8px;gap:8px;transition:transform .35s,opacity .35s}
+.tecla.feed{display:block;padding:0;cursor:default;--pw:clamp(84px,10vmin,110px)}
+.tecla.feed{touch-action:none}
+.feed .pag{position:absolute;inset:0 0 0 var(--pw);display:flex;align-items:stretch;padding:6px 8px;gap:8px;transition:transform .35s,opacity .35s}
 .feed[data-p="0"] .p1{transform:translateY(100%);opacity:0;pointer-events:none}
 .feed[data-p="1"] .p0{transform:translateY(-100%);opacity:0;pointer-events:none}
 .feed .p0{flex-direction:column;justify-content:center;gap:2px}
 .feed .nt{flex:1;min-height:0;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:calc(var(--radio)/2);cursor:pointer;min-width:0}
 .feed .nt:active{background:color-mix(in srgb,var(--c) 28%,transparent)}
-.feed .nt i{flex:none;font-style:normal;font-family:var(--mono);font-size:clamp(8px,1.2vmin,11px);color:var(--c);text-transform:uppercase;letter-spacing:.05em;max-width:22%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.feed .nt span{flex:1;min-width:0;font-size:clamp(11px,1.8vmin,17px);color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.feed .vacio-f{margin:auto;font-family:var(--mono);font-size:clamp(10px,1.5vmin,13px);color:var(--text-secondary);text-transform:uppercase;letter-spacing:.08em}
+.feed .nt i{flex:none;font-style:normal;font-family:var(--mono);font-size:clamp(12px,1.4vmin,13px);color:var(--c);letter-spacing:.02em;max-width:24%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .nt span{flex:1;min-width:0;font-size:clamp(13px,1.8vmin,17px);color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .vacio-f{margin:auto;font-family:var(--mono);font-size:clamp(12px,1.5vmin,14px);color:var(--text-secondary);text-transform:uppercase;letter-spacing:.08em}
 .feed .esp{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:calc(var(--radio)/1.4);
   background:var(--surface-raised);border:1px solid var(--border-visible);color:var(--c);cursor:pointer;padding:0 8px}
 .feed .esp.dos{padding:0;gap:0;align-items:stretch}.feed .esp.dos>div{display:flex;align-items:center;justify-content:center;gap:12px;min-width:0}
@@ -199,10 +200,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .feed .esp svg{height:min(78%,64px);width:auto;flex:none}
 .feed .esp b{display:block;font-family:var(--dot);font-weight:900;font-size:clamp(12px,2vmin,20px);color:var(--text-display);text-transform:uppercase;letter-spacing:.04em}
 [data-tema="ios"] .feed .esp b{font-family:var(--sans);font-weight:600;text-transform:none}
-.feed .esp small{display:block;font-family:var(--mono);font-size:clamp(8px,1.2vmin,11px);color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
-.feed .pt{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;padding:8px 2px}
-.feed .pt i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--text-secondary)}
-.feed[data-p="0"] .pt i:nth-child(1),.feed[data-p="1"] .pt i:nth-child(2){background:var(--text-display);border-color:var(--text-display)}
+.feed .esp small{display:block;font-family:var(--mono);font-size:clamp(12px,1.4vmin,13px);color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+.feed .pt{position:absolute;left:0;top:0;bottom:0;width:var(--pw);display:flex;flex-direction:column;padding:5px;gap:4px;border-right:1px solid var(--border-visible)}
+.feed .pt button{flex:1;min-height:0;border:0;border-radius:calc(var(--radio)/2);background:none;color:var(--text-secondary);cursor:pointer;
+  font:600 clamp(12px,1.4vmin,14px) var(--sans);letter-spacing:.02em}
+.feed[data-p="0"] .pt button:nth-child(1),.feed[data-p="1"] .pt button:nth-child(2){background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--text-display)}
 
 /* teclas compuestas: las 4 IAs, brillo/volumen y el tiempo */
 .tecla.ias{flex-direction:row;gap:6px;padding:6px;align-items:stretch}
@@ -215,21 +217,28 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .ias .ia:not(.par) .mi img{height:min(63%,53px);max-width:53px}
 .ias .ia:not(.par) .mi{flex-direction:column;gap:4px}
 .ias .mi b{font-family:var(--mono);font-size:clamp(13px,2.1vmin,21px);color:var(--c);flex:none;line-height:1}
-.ias .mi span{font-family:var(--mono);font-size:clamp(10px,1.55vmin,15px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ias .mi span{font-family:var(--mono);font-size:clamp(12px,1.55vmin,15px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ias .mi.cli span{white-space:normal;line-height:1.05;letter-spacing:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 [data-tema="ios"] .ias .mi span{font-family:var(--sans);text-transform:none;font-weight:600}
 .tecla.brillo{flex-direction:column;padding:0;gap:0}
 .brillo .fila{flex:1;min-height:0;width:100%;display:flex;position:relative}
 .brillo .fila+.fila{border-top:1px solid var(--border-visible)}
-.brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,5vmin,56px);color:var(--text-display)}
-.brillo .mitad:active{background:var(--c)}
+.brillo .mitad{flex:1;height:100%;display:flex;align-items:center;justify-content:flex-start;padding:0 7%;color:var(--c)}
+.brillo .mitad:last-child{justify-content:flex-end}
+.brillo .mitad svg{width:clamp(18px,3.2vmin,32px);height:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.brillo .nv{width:clamp(40px,8vmin,90px);height:4px;border-radius:2px;background:var(--border-visible);overflow:hidden}
+.brillo .nv i{display:block;height:100%;width:0;background:var(--c);transition:width .25s}
+.brillo .nv:not(.si){visibility:hidden}
+.brillo .mitad:active{background:color-mix(in srgb,var(--c) 35%,transparent)}
 .brillo .centro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
 .brillo .sol{pointer-events:auto;padding:4px 14px;border-radius:50%}
 .brillo .sol:active{background:var(--c)}
 .brillo .mitad+.mitad{border-left:1px solid var(--border-visible)}
 .tecla.tiempo{align-items:stretch;justify-content:center;gap:2px;text-align:center;padding:6px 4px}
-.tiempo .tt{font-family:var(--dot);font-weight:900;font-size:clamp(26px,5.6vmin,56px);line-height:1;color:var(--text-display)}
-.tiempo .td{font-size:clamp(9px,1.5vmin,14px);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tiempo .tc{font-family:var(--mono);font-size:clamp(10px,1.55vmin,15px);letter-spacing:.04em;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiempo .tt{font-family:var(--dot);font-weight:900;font-size:clamp(24px,5vmin,52px);line-height:1;color:var(--text-display)}
+.tiempo .td,.tiempo .tc{flex:none;line-height:1.25}
+.tiempo .td{font-size:clamp(12px,1.6vmin,15px);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiempo .tc{font-family:var(--mono);font-size:clamp(12px,1.6vmin,15px);letter-spacing:0;color:var(--text-secondary);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* tecla Delta: panel resumen de notificaciones + orbe */
 .tecla.delta{align-items:stretch;justify-content:flex-start;gap:0;padding:14px 16px 12px;text-align:left}
@@ -244,14 +253,14 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .dl-n.hay{background:var(--c);border-color:var(--c);color:#000;font-weight:700}
 .dl-lista{flex:1;min-height:0;margin:10px 0 8px;border-top:1px solid var(--border-visible);display:flex;flex-direction:column;overflow:hidden}
 .dl-f{display:grid;grid-template-columns:auto 8px 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);
-  font-family:var(--mono);font-size:clamp(10px,1.6vmin,15px);color:var(--text-primary);min-height:0}
+  font-family:var(--mono);font-size:clamp(12px,1.6vmin,15px);color:var(--text-primary);min-height:0}
 [data-tema="ios"] .dl-f{font-family:var(--sans)}
 .dl-f time{color:var(--text-secondary)}
 .dl-f i{width:8px;height:8px;border-radius:50%;background:var(--text-secondary)}
 .dl-f.alerta i{background:#ff6b6b}.dl-f.alerta{color:#ff9b9b}
 .dl-f span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dl-vacio{margin:auto;color:var(--text-secondary);font-family:var(--mono);font-size:clamp(11px,1.7vmin,15px);text-transform:uppercase;letter-spacing:.08em}
-.dl-pie{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:clamp(9px,1.4vmin,12px);letter-spacing:.06em;
+.dl-pie{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:clamp(12px,1.4vmin,13px);letter-spacing:.06em;
   color:var(--text-secondary);text-transform:uppercase;white-space:nowrap}
 .dl-pie span:first-child{overflow:hidden;text-overflow:ellipsis}
 .dl-pie b{color:var(--c);font-weight:600}
@@ -329,12 +338,12 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 .wg{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--surface);border:1px solid var(--border-visible);
   border-radius:var(--radio);padding:3.5cqh 4cqh;display:flex;flex-direction:column;font-size:7cqh}
 [data-tema="ios"] .wg{border-color:var(--border);backdrop-filter:blur(24px);box-shadow:0 8px 28px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.9)}
-.wg h4{font:600 1em var(--sans);color:var(--text-secondary);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4em;display:flex;justify-content:space-between}
-#w-cal{height:100%;aspect-ratio:1/1;font-size:6.4cqh}
+.wg h4{font:600 max(12px,1em) var(--sans);color:var(--text-secondary);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4em;display:flex;justify-content:space-between}
+#w-cal{height:100%;aspect-ratio:1.12/1;font-size:max(11px,6.4cqh)}
 #w-cal h4{color:#ff3b30}
 .cal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;text-align:center;align-items:center}
 .cal i{font-style:normal;color:var(--text-secondary);font-weight:600}
-.cal b{font-weight:500;position:relative;line-height:1.5;border-radius:50%;width:1.6em;height:1.6em;margin:auto;display:flex;align-items:center;justify-content:center}
+.cal b{font-weight:500;position:relative;line-height:1.4;border-radius:50%;width:1.45em;height:1.45em;margin:auto;display:flex;align-items:center;justify-content:center}
 .cal b.fin{color:var(--text-secondary)}.cal b.otro{opacity:.3}
 .cal b.hoy{background:#ff3b30;color:#fff;font-weight:700}
 .cal b.ev::after{content:"";position:absolute;bottom:-.05em;width:.28em;height:.28em;border-radius:50%;background:var(--accent)}
@@ -350,7 +359,7 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 .lu b{color:var(--text-display);font-size:1.25em}
 #w-eq{gap:.5em}
 .modos{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
-.modos button{font:600 1.15em var(--sans);padding:.55em 0;border-radius:calc(var(--radio)*.6);border:1px solid var(--border-visible);background:transparent;color:var(--text-secondary);cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+.modos button{font:600 max(12px,1.15em) var(--sans);padding:.55em 0;min-height:44px;border-radius:calc(var(--radio)*.6);border:1px solid var(--border-visible);background:transparent;color:var(--text-secondary);cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
 .modos button.on{background:var(--accent);border-color:var(--accent);color:var(--on,#fff)}
 [data-tema="ios"] .modos button.on{color:#fff}
 .est{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:.45em}
@@ -406,9 +415,9 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
   <div><div id="hora"><div class="clock"><div class="seconds"></div><div class="minutes"></div><div class="minute"></div><div class="hour"></div></div></div><div id="fecha"></div></div>
   <div class="barra" id="barra">
     <div role="radiogroup" class="theme-switcher" id="sw-pc" aria-label="Energía">
-      <button type="button" role="radio" class="theme-switcher_switch" data-a="reiniciar" data-active="false" aria-label="Reiniciar Delta" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg></button>
-      <button type="button" role="radio" class="theme-switcher_switch" data-a="equipo" data-active="true" aria-label="Equipo" aria-checked="true"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><rect ry="2" rx="2" height="14" width="20" y="3" x="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
-      <button type="button" role="radio" class="theme-switcher_switch" data-a="apagar" data-active="false" aria-label="Apagar el PC" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:16px;height:16px"><path d="M12 3v8.5"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/></svg></button>
+      <button type="button" role="radio" class="theme-switcher_switch" data-a="reiniciar" data-active="false" aria-label="Reiniciar Delta" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="22" height="22" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:22px;height:22px"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg></button>
+      <button type="button" role="radio" class="theme-switcher_switch" data-a="equipo" data-active="true" aria-label="Equipo" aria-checked="true"><svg class="icon" viewBox="0 0 24 24" width="22" height="22" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:22px;height:22px"><rect ry="2" rx="2" height="14" width="20" y="3" x="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
+      <button type="button" role="radio" class="theme-switcher_switch" data-a="apagar" data-active="false" aria-label="Apagar el PC" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="22" height="22" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:22px;height:22px"><path d="M12 3v8.5"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/></svg></button>
     </div>
     <div id="conf-pc" hidden></div>
     <button id="b-tl" aria-label="Equipo: temperatura y procesos"><span class="tl-ext"></span><span class="tl-cen" id="tl-n">–°</span></button>
@@ -490,6 +499,12 @@ const GLIFOS = {
   reiniciar:'<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg>',
   apagar:'<svg viewBox="0 0 24 24"><path d="M12 3v8.5"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/></svg>',
 };
+const CHEV_I = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', CHEV_D = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+const nivel = {brillo: null, vol: null};   // último nivel conocido (lo dice la respuesta de Delta: «… al 40 %»)
+function ponerNivel(a, msg) {
+  const id = a.split('_')[0], m = /(\d+)\s*%/.exec(msg || ''); if (!m || !(id in nivel)) return;
+  nivel[id] = Math.min(100, +m[1]); const b = $('nv-' + id); if (b) { b.classList.add('si'); b.firstChild.style.width = nivel[id] + '%'; }
+}
 const IAS = [
   {id:'claude', n:'Claude', c:'#D97757', cli:{a:'claude_code', n:'Claude Code'}},
   {id:'gemini', n:'Gemini', c:'#4285F4', cli:{a:'agy_fast', n:'Agy-Fast'}},
@@ -569,16 +584,25 @@ function pintar() {
     } else if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia${a.cli ? ' par' : ''}" style="--c:${a.c}"><div class="mi" data-ia="${a.id}"><img src="/deck_ico/${a.id}.png" class="${a.inv ? 'inv' : ''}" alt=""><span>${a.n}</span></div>`
       + (a.cli ? `<div class="mi cli" data-ia="${a.cli.a}"><b>&gt;_</b><span>${a.cli.n}</span></div>` : '') + '</div>').join('');
     else if (k.t === 'delta') d.innerHTML = PANEL_DELTA;
-    else if (k.t === 'brillo') d.innerHTML = `<div class="fila"><div class="mitad" data-b="brillo_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico sol ig" style="--c:#FFB020" data-b="pantalla_principal">${GLIFOS.sol}</div><div class="sub">Brillo</div></div><div class="mitad" data-b="brillo_mas">▶</div></div>`
-      + `<div class="fila"><div class="mitad" data-b="vol_menos">◀</div><div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico ig" style="--c:#34C759">${GLIFOS.vol}</div><div class="sub">Volumen</div></div><div class="mitad" data-b="vol_mas">▶</div></div>`;
-    else if (k.t === 'tiempo') d.innerHTML = `<div class="ico ig">${GLIFOS.tiempo}</div>` + '<div class="tt" id="tp-t">–°</div><div class="td" id="tp-d">Tiempo</div><div class="tc" id="tp-c"></div>';
+    else if (k.t === 'brillo') d.innerHTML = [['brillo', 'Brillo', '#FFB020', GLIFOS.sol, ' sol" data-b="pantalla_principal'], ['vol', 'Volumen', '#34C759', GLIFOS.vol, '']]
+      .map(([id, n, c, g, x]) => `<div class="fila" style="--c:${c}"><div class="mitad" data-b="${id}_menos" aria-label="Bajar ${n.toLowerCase()}">${CHEV_I}</div>`
+        + `<div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico ig${x}">${g}</div><div class="sub">${n}</div>`
+        + `<div class="nv${nivel[id] != null ? ' si' : ''}" id="nv-${id}"><i style="width:${nivel[id] || 0}%"></i></div></div>`
+        + `<div class="mitad" data-b="${id}_mas" aria-label="Subir ${n.toLowerCase()}">${CHEV_D}</div></div>`).join('');
+    else if (k.t === 'tiempo') d.innerHTML = `<div class="tr"><div class="ico ig">${GLIFOS.tiempo}</div><div class="tt" id="tp-t">–°</div></div>` + '<div class="td" id="tp-d">Tiempo</div><div class="tc" id="tp-c"></div>';
     else if (k.t === 'feed') { d.dataset.p = feedPag;
       d.innerHTML = '<div class="pag p0" id="fd-l"></div><div class="pag p1">' + ESPACIOS.map(e => e.id === 'chollos'
           ? `<div class="esp dos" style="--c:${e.c}"><div class="ch-a" data-b="espacio_chollos">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div><div class="ch-b" data-b="chollos_resultados" title="Resultados">${CARPETA}</div></div>`
           : `<div class="esp" style="--c:${e.c}" data-b="espacio_${e.id}">${e.svg}<div><b>${e.n}</b><small>${e.s}</small></div></div>`).join('')
-        + '</div><div class="pt"><i></i><i></i></div>';
+        + '</div><div class="pt" role="tablist"><button role="tab" data-p="0">Noticias</button><button role="tab" data-p="1">Espacios</button></div>';
       d.onwheel = ev => { ev.preventDefault(); cambiarPag(ev.deltaY > 0 ? 1 : 0); };
-      d.querySelector('.pt').onclick = ev => { ev.stopPropagation(); cambiarPag(feedPag ? 0 : 1); }; }
+      d.querySelector('.pt').onclick = ev => { ev.stopPropagation(); const t = ev.target.closest('[data-p]'); if (t) cambiarPag(+t.dataset.p); };
+      let x0 = null, y0 = 0, deslizo = 0;   // deslizar con el dedo: izquierda/arriba → Espacios, derecha/abajo → Noticias
+      d.onpointerdown = ev => { x0 = ev.clientX; y0 = ev.clientY; };
+      d.onpointerup = ev => { if (x0 === null) return; const dx = ev.clientX - x0, dy = ev.clientY - y0; x0 = null;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+        deslizo = Date.now(); cambiarPag((Math.abs(dx) > Math.abs(dy) ? dx : dy) < 0 ? 1 : 0); };
+      d.addEventListener('click', ev => { if (Date.now() - deslizo < 400) ev.stopPropagation(); }, true); }
     else if (k.t === 'vacio') { d.style.visibility = editando ? 'visible' : 'hidden'; d.style.pointerEvents = editando ? '' : 'none'; d.innerHTML = '<div class="sub">hueco</div>'; }
     else d.innerHTML = (k.img ? `<div class="ico"><img src="/deck_ico/${k.img}.png" class="${k.g ? 'g' : ''}${k.inv ? ' inv' : ''}" alt=""></div>` : k.ig ? `<div class="ico ig">${GLIFOS[k.ig]}</div>` : k.i ? `<div class="ico">${k.i}</div>` : '') + `<div class="nom">${esc(k.n || '')}</div>` + (k.s ? `<div class="sub">${esc(k.s)}</div>` : '');
     d.onclick = ev => pulsar(idx, d, ev);
@@ -688,6 +712,7 @@ function conectar() {
   sock.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch(_) { return; }
     if (m.deck_res && m.deck_res.a && m.deck_res.a.startsWith('chollos_')) { chollosRes(m.deck_res); return; }
+    if (m.deck_res && /^(brillo|vol)_(mas|menos)$/.test(m.deck_res.a)) ponerNivel(m.deck_res.a, m.deck_res.msg);
     if (m.deck_res) { if (m.deck_res.a === 'log' && logPendiente) logPendiente(m.deck_res.msg); else aviso(m.deck_res.msg); return; }
     Object.assign(S, m);
     if ('notifs' in m || 'nuevas' in m || 'avisos' in m || 'priv' in m) panelDelta();
@@ -710,20 +735,24 @@ function tiempo() {
   if (!w) { $('tp-d').textContent = 'Sin datos'; return; }
   t.textContent = w.temp + '°';
   $('tp-d').textContent = w.desc;
-  $('tp-c').textContent = `${w.ciudad} · ${w.min}°/${w.max}° · 💨${w.viento} · 💧${w.lluvia}%`;
+  $('tp-c').textContent = `${w.ciudad} · ${w.min}°/${w.max}°`;
+  $('tp-c').title = `Viento ${w.viento} · lluvia ${w.lluvia} %`;
 }
 let logPendiente = null;
 
 /* —— módulo Feed: titulares de Google News (los trae Delta); cada 12 s pasa a los tres siguientes —— */
 let feedPag = 0, feedIni = 0;
-function cambiarPag(p) { feedPag = p; const f = document.querySelector('.tecla.feed'); if (f) f.dataset.p = p; }
+function cambiarPag(p) { feedPag = p; const f = document.querySelector('.tecla.feed'); if (f) { f.dataset.p = p; f.querySelectorAll('.pt button').forEach(b => b.setAttribute('aria-selected', b.dataset.p == p)); } }
+// la fuente sin la URL: «HTTPS://WWW.FOMOERA.COM/x» → «fomoera.com»
+function fuente(x) { x = String(x || ''); return /^https?:\/\//i.test(x) ? x.replace(/^https?:\/\/(www\.)?/i, '').split(/[/?#]/)[0].toLowerCase() : x; }
+console.assert(fuente('HTTPS://WWW.FOMOERA.COM/a?b') === 'fomoera.com' && fuente('El País') === 'El País', 'fuente()');
 function pintarFeed() {
   const l = $('fd-l'); if (!l) return;
   const F = S.feed || [];
   if (!F.length) { l.innerHTML = '<div class="vacio-f">Buscando noticias…</div>'; return; }
   const c = (cfg.teclas.find(k => k.t === 'feed') || {}).c || '#64D2FF';
   l.innerHTML = [0, 1, 2].map(j => (feedIni + j) % F.length).filter((n, i, a) => a.indexOf(n) === i)
-    .map(n => `<div class="nt" style="--c:${c}" data-b="feed_abrir" data-n="${n}"><i>${esc(F[n].s || F[n].tema)}</i><span>${esc(F[n].t)}</span></div>`).join('');
+    .map(n => `<div class="nt" style="--c:${c}" data-b="feed_abrir" data-n="${n}"><i>${esc(fuente(F[n].s || F[n].tema))}</i><span>${esc(F[n].t)}</span></div>`).join('');
 }
 setInterval(() => { const F = S.feed || []; if (F.length && !editando) { feedIni = (feedIni + 3) % F.length; pintarFeed(); } }, 12000);
 
