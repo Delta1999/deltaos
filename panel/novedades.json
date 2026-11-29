@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-29",
+  "t": "El deck en estilo Tahoe tiene deslizadores de brillo y volumen como el Centro de Control de iOS, y selectores segmentados e interruptores de iOS",
+  "como": "Arrastra la barra de volumen del deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-29",
   "t": "Deck con cristal líquido de iOS 26: fondo de pantalla de verdad, teclas de cristal claro con el color solo en el icono y la activa tintada entera con su color",
   "como": "Activa el estilo Tahoe en el deck",
   "voz": false

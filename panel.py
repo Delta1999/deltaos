@@ -991,6 +991,16 @@ async def _deck(ST, r):
             return {"ok": True, "msg": "Pantalla principal apagada" if _PRINCIPAL_OFF else "Pantalla principal encendida"}
         if a in ("brillo_mas", "brillo_menos"):
             return {"ok": True, "msg": await _deck_brillo(10 if a == "brillo_mas" else -10)}
+        if a in ("brillo_fijar", "vol_fijar"):   # deslizador del deck: valor absoluto 0-100; sin «v» solo dice el nivel
+            if "v" not in r:
+                return {"ok": True, "msg": await _deck_brillo(0) if a == "brillo_fijar"
+                        else _texto_volumen(await acciones.volumen("consultar"))}
+            v = max(0, min(100, int(r["v"])))
+            if a == "vol_fijar":
+                await acciones.volumen("fijar", v)
+                return {"ok": True, "msg": _texto_volumen(await acciones.volumen("consultar"))}
+            await acciones.brillo(max(1, v))
+            return {"ok": True, "msg": f"Brillo al {max(1, v)} %"}
         if a == "hablar":  # vale con Delta en silencio, en privacidad o dormido: es un toque tuyo
             if acciones.silencio_total():
                 import proactivo

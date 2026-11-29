@@ -234,6 +234,19 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brillo .sol{pointer-events:auto;padding:4px 14px;border-radius:50%}
 .brillo .sol:active{background:var(--c)}
 .brillo .mitad+.mitad{border-left:1px solid var(--border-visible)}
+/* Tahoe: deslizadores tipo Centro de Control (se arrastra: relativo, como en iOS; tocar el sol apaga la pantalla principal) */
+.brillo .cc{flex:1;align-self:stretch;min-height:0;margin:5px 7px;border-radius:20px;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:rgba(120,120,140,.22);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.brillo .cc+.cc{margin-top:0}
+.cc .capa{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap;color:var(--text-display);font-family:var(--sans);font-weight:600;font-size:clamp(13px,1.9vmin,18px)}
+.cc .capa.llena{background:rgba(255,255,255,.94);color:#1c1c1e;clip-path:inset(0 calc(100% - var(--v,0%)) 0 0);transition:clip-path .12s}
+.cc.arrastra .capa.llena{transition:none}
+.cc .ic{color:var(--c);display:flex;padding:6px;margin:-6px;border-radius:50%}
+.cc .ic svg{width:clamp(18px,3vmin,28px);height:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cc .pc{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.75}
+.cc{container-type:inline-size}
+.cc .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@container (max-width:170px){.cc .nm{display:none}}
+.cc .ic,.cc .pc{flex-shrink:0}
 .tecla.tiempo{align-items:stretch;justify-content:center;gap:2px;text-align:center;padding:6px 4px}
 .tiempo .tt{font-family:var(--dot);font-weight:900;font-size:clamp(24px,5vmin,52px);line-height:1;color:var(--text-display)}
 .tiempo .td,.tiempo .tc{flex:none;line-height:1.25}
@@ -424,6 +437,18 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 [data-estilo="tahoe"] .tecla.activa .ig{background:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 /* esquinas concéntricas: radio interior = 28px menos el margen */
 [data-estilo="tahoe"] :is(.feed .nt,.feed .esp,.feed .pt button,.ias .ia){border-radius:20px}
+/* controles nativos de iOS: segmentado Noticias/Espacios (píldora blanca sobre carril) e interruptores verdes */
+[data-estilo="tahoe"] .feed .pt{border-right:0;margin:6px 0 6px 6px;padding:3px;gap:0;border-radius:18px;background:rgba(120,120,140,.18);box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
+[data-estilo="tahoe"] .feed .pt button{border-radius:15px;font-family:var(--sans);font-weight:600;text-transform:none;letter-spacing:0;transition:background .3s,box-shadow .3s,color .3s}
+[data-estilo="tahoe"] .feed[data-p="0"] .pt button:nth-child(1),[data-estilo="tahoe"] .feed[data-p="1"] .pt button:nth-child(2){background:rgba(255,255,255,.92);color:#0a0a0f;box-shadow:0 2px 10px rgba(0,0,0,.22)}
+[data-estilo="tahoe"] .sw-tema{width:51px;height:31px}
+[data-estilo="tahoe"] .sw-in{background:rgba(120,120,128,.32);border:0;border-radius:999px;transition:background .25s}
+[data-estilo="tahoe"] .sw-in:before{content:none}
+[data-estilo="tahoe"] .sw-in:after,[data-estilo="tahoe"] .sw-tema input:checked + .sw-in:after{content:"";left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:left .25s cubic-bezier(.3,1.3,.5,1)}
+[data-estilo="tahoe"] .sw-tema input:checked + .sw-in{background:#34C759}
+[data-estilo="tahoe"] .sw-tema input:checked + .sw-in:after{left:22px}
+[data-estilo="tahoe"] #b-tahoe{display:flex;align-items:center;justify-content:space-between;gap:12px;background:none!important;color:var(--text-display)}
+[data-estilo="tahoe"] #b-tahoe:after{content:"";flex:none;width:51px;height:31px;border-radius:999px;background:#34C759 radial-gradient(circle at 36.5px 15.5px,#fff 12.5px,transparent 13.5px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
 
 /* iOS puro, tipografía: una sola familia (SF Pro / Inter), sin mayúsculas forzadas ni tracking de máquina de escribir,
    números grandes finos como en los widgets y rótulos de sección grises en tipo frase. Solo la salida de texto sigue en mono. */
@@ -535,6 +560,25 @@ const nivel = {brillo: null, vol: null};   // último nivel conocido (lo dice la
 function ponerNivel(a, msg) {
   const id = a.split('_')[0], m = /(\d+)\s*%/.exec(msg || ''); if (!m || !(id in nivel)) return;
   nivel[id] = Math.min(100, +m[1]); const b = $('nv-' + id); if (b) { b.classList.add('si'); b.firstChild.style.width = nivel[id] + '%'; }
+  const cc = document.querySelector(`.cc[data-id="${id}"]`); if (cc && !cc.classList.contains('arrastra')) pintarCC(cc, nivel[id]);
+}
+// arrastre relativo: el dedo mueve el nivel tanto como recorre el ancho de la barra, sin saltar a donde tocas
+const nivelArrastre = (v0, dx, ancho) => Math.round(Math.max(0, Math.min(100, v0 + 100 * dx / ancho)));
+console.assert(nivelArrastre(40, 50, 200) === 65 && nivelArrastre(90, 100, 200) === 100 && nivelArrastre(10, -80, 200) === 0, 'nivelArrastre');
+function pintarCC(cc, v) {
+  cc.style.setProperty('--v', v + '%'); cc.setAttribute('aria-valuenow', v);
+  cc.querySelectorAll('.pc').forEach(p => p.textContent = v + ' %');
+}
+function deslizador(cc) {
+  const id = cc.dataset.id; let x0 = null, v0 = 0, v = 0, movido = false;
+  cc.onpointerdown = ev => { ev.stopPropagation(); x0 = ev.clientX; v0 = v = nivel[id] ?? 50; movido = false; cc.setPointerCapture(ev.pointerId); };
+  cc.onpointermove = ev => { if (x0 === null) return; const dx = ev.clientX - x0;
+    if (!movido && Math.abs(dx) < 6) return; movido = true; cc.classList.add('arrastra');
+    v = nivelArrastre(v0, dx, cc.clientWidth); pintarCC(cc, v); };
+  cc.onpointerup = cc.onpointercancel = ev => { if (x0 === null) return; x0 = null; cc.classList.remove('arrastra');
+    if (movido) { nivel[id] = v; ws({deck: {a: id + '_fijar', v}}); }
+    else if (id === 'brillo' && ev.target.closest('.ic')) accion('pantalla_principal'); };
+  cc.onclick = ev => ev.stopPropagation();
 }
 const IAS = [
   {id:'claude', n:'Claude', c:'#D97757', cli:{a:'claude_code', n:'Claude Code'}},
@@ -615,6 +659,10 @@ function pintar() {
     } else if (k.t === 'ias') d.innerHTML = IAS.map(a => `<div class="ia${a.cli ? ' par' : ''}" style="--c:${a.c}"><div class="mi" data-ia="${a.id}"><img src="/deck_ico/${a.id}.png" class="${a.inv ? 'inv' : ''}" alt=""><span>${a.n}</span></div>`
       + (a.cli ? `<div class="mi cli" data-ia="${a.cli.a}"><b>&gt;_</b><span>${a.cli.n}</span></div>` : '') + '</div>').join('');
     else if (k.t === 'delta') d.innerHTML = PANEL_DELTA;
+    else if (k.t === 'brillo' && estilo === 'tahoe') { d.innerHTML = [['brillo', 'Brillo', '#FFB020', GLIFOS.sol], ['vol', 'Volumen', '#34C759', GLIFOS.vol]]
+      .map(([id, n, c, g]) => { const capa = x => `<div class="capa${x}"><span class="ic">${g}</span><span class="nm">${n}</span><span class="pc">${nivel[id] != null ? nivel[id] + ' %' : '–'}</span></div>`;
+        return `<div class="cc" data-id="${id}" role="slider" aria-label="${n}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${nivel[id] ?? ''}" style="--c:${c};--v:${nivel[id] || 0}%">${capa('')}${capa(' llena')}</div>`; }).join('');
+      d.querySelectorAll('.cc').forEach(deslizador); }
     else if (k.t === 'brillo') d.innerHTML = [['brillo', 'Brillo', '#FFB020', GLIFOS.sol, ' sol" data-b="pantalla_principal'], ['vol', 'Volumen', '#34C759', GLIFOS.vol, '']]
       .map(([id, n, c, g, x]) => `<div class="fila" style="--c:${c}"><div class="mitad" data-b="${id}_menos" aria-label="Bajar ${n.toLowerCase()}">${CHEV_I}</div>`
         + `<div class="centro" style="position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center"><div class="ico ig${x}">${g}</div><div class="sub">${n}</div>`
@@ -721,7 +769,7 @@ function reloj() {
 }
 setInterval(reloj, 1000);
 
-$('b-tahoe').onclick = () => { estilo = estilo === 'tahoe' ? '' : 'tahoe'; aplicarEstilo(); };
+$('b-tahoe').onclick = () => { estilo = estilo === 'tahoe' ? '' : 'tahoe'; aplicarEstilo(); pintar(); };
 $('sw-tema').onchange = () => { tema = $('sw-tema').checked ? 'nothing' : 'ios'; aplicarTema(); ws({cmd: 'cambiar_tema'}); };
 $('b-tl').onclick = () => abrirProcesos();
 { const sw = $('sw-pc'), cf = $('conf-pc'); let t;   // reiniciar / apagar piden «¿seguro?» debajo del selector
@@ -743,7 +791,8 @@ function conectar() {
   sock.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch(_) { return; }
     if (m.deck_res && m.deck_res.a && m.deck_res.a.startsWith('chollos_')) { chollosRes(m.deck_res); return; }
-    if (m.deck_res && /^(brillo|vol)_(mas|menos)$/.test(m.deck_res.a)) ponerNivel(m.deck_res.a, m.deck_res.msg);
+    if (m.deck_res && /^(brillo|vol)_(mas|menos|fijar)$/.test(m.deck_res.a)) ponerNivel(m.deck_res.a, m.deck_res.msg);
+    if (m.deck_res && /_fijar$/.test(m.deck_res.a) && m.deck_res.ok) return;   // el deslizador ya enseña el nivel: sin aviso
     if (m.deck_res) { if (m.deck_res.a === 'log' && logPendiente) logPendiente(m.deck_res.msg); else aviso(m.deck_res.msg); return; }
     Object.assign(S, m);
     if ('notifs' in m || 'nuevas' in m || 'avisos' in m || 'priv' in m) panelDelta();
@@ -753,6 +802,7 @@ function conectar() {
     if ('feed' in m) pintarFeed();
     if (m.tema && m.tema !== tema) { tema = m.tema; aplicarTema(); }
   };
+  sock.onopen = () => ['brillo_fijar', 'vol_fijar'].forEach(a => ws({deck: {a}}));   // sin «v»: solo pregunta el nivel
   sock.onclose = () => setTimeout(conectar, 2000);
 }
 function sincronizar() {
