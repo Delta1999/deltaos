@@ -12,6 +12,29 @@ import * as Gota from '/blob.js';
 import * as Tiempo from '/tiempo.js';
 
 const $ = i => document.getElementById(i);
+const Negro = (() => {
+// El reloj negro de esferas que giran (el que puso el usuario en el deck; CodePen de segundos/minutos/hora, adaptado).
+// Esfera de 360 px escalada con --s. Desde el 2026-11-29 es una escena del salvapantallas de DeltaOS («reloj negro»).
+function nMontar(raiz) {
+  raiz.innerHTML = '<div class="clock"><div class="seconds"></div><div class="minutes"></div><div class="minute"></div><div class="hour"></div></div>';
+  const S = raiz.querySelector('.seconds'), M = raiz.querySelector('.minutes');
+  for (let k = 0; k < 60; k++) [S, M].forEach(el => { const i = document.createElement('i');
+    i.className = 'spike'; i.style.setProperty('--rotate', 6 * k + 'deg'); i.dataset.i = k; el.append(i); });
+}
+function nTic(raiz, n = new Date()) {
+  if (!raiz.querySelector('.spike')) nMontar(raiz);
+  const sg = n.getSeconds(), mi = n.getMinutes(), S = raiz.querySelector('.seconds'), M = raiz.querySelector('.minutes');
+  raiz.querySelector('.hour').textContent = n.getHours();
+  raiz.querySelector('.minute').textContent = mi;
+  M.style.setProperty('--dRotate', 6 * mi + 'deg'); S.style.setProperty('--dRotate', 6 * sg + 'deg');
+  S.classList.toggle('stop-anim', sg === 0); M.classList.toggle('stop-anim', mi === 0);
+}
+// Tamaño: la esfera ocupa `parte` del lado menor de la pantalla.
+function nEscalar(raiz, parte = .82) {
+  raiz.style.setProperty('--s', (Math.min(innerWidth, innerHeight) * parte / 360).toFixed(3));
+}
+return {montar: nMontar, tic: nTic, escalar: nEscalar};
+})();
 const ESPERA = 30e3, PAUSA = 120e3;
 let desde = null, fuera = 0, forzado = false, on = false, escena = null, manual = null, ultId = null, ultCompleta = null, full = null, D = {};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -19,7 +42,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 const hhmm = () => new Date().toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
 const imprime = d => d.impresora && d.impresora.online && ['printing', 'paused'].includes(d.impresora.estado);
 // El orbe primero: es la de por defecto.
-const escenas = d => ['orbe', 'blob', 'reloj', 'calendario', 'deck'].concat(d.clima ? ['tiempo'] : [], imprime(d) ? ['impresion'] : []);
+const escenas = d => ['orbe', 'blob', 'reloj', 'negro', 'calendario', 'deck'].concat(d.clima ? ['tiempo'] : [], imprime(d) ? ['impresion'] : []);
 
 function elegir(d, saltar) {
   if (full && !saltar) return full === 'impresora' ? 'impresion' : 'sistema';
@@ -34,13 +57,14 @@ function elegir(d, saltar) {
 function poner(e) {
   if (e === escena) return;
   escena = e;
-  for (const n of ['orbe', 'blob', 'reloj', 'calendario', 'deck', 'impresion', 'tiempo', 'sistema']) $('f-' + n)?.classList.toggle('on', n === e);
+  for (const n of ['orbe', 'blob', 'reloj', 'negro', 'calendario', 'deck', 'impresion', 'tiempo', 'sistema']) $('f-' + n)?.classList.toggle('on', n === e);
   if (e === 'orbe') Orbe.entrar();
   if (e === 'blob') Gota.entrar();  // la gota vuelve a crecer desde una bola lisa
   if (e === 'sistema') Sis.ya();
   if (e === 'impresion') Imp.empezar();
   if (e === 'tiempo') Tiempo.entrar();
   if (e === 'calendario') calendario();
+  if (e === 'negro') { Negro.escalar($('fn-esfera')); Negro.tic($('fn-esfera')); }
   deck(e === 'deck');
 }
 
@@ -121,6 +145,10 @@ function textos(d) {
   $('fondo').classList.toggle('full', !!full);
   if (escena === 'calendario') calendario();
 }
+
+// el reloj negro: un tic por segundo (sus esferas giran con transición de 1 s), solo mientras se ve
+setInterval(() => { if (on && escena === 'negro') Negro.tic($('fn-esfera')); }, 1000);
+addEventListener('resize', () => Negro.escalar($('fn-esfera')));
 
 function bucle(ms) {
   if (!on) return;

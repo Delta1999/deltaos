@@ -33,24 +33,14 @@ html,body{height:100%;background:var(--bg);color:var(--text-primary);font-family
 body{display:grid;grid-template-rows:auto 74fr 26fr;gap:18px;padding:22px 28px}
 
 header{display:flex;justify-content:space-between;align-items:center;gap:20px}
-/* reloj de esferas (CodePen de segundos/minutos/hora, adaptado): esfera de 360px reducida con --s */
-#hora{--s:.29;--clock-size:360px;position:relative;width:calc(360px*var(--s));height:calc(360px*var(--s));border-radius:50%;background:#000;color:#fff;overflow:hidden;
-  font-family:var(--sans,system-ui),sans-serif;box-shadow:0 0 0 1px rgba(128,128,128,.35)}
-#hora,#hora *,#hora *::before,#hora *::after{box-sizing:border-box}
-#hora .clock{position:absolute;left:0;top:0;width:var(--clock-size);height:var(--clock-size);transform:scale(var(--s));transform-origin:0 0;border-radius:50%}
-#hora .spike{position:absolute;width:8px;height:1px;background:#fff9;line-height:20px;transform-origin:50%;z-index:5;inset:0;margin:auto;font-style:normal;
-  transform:rotate(var(--rotate)) translateX(var(--dail-size))}
-#hora .spike:nth-child(5n + 1){box-shadow:-7px 0 #fff9}
-#hora .spike:nth-child(5n + 1)::after{content:attr(data-i);position:absolute;right:22px;top:-10px;transition:1s linear;transform:rotate(calc(var(--dRotate) - var(--rotate)))}
-#hora .seconds{--dRotate:0deg;--dail-size:calc((var(--clock-size)/2) - 8px);font-weight:800;font-size:18px;transform:rotate(calc(-1*var(--dRotate)));position:absolute;inset:0;margin:auto;transition:1s linear}
-#hora .minutes{--dail-size:calc((var(--clock-size)/2) - 65px);font-size:16px;transform:rotate(calc(-1*var(--dRotate)));position:absolute;inset:0;margin:auto;transition:1s linear}
-#hora .stop-anim{transition:0s linear}
-#hora .stop-anim .spike::after{transition:0s linear!important}
-#hora .hour{font-size:70px;font-weight:900;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-#hora .minute{font-size:36px;font-weight:900;position:absolute;background:#000;z-index:10;right:calc(var(--clock-size)/4.5);top:50%;transform:translateY(-50%)}
-#hora .minute::after{content:'';position:absolute;border:2px solid #fff;border-right:none;height:50px;left:-10px;top:50%;border-radius:40px 0 0 40px;width:calc(var(--clock-size)/2.75);transform:translateY(-50%)}
-#fecha{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-top:6px}
-[data-tema="ios"] #fecha{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
+/* Reloj de arriba a la izquierda al estilo de la pantalla de bloqueo de iOS: la fecha pequeña encima y la hora
+   grande debajo, en cifras tabulares (2026-11-29; el reloj negro de esferas pasó al salvapantallas de DeltaOS). */
+#reloj{display:flex;flex-direction:column;line-height:1}
+#fecha{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin-bottom:6px}
+#hora{font-family:var(--dot);font-weight:900;font-size:clamp(44px,7.4vmin,72px);letter-spacing:.02em;color:var(--text-display);font-variant-numeric:tabular-nums}
+[data-tema="ios"] #fecha{font-family:var(--sans);font-size:clamp(14px,2vmin,17px);font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-secondary);margin-bottom:2px}
+[data-tema="ios"] #fecha::first-letter{text-transform:uppercase}
+[data-tema="ios"] #hora{font-family:var(--sans);font-weight:600;letter-spacing:-.035em;font-size:clamp(52px,8.6vmin,84px)}
 .barra{position:relative;display:flex;align-items:center}
 #b-aj{padding:0;width:48px;justify-content:center;display:flex;align-items:center}
 #b-aj.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -345,7 +335,7 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
   border-radius:var(--radio);padding:12px 20px;color:var(--text-primary);pointer-events:none}
 [data-tema="ios"] #aviso{font-family:var(--sans);border-radius:999px}
 #aviso.on{opacity:1;transform:translate(-50%,0)}
-@media (max-width:700px){body{padding:14px}#hora{--s:.25}.ctl{padding:10px 12px}}
+@media (max-width:700px){body{padding:14px}.ctl{padding:10px 12px}}
 /* —— widgets de abajo: calendario cuadrado, sol y luna, estado del equipo —— */
 #widgets{container-type:size;display:grid;grid-template-columns:auto 1fr 1fr;gap:var(--gap);min-height:0}
 .wg{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--surface);border:1px solid var(--border-visible);
@@ -468,7 +458,7 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 </head>
 <body>
 <header>
-  <div><div id="hora"><div class="clock"><div class="seconds"></div><div class="minutes"></div><div class="minute"></div><div class="hour"></div></div></div><div id="fecha"></div></div>
+  <div id="reloj"><div id="fecha"></div><div id="hora">--:--</div></div>
   <div class="barra" id="barra">
     <div role="radiogroup" class="theme-switcher" id="sw-pc" aria-label="Energía">
       <button type="button" role="radio" class="theme-switcher_switch" data-a="reiniciar" data-active="false" aria-label="Reiniciar Delta" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" width="22" height="22" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" shape-rendering="geometricPrecision" fill="none" style="color:currentcolor;width:22px;height:22px"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.2h-4.2"/></svg></button>
@@ -752,20 +742,10 @@ $('b-edit').onclick = () => { editando = !editando; document.body.classList.togg
 [['p-cols','cols',2,12],['p-filas','filas',2,8]].forEach(([id,f,a,b]) => $(id).querySelectorAll('button').forEach(bt => bt.onclick = () => {
   cfg[f] = clamp(cfg[f] + +bt.dataset.d, a, b); guardar(); pintar(); }));
 
-function montarReloj() {
-  const S = document.querySelector('#hora .seconds'), M = document.querySelector('#hora .minutes');
-  for (let k = 0; k < 60; k++) [S, M].forEach(el => { const i = document.createElement('i');
-    i.className = 'spike'; i.style.setProperty('--rotate', 6 * k + 'deg'); i.dataset.i = k; el.append(i); });
-}
 function reloj() {
-  if (!document.querySelector('#hora .spike')) montarReloj();
-  const n = new Date(), sg = n.getSeconds(), mi = n.getMinutes(), S = document.querySelector('#hora .seconds'), M = document.querySelector('#hora .minutes'),
-        f = n.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
-  document.querySelector('#hora .hour').textContent = n.getHours();
-  document.querySelector('#hora .minute').textContent = mi;
-  M.style.setProperty('--dRotate', 6 * mi + 'deg'); S.style.setProperty('--dRotate', 6 * sg + 'deg');
-  S.classList.toggle('stop-anim', sg === 0); M.classList.toggle('stop-anim', mi === 0);
-  $('fecha').textContent = f;
+  const n = new Date();
+  $('hora').textContent = n.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+  $('fecha').textContent = n.toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'});
 }
 setInterval(reloj, 1000);
 

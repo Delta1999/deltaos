@@ -1,6 +1,11 @@
 [
  {
   "f": "2026-11-29",
+  "t": "Nuevo salvapantallas: el reloj negro de esferas que giran, en grande; y el deck lleva arriba un reloj como la pantalla de bloqueo de iOS (fecha encima y la hora grande)",
+  "como": "Pon el reloj negro"
+ },
+ {
+  "f": "2026-11-29",
   "t": "El deck en estilo Tahoe tiene deslizadores de brillo y volumen como el Centro de Control de iOS, y selectores segmentados e interruptores de iOS",
   "como": "Arrastra la barra de volumen del deck",
   "voz": false
