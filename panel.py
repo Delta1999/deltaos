@@ -8,6 +8,7 @@ import glob
 import json
 import math
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -843,6 +844,17 @@ async def _espacio(id_):
     return ""
 
 
+def _texto_volumen(r):
+    """«Volume: 0.45 [MUTED]» (wpctl get-volume) → «Volumen al 45 %» (el deck pinta la barra con el número)."""
+    m = re.search(r"Volume:\s*([\d.]+)", r or "")
+    if not m:
+        return r or "Hecho."
+    return f"Volumen al {round(float(m.group(1)) * 100)} %" + (" (silenciado)" if "MUTED" in r else "")
+
+
+assert _texto_volumen("Volume: 0.45 [MUTED]") == "Volumen al 45 % (silenciado)" and _texto_volumen("") == "Hecho."
+
+
 async def _deck_brillo(delta):
     mx = int((await acciones._run([*acciones.BRILLO, "brightnessMax"]))[1].split()[-1])
     act = int((await acciones._run([*acciones.BRILLO, "brightness"]))[1].split()[-1])
@@ -966,7 +978,8 @@ async def _deck(ST, r):
             subprocess.Popen(["xdg-open", str(DECK_NOTAS)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return {"ok": True, "msg": "Abriendo los apuntes"}
         if a in ("vol_mas", "vol_menos"):
-            return {"ok": True, "msg": await acciones.volumen("subir" if a == "vol_mas" else "bajar", 5)}
+            await acciones.volumen("subir" if a == "vol_mas" else "bajar", 5)
+            return {"ok": True, "msg": _texto_volumen(await acciones.volumen("consultar"))}
         if a == "pantalla_principal":
             # apaga solo la ultrawide (HDMI-A-1); el portátil con el deck sigue encendido.
             # Segunda pulsación = encender (el estado de kscreen no es fiable, lo guardo yo)
