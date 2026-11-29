@@ -11,6 +11,7 @@
 @font-face{font-family:"Space Grotesk";font-weight:700;src:url(/fonts/spacegrotesk-700.ttf)}
 @font-face{font-family:"Space Mono";font-weight:400;src:url(/fonts/spacemono-400.ttf)}
 @font-face{font-family:"Space Mono";font-weight:700;src:url(/fonts/spacemono-700.ttf)}
+@font-face{font-family:Inter;font-weight:100 900;src:local("Inter Variable"),url(/fonts/inter-var.ttf)}
 
 /* Mismas variables que el panel: tema «nothing» (por defecto) y «ios». */
 :root{
@@ -23,8 +24,7 @@
   --bg:#f2f2f7;--surface:rgba(255,255,255,.82);--surface-raised:#fff;--text-display:#1c1c1e;--text-primary:#1c1c1e;
   --text-secondary:#636366;--text-disabled:#8e8e93;--accent:#007aff;
   --border:rgba(60,60,67,.18);--border-visible:rgba(60,60,67,.28);
-  --dot:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;--mono:"SF Mono",ui-monospace,Menlo,monospace;
-  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Helvetica Neue",sans-serif;--dot:var(--sans);--mono:var(--sans);
   --radio:26px;--gap:14px;
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -408,6 +408,21 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 /* interruptor de estilo en el menú */
 #b-tahoe[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
 @media (prefers-reduced-motion:reduce){[data-estilo="tahoe"] body{animation:none}}
+
+/* iOS puro, tipografía: una sola familia (SF Pro / Inter), sin mayúsculas forzadas ni tracking de máquina de escribir,
+   números grandes finos como en los widgets y rótulos de sección grises en tipo frase. Solo la salida de texto sigue en mono. */
+[data-tema="ios"]{font-variant-numeric:tabular-nums}
+[data-tema="ios"] *{text-transform:none!important}
+[data-tema="ios"] :is(.ctl,.tecla .sub,.feed .vacio-f,.feed .esp b,.feed .esp small,.ias .mi span,.dl-vacio,.dl-pie,.wg h4,.sl .hh small,.modos button,#hoja label,#fecha){letter-spacing:0}
+[data-tema="ios"] #vent .cuerpo{font-family:"SF Mono",ui-monospace,"Space Mono",monospace}
+[data-tema="ios"] .tiempo .tt{font-weight:300;letter-spacing:-.03em}
+[data-tema="ios"] .sl .hh{font-weight:300;letter-spacing:-.02em}
+[data-tema="ios"] .wg h4{font-size:max(12px,1em);font-weight:600;color:var(--text-secondary)}
+[data-tema="ios"] :is(.dl-vacio,.feed .vacio-f){font-size:clamp(14px,2vmin,18px);font-weight:500}
+[data-tema="ios"] .dl-pie{font-size:clamp(12px,1.5vmin,14px);font-weight:500}
+[data-tema="ios"] .modos button{font-weight:600}
+[data-tema="ios"] :is(#w-cal h4,#w-cal h4 *){text-transform:uppercase!important;letter-spacing:.02em}   /* el widget de calendario de iOS sí va en mayúsculas rojas */
+[data-tema="ios"] .ias .mi b{font-weight:700;letter-spacing:-.04em}
 </style>
 </head>
 <body>

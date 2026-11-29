@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-29",
+  "t": "El deck en tema iOS usa la letra del sistema: sin mayúsculas forzadas ni letra de máquina, números finos y rótulos grises",
+  "como": "Cambia el deck al tema iOS desde ajustes",
+  "voz": false
+ },
+ {
+  "f": "2026-11-29",
   "t": "Deck más cómodo: feed con pestañas Noticias/Espacios y deslizar con el dedo, mandos de brillo y volumen con barra de nivel, botones táctiles más grandes y textos legibles",
   "como": "Desliza el feed del deck hacia la izquierda para ver los espacios",
   "voz": false
