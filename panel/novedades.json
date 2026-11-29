@@ -1,6 +1,12 @@
 [
  {
   "f": "2026-11-29",
+  "t": "Deck con cristal líquido de iOS 26: fondo de pantalla de verdad, teclas de cristal claro con el color solo en el icono y la activa tintada entera con su color",
+  "como": "Activa el estilo Tahoe en el deck",
+  "voz": false
+ },
+ {
+  "f": "2026-11-29",
   "t": "El deck en tema iOS usa la letra del sistema: sin mayúsculas forzadas ni letra de máquina, números finos y rótulos grises",
   "como": "Cambia el deck al tema iOS desde ajustes",
   "voz": false

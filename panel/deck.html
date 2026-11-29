@@ -408,6 +408,22 @@ body.editando .tecla{border-style:dashed;animation:tiembla .35s ease-in-out infi
 /* interruptor de estilo en el menú */
 #b-tahoe[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
 @media (prefers-reduced-motion:reduce){[data-estilo="tahoe"] body{animation:none}}
+/* Liquid Glass (iOS 26): fondo de pantalla de verdad, cristal claro con canto superior brillante,
+   el color solo en el icono y la tecla activa tintada entera con su propio color */
+[data-estilo="tahoe"] body{background:#eef2fc url(/deck_ico/fondo-claro.svg) center/cover no-repeat fixed;animation:none}
+[data-estilo="tahoe"][data-tema="nothing"] body{background:#05081a url(/deck_ico/fondo-oscuro.svg) center/cover no-repeat fixed}
+[data-estilo="tahoe"] :is(.tecla,.wg){box-shadow:0 14px 40px -12px rgba(20,30,70,.28),0 2px 6px rgba(20,30,70,.06),
+  inset 0 1px 0 rgba(255,255,255,.85),inset 1px 0 0 var(--canto),inset 0 -1px 0 rgba(255,255,255,.14),inset 0 0 24px rgba(255,255,255,.08)}
+[data-estilo="tahoe"][data-tema="nothing"] :is(.tecla,.wg){box-shadow:0 16px 44px -12px rgba(0,0,0,.6),
+  inset 0 1px 0 rgba(255,255,255,.42),inset 1px 0 0 var(--canto),inset 0 -1px 0 rgba(255,255,255,.06),inset 0 0 24px rgba(255,255,255,.04)}
+[data-estilo="tahoe"] .tecla[data-c]{background:var(--cristal)}
+[data-estilo="tahoe"] .tecla[data-c]::after{display:none}
+[data-estilo="tahoe"] .tecla.activa{background:color-mix(in srgb,var(--c,var(--accent)) 82%,transparent);
+  box-shadow:0 12px 32px -8px color-mix(in srgb,var(--c,var(--accent)) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 20px rgba(255,255,255,.12)}
+[data-estilo="tahoe"] .tecla.activa :is(.nom,.sub){color:#fff}
+[data-estilo="tahoe"] .tecla.activa .ig{background:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+/* esquinas concéntricas: radio interior = 28px menos el margen */
+[data-estilo="tahoe"] :is(.feed .nt,.feed .esp,.feed .pt button,.ias .ia){border-radius:20px}
 
 /* iOS puro, tipografía: una sola familia (SF Pro / Inter), sin mayúsculas forzadas ni tracking de máquina de escribir,
    números grandes finos como en los widgets y rótulos de sección grises en tipo frase. Solo la salida de texto sigue en mono. */
