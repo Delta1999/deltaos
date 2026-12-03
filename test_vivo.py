@@ -63,8 +63,8 @@ pista = h.split('<div id="dock-pista">')[1].split('<div id="rec">')[0]
 assert "rec" not in pista, "el REC no puede estar dentro de los huecos del dock"
 
 # ---------- el dock ----------
-assert h.count('class="slot"') == 6, "la hora + 5 huecos"
-assert "DOCK_N=6" in h and 'id="hora"' in h.split('class="slot"')[1][:200], "la hora es el hueco 0"
+assert h.count('class="slot"') == 7, "la hora + 6 huecos"
+assert "DOCK_N=7" in h and 'id="hora"' in h.split('class="slot"')[1][:200], "la hora es el hueco 0"
 # El dock se mide por su propia altura; el blindaje null-safe lo guardó antes en una variable.
 assert re.search(r"translateY\(\$\{-DK\*[^}]*clientHeight\}px\)", h), "la pista no se desliza"
 assert "DK=0;dkpinta()},12000" in h, "el dock tiene que volver solo a ser un reloj"

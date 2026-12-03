@@ -46,14 +46,15 @@ ojs = (AQUI / "panel" / "orbe.js").read_text()
 assert "d.nivel" in ojs and "d.mic" in ojs and "hablando" in ojs
 assert "esIos" in ojs and "IOS" in ojs and "Doto" in ojs
 bjs = (AQUI / "panel" / "blob.js").read_text()
-assert "dataset.tema" in bjs and "0x007aff" in bjs and "0xd71921" in bjs
+# La luz de la gota la manda el estado (azul en stand-by, rojo a la escucha), no el tema.
+assert "est === 'dormido' ? AZUL : ROJO" in bjs and "0x007aff" in bjs and "0xd71921" in bjs
 
 
 # El menú de la hora filtra por la clave «f»: una entrada con otras claves no sale y nadie se
 # entera. Pasó con cuatro. Aquí se queda la comprobación para que no vuelva a colarse.
 nov = json.loads((AQUI / "panel" / "novedades.json").read_text(encoding="utf-8"))
 for n in nov:
-    assert set(n) <= {"f", "t", "como"} and n.get("f") and n.get("t"), n
+    assert set(n) <= {"f", "t", "como", "voz"} and n.get("f") and n.get("t"), n
 assert any("orbe" in n["t"].lower() and n["f"] == "2026-10-21" for n in nov)
 
 print("OK: el orbe se pide por voz, se sirve, se pinta en su lienzo y se mueve con la voz")

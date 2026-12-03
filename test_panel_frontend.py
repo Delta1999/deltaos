@@ -221,7 +221,8 @@ def test_render_headless():
       }},
       documentElement: createElementMock('html'),
       body: createElementMock('body'),
-      createElement: function(tag) {{ return createElementMock(tag); }}
+      createElement: function(tag) {{ return createElementMock(tag); }},
+      querySelectorAll: function() {{ return []; }}
     }};
     global.location = {{
       hash: '',
@@ -357,10 +358,10 @@ def test_render_headless():
     if (!base.umbrales || base.umbrales.temp !== 85) {{ console.error('el snapshot no trae los umbrales'); process.exit(1); }}
     // en la pantalla las barras de RAM/SWAP/TEMP llevan muesca y solo se ponen rojas con alerta
     pintar(sis(91, 57, 84));
-    let sisHtml = document.getElementById('sis').innerHTML;
+    let sisHtml = document.getElementById('sis-b').innerHTML;
     if (/class="bar r"/.test(sisHtml) || (sisHtml.match(/class="mu"/g) || []).length !== 3) {{ console.error('#sis sin muescas o con rojo de más:', sisHtml); process.exit(1); }}
     pintar(sis(96, 71, 85));
-    sisHtml = document.getElementById('sis').innerHTML;
+    sisHtml = document.getElementById('sis-b').innerHTML;
     if ((sisHtml.match(/class="bar r"/g) || []).length !== 3) {{ console.error('#sis debería tener RAM, SWAP y TEMP en rojo:', sisHtml); process.exit(1); }}
     // Frases de ejemplo del reposo: solo órdenes de voz, ni gestos ni botones
     const nov = {json.dumps(json.loads((HTML_PATH.parent / 'novedades.json').read_text(encoding='utf-8')), ensure_ascii=False)};
