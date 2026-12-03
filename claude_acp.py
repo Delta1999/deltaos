@@ -22,10 +22,9 @@ import revision_delta
 from acciones import ST, WORMHOLE, AQUI, avisar, _confirmar, _run
 
 COMANDO = ("npx", "-y", "@agentclientprotocol/claude-agent-acp")
-# ~/.claude/settings.json manda Claude Code a OmniRoute; las sesiones del selector y la revisión (30/10/2026) van directas a
-# Claude con el login de `claude auth login`: los ajustes programáticos de la sesión pisan ese env.
-CLAUDE_REAL = {"claudeCode": {"options": {"settings": {"env": {
-    "ANTHROPIC_BASE_URL": "https://api.anthropic.com", "ANTHROPIC_AUTH_TOKEN": "", "ANTHROPIC_API_KEY": "", "ANTHROPIC_MODEL": ""}}}}}
+# Todas las sesiones van directas a Claude (acciones.CLAUDE_DIRECTO pisa el env de ~/.claude/settings.json), salvo que en el
+# selector se elija un combo de OmniRoute.
+CLAUDE_REAL = {"claudeCode": {"options": {"settings": {"env": acciones.CLAUDE_DIRECTO}}}}
 OMNIROUTE = os.environ.get("OMNIROUTE_URL", "http://localhost:20128").rstrip("/")
 
 
@@ -149,7 +148,7 @@ async def _conectar():
         _conn, _ = await _pila.enter_async_context(acp.spawn_agent_process(
             _Cliente(), *COMANDO, cwd=str(WORMHOLE), env={**env, "DELTA_ORIGEN": "1"}))
         await _conn.initialize(protocol_version=acp.PROTOCOL_VERSION)
-        _sid = (await _conn.new_session(cwd=str(WORMHOLE))).session_id
+        _sid = (await _conn.new_session(cwd=str(WORMHOLE), **CLAUDE_REAL)).session_id
     except BaseException:
         await cerrar()
         raise
@@ -177,7 +176,7 @@ async def _turno(mensaje, propio=None, voz=True, nueva=None, combo=None):
         if _conn is None:
             await _conectar()
         if propio and (_sid_delta is None or combo != _combo_delta):  # otro combo: sesión nueva, la anterior se queda con el suyo
-            _sid_delta = (await _conn.new_session(cwd=str(AQUI), **(_por_combo(combo) if combo else {}))).session_id
+            _sid_delta = (await _conn.new_session(cwd=str(AQUI), **(_por_combo(combo) if combo else CLAUDE_REAL))).session_id
             _combo_delta = combo
             try:  # editar sin preguntar cada archivo: el registro guarda el diff para deshacerlo
                 await _conn.set_session_mode(session_id=_sid_delta, mode_id="acceptEdits")

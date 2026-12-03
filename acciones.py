@@ -413,10 +413,18 @@ def _tapar(texto):
     return texto
 
 
+# ~/.claude/settings.json manda Claude Code a OmniRoute; estos ajustes lo pisan y van directos a Claude con el login
+# de `claude auth login` (el usuario pidió «directo» el 03/12/2026: OmniRoute no está en la ROG Ally).
+CLAUDE_DIRECTO = {"ANTHROPIC_BASE_URL": "https://api.anthropic.com", "ANTHROPIC_AUTH_TOKEN": "", "ANTHROPIC_API_KEY": "", "ANTHROPIC_MODEL": ""}
+AJUSTES_DIRECTO = json.dumps({"env": CLAUDE_DIRECTO})
+# El «claude» de consola además no debe heredar esas variables del proceso: un ANTHROPIC_MODEL heredado gana al vacío de --settings.
+CLAUDE_CLI = ["env", *(x for k in CLAUDE_DIRECTO for x in ("-u", k)), "DELTA_ORIGEN=1", "claude", "--settings", AJUSTES_DIRECTO]
+
+
 async def preguntar_a_claude(tarea):  # pasarle algo a Claude Code no se pregunta nunca (lo pidió el usuario)
     if not shutil.which("claude"):
         return "claude no está en el PATH."
-    return lanzar("claude", ["env", "DELTA_ORIGEN=1", "claude", "-p", tarea, "--permission-mode", "acceptEdits"], timeout=1800)
+    return lanzar("claude", [*CLAUDE_CLI, "-p", tarea, "--permission-mode", "acceptEdits"], timeout=1800)
 
 
 async def ver_trabajos():

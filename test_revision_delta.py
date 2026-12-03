@@ -27,7 +27,7 @@ def test_sesiones_del_selector_y_revision_van_a_claude_real():
     assert all(env[k] == "" for k in ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"))
     src = open("claude_acp.py").read()
     # selector (conversación nueva, salvo que se elija un combo de OmniRoute) y revisión; mejorar_delta/hablar_con_claude no
-    assert src.count("**CLAUDE_REAL") == 1 and src.count("**(_por_combo(combo) if combo else CLAUDE_REAL)") == 1
+    assert src.count("**CLAUDE_REAL") == 2 and src.count("**(_por_combo(combo) if combo else CLAUDE_REAL)") == 2  # ninguna sesión sin ajustes
     print("✓ selector y revisión: sesión directa a Claude (pisa el env de OmniRoute de settings.json)")
 
 

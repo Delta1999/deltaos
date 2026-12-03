@@ -1264,7 +1264,8 @@ def probar_agentes() -> dict:
 
     def claude():
         env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "OMNIROUTE_"))}
-        p = subprocess.run(["claude", "-p", ping], capture_output=True, text=True, timeout=90, env=env, cwd=tmp, stdin=subprocess.DEVNULL)
+        from acciones import AJUSTES_DIRECTO
+        p = subprocess.run(["claude", "-p", ping, "--settings", AJUSTES_DIRECTO], capture_output=True, text=True, timeout=90, env=env, cwd=tmp, stdin=subprocess.DEVNULL)
         if p.returncode or not p.stdout.strip():
             raise RuntimeError((p.stderr or p.stdout)[-150:])
 

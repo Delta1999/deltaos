@@ -10,6 +10,7 @@ import math
 import os
 import re
 import secrets
+import shlex
 import shutil
 import socket
 import subprocess
@@ -951,6 +952,8 @@ async def _deck(ST, r):
                 return {"ok": False, "msg": f"No encuentro {cmd} o Konsole en este PC"}
             antes = await _ventanas()
             asyncio.create_task(_a_principal(antes))
+            if cmd == "claude":  # directo a Claude, no al OmniRoute de settings.json
+                cmd = shlex.join(a for a in acciones.CLAUDE_CLI if a != "DELTA_ORIGEN=1")  # es tu terminal, no un encargo de Delta
             subprocess.Popen(["konsole", "--workdir", str(Path.home()), "-e", "bash", "-c", f'{cmd}; exec bash'],
                              start_new_session=True, env={**os.environ, "PATH": pth},
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
