@@ -32,7 +32,8 @@ fi
 # ~/.bashrc y ~/.zshrc quedan solo como respaldo.
 # 2026-11-25: .env manda sobre el entorno heredado (el ~/.zshrc tenía una clave vieja y Delta la usaba).
 if [ -f "$DIR/.env" ]; then
-  eval "$(grep -m1 '^export GEMINI_API_KEY=' "$DIR/.env")"
+  # 2026-12-04: con o sin «export»; el .env se reescribió sin él y Delta caía en la clave caducada de ~/.bashrc.
+  eval "$(sed -nE 's/^(export[[:space:]]+)?(GEMINI_API_KEY=)/export \2/p' "$DIR/.env" | head -n1)"
 fi
 if [ -z "$GEMINI_API_KEY" ]; then
   for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
