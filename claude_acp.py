@@ -8,6 +8,7 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import shlex
 import time
 from contextlib import AsyncExitStack
@@ -143,6 +144,8 @@ async def _conectar():
         # Sin ANTHROPIC_*: las heredadas del arranque (clave de OmniRoute/Gemini) hacen que el adaptador ACP
         # falle con «Authentication required» (29/10/2026); sin ellas usa el inicio de sesión de Claude Code.
         env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+        if exe := shutil.which("claude"):  # el adaptador de npx llega sin su binario («native binary not found», 03/12)
+            env.setdefault("CLAUDE_CODE_EXECUTABLE", exe)
         _conn, _ = await _pila.enter_async_context(acp.spawn_agent_process(
             _Cliente(), *COMANDO, cwd=str(WORMHOLE), env={**env, "DELTA_ORIGEN": "1"}))
         await _conn.initialize(protocol_version=acp.PROTOCOL_VERSION)
