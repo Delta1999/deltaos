@@ -47,7 +47,7 @@ if [ "$1" = cos ]; then
   pgrep -f "/[v]entana.sh" >/dev/null || { log "⚠️ ventana.sh no está en marcha (vistas del panel)"; MAL=1; }
   kdotool search --name '^Delta$' >/dev/null 2>&1 || { log "⚠️ no hay ventana del panel"; MAL=1; }
   pgrep -x kdeconnectd >/dev/null && ! kdeconnect-cli -a 2>/dev/null | grep -q . && log "el móvil no está conectado"
-  read -r usado < <(df --output=pcent / | tail -1 | tr -dc 0-9)
+  read -r usado < <(df --output=pcent "$HOME" | tail -1 | tr -dc 0-9)
   [ "$usado" -lt 90 ] || { log "⚠️ disco al $usado %"; MAL=1; }
   read -r _ total _ _ _ _ libre < <(free -m | grep -i '^mem')
   [ $((libre * 100 / total)) -ge 10 ] || { log "⚠️ RAM casi llena ($libre MB libres de $total)"; MAL=1; }

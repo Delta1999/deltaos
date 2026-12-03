@@ -23,6 +23,7 @@ import acciones
 import claves_gemini
 import gemini_uso
 import panel
+import rendimiento
 from acciones import ST, HOME, AQUI, avisar, paso, _run, _clip
 
 DELTA = HOME / "Documentos" / "Delta"
@@ -688,25 +689,34 @@ def _temperatura_hwmon(valor):
 
 
 async def ventiladores(nivel=""):
-    """Consulta sensores ThinkPad y, si se solicita, fija un nivel thinkpad_acpi permitido."""
+    """Consulta ventiladores y temperaturas y, si se solicita, fija un nivel permitido (ThinkPad o ROG Ally)."""
     fan = Path("/proc/acpi/ibm/fan")
     hwmon = Path("/sys/class/hwmon")
     lectura = fan.read_text(errors="replace") if fan.exists() else ""
+    ally = None if fan.exists() else rendimiento.ventilador()
     if nivel:
         try:
             nivel = _nivel_ventilador(nivel)
         except ValueError as e:
             return f"Error: {e}"
-        if not lectura or "commands:" not in lectura:
+        if ally:
+            if nivel not in ("auto", "full-speed", "disengaged"):
+                return "Error: en la ROG Ally el ventilador solo admite auto o full-speed."
+            try:
+                await asyncio.to_thread(rendimiento.fijar_ventiladores, nivel != "auto")
+            except OSError as e:
+                return f"Error al fijar el ventilador: {e}"
+        elif not lectura or "commands:" not in lectura:
             return "Error: no está disponible la interfaz de control ThinkPad /proc/acpi/ibm/fan."
         try:
-            fan.write_text(f"level {nivel}\n")
+            if not ally:
+                fan.write_text(f"level {nivel}\n")
         except OSError:
             # Fallback seguro con sudo si el proceso no tiene permisos directos de escritura en /proc
             cod, err = await _run(["sudo", "sh", "-c", f"echo level {nivel} > /proc/acpi/ibm/fan"], timeout=5)
             if cod != 0:
                 return f"Error al fijar el ventilador (¿permisos de thinkpad_acpi o sudo?): {err.strip()}"
-        lectura = fan.read_text(errors="replace")
+        lectura = "" if ally else fan.read_text(errors="replace")
 
     lineas = [x.strip() for x in lectura.splitlines()]
     estado = next((x for x in lineas if x.startswith("status:")), "estado no disponible")
@@ -718,7 +728,7 @@ async def ventiladores(nivel=""):
             nombre = (ruta / "name").read_text().strip()
         except OSError:
             continue
-        if nombre not in {"thinkpad", "coretemp", "amdgpu", "nvidia"}:
+        if nombre not in {"thinkpad", "coretemp", "k10temp", "amdgpu", "nvidia"}:
             continue
         for sensor in sorted(ruta.glob("temp*_input")):
             try:
@@ -731,7 +741,12 @@ async def ventiladores(nivel=""):
                 temperaturas.append(f"{nombre} {nombre_sensor}: {grados} °C")
     if not temperaturas:
         temperaturas.append("temperaturas CPU/GPU no disponibles vía hwmon")
-    return f"Ventilador: {estado}; {velocidad}; {modo}. Temperaturas: " + "; ".join(temperaturas)
+    if ally:
+        rpm = " y ".join(f"{(ally / f'fan{i}_input').read_text().strip()} rpm" for i in (1, 2) if (ally / f"fan{i}_input").exists())
+        resumen = f"{rpm}; modo {'a tope' if rendimiento.ventiladores_a_tope() else 'automático'}"
+    else:
+        resumen = f"{estado}; {velocidad}; {modo}"
+    return f"Ventilador: {resumen}. Temperaturas: " + "; ".join(temperaturas)
 
 
 _ENERGIA = {"suspender": "suspend", "apagar": "poweroff", "reiniciar": "reboot"}
@@ -873,8 +888,8 @@ acciones.registrar([
                  "si era largo y necesitas el resto, a partir de un carácter.",
                  {"desde": acciones._s("carácter desde el que leer; 0 = el principio")}),
     acciones._fn("ventiladores",
-                 "Consulta el ventilador del ThinkPad (estado, rpm y nivel) y las temperaturas disponibles de CPU/GPU. "
-                 "También permite fijar el nivel del ventilador: auto, 0-7 o full-speed. Si el control no está "
+                 "Consulta los ventiladores del PC (rpm y modo) y las temperaturas disponibles de CPU/GPU. "
+                 "También permite fijar el ventilador: auto o full-speed (los niveles 0-7 solo en un ThinkPad). Si el control no está "
                  "disponible o faltan permisos, informa del error; no uses niveles distintos de los admitidos.",
                  {"nivel": acciones._s("vacío para consultar; auto | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | full-speed")}),
     acciones._fn("energia",

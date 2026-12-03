@@ -718,6 +718,8 @@ async def _equipo_pedir(ws, texto):
 
 
 # ---- el deck táctil (/deck): acciones de sus teclas; solo desde el PC y solo ids de esta lista ----
+# En Bazzite no hay «google-chrome» en el PATH: es el flatpak.
+NAVEGADOR = ["google-chrome"] if shutil.which("google-chrome") else ["flatpak", "run", "com.google.Chrome"]
 DECK_URLS = {"procivil": "https://app.procivil.es/", "wallapop": "https://es.wallapop.com", "claude": "https://claude.ai/new",
              "gemini": "https://gemini.google.com/app", "chatgpt": "https://chatgpt.com/", "deepseek": "https://chat.deepseek.com/"}
 # Terminales del deck: id -> (título, comando). Se abren en Konsole con el PATH del usuario y se quedan abiertas al salir.
@@ -814,12 +816,12 @@ async def _abrir_en_uw(argv, geom=None, espera=20, env=None):
 async def _espacio(id_):
     if id_ == "3d":
         async def _3d():
-            await _abrir_en_uw(["google-chrome", "--new-window", "https://makerworld.com/es"], (0, 0, UW_W // 2, UW_H), 12)
+            await _abrir_en_uw([*NAVEGADOR, "--new-window", "https://makerworld.com/es"], (0, 0, UW_W // 2, UW_H), 12)
             await _abrir_en_uw(["flatpak", "run", "com.orcaslicer.OrcaSlicer"], (UW_W // 2, 0, UW_W // 2, UW_H), 60)
         asyncio.create_task(_3d())
         return "Espacio 3D: Makerworld y OrcaSlicer"
     if id_ == "procivil":
-        asyncio.create_task(_abrir_en_uw(["google-chrome", "--new-window", DECK_URLS["procivil"]], None, 12))
+        asyncio.create_task(_abrir_en_uw([*NAVEGADOR, "--new-window", DECK_URLS["procivil"]], None, 12))
         try:
             d = await asyncio.to_thread(_dispositivos)
         except Exception:
@@ -834,11 +836,11 @@ async def _espacio(id_):
         pth = f"{Path.home()}/.local/bin:{Path.home()}/.npm-global/bin:" + os.environ.get("PATH", "")
         async def _dev():   # de atrás hacia delante: Gemini, Agy-Fast (1/4 de abajo) y GitHub (3/4 de arriba) encima
             tres = UW_H * 3 // 4
-            await _abrir_en_uw(["google-chrome", "--new-window", DECK_URLS["gemini"]], (0, 0, UW_W, UW_H), 12)
+            await _abrir_en_uw([*NAVEGADOR, "--new-window", DECK_URLS["gemini"]], (0, 0, UW_W, UW_H), 12)
             if shutil.which("konsole") and shutil.which("agy-fast", path=pth):
                 await _abrir_en_uw(["konsole", "--workdir", str(Path.home()), "-e", "bash", "-c", "agy-fast; exec bash"],
                                    (0, tres, UW_W, UW_H - tres), 12, {**os.environ, "PATH": pth})
-            await _abrir_en_uw(["google-chrome", "--new-window", "https://github.com"], (0, 0, UW_W, tres), 12)
+            await _abrir_en_uw([*NAVEGADOR, "--new-window", "https://github.com"], (0, 0, UW_W, tres), 12)
         asyncio.create_task(_dev())
         return "Espacio Dev: GitHub, Agy-Fast y Gemini"
     return ""
@@ -939,7 +941,7 @@ async def _deck(ST, r):
     try:
         if a in DECK_URLS:
             antes = await _ventanas()
-            subprocess.Popen(["google-chrome", "--new-window", DECK_URLS[a]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen([*NAVEGADOR, "--new-window", DECK_URLS[a]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             asyncio.create_task(_a_principal(antes))
             return {"ok": True, "msg": "Abriendo " + a}
         if a in DECK_TERMS:
@@ -958,7 +960,7 @@ async def _deck(ST, r):
             n = int(r.get("n", -1))
             if not 0 <= n < len(f):
                 return {"ok": False, "msg": "Ese titular ya no está"}
-            asyncio.create_task(_abrir_en_uw(["google-chrome", "--new-window", f[n]["u"]], None, 12))
+            asyncio.create_task(_abrir_en_uw([*NAVEGADOR, "--new-window", f[n]["u"]], None, 12))
             return {"ok": True, "msg": "Abriendo la noticia"}
         if a in ("chollos_lista", "chollos_guardar", "chollos_borrar", "chollos_ahora", "chollos_resultados"):
             return await _deck_chollos(a, r)
@@ -981,7 +983,7 @@ async def _deck(ST, r):
             await acciones.volumen("subir" if a == "vol_mas" else "bajar", 5)
             return {"ok": True, "msg": _texto_volumen(await acciones.volumen("consultar"))}
         if a == "pantalla_principal":
-            # apaga solo la ultrawide (HDMI-A-1); el portátil con el deck sigue encendido.
+            # apaga todo menos eDP-1 (la ultrawide); la pantalla de la Ally con el deck sigue encendida.
             # Segunda pulsación = encender (el estado de kscreen no es fiable, lo guardo yo)
             global _PRINCIPAL_OFF
             _PRINCIPAL_OFF = not _PRINCIPAL_OFF
@@ -1302,7 +1304,7 @@ def _procesos_sync():
         out.append({"nombre": nombre, "pid": raiz, "n": g["n"], "mb": round(g["kb"] / 1024), "cpu": round(g["cpu"]), "tipo": tipo, "por": por})
     m = {k: int(v.split()[0]) for k, v in (l.split(":", 1) for l in Path("/proc/meminfo").read_text().splitlines())}
     zram = [l.split() for l in Path("/proc/swaps").read_text().splitlines()[1:]]
-    du = __import__("shutil").disk_usage("/")
+    du = __import__("shutil").disk_usage(Path.home())  # en Bazzite «/» es composefs: siempre al 100 %
     # S["sistema"] va primero: sus ram/swap en % no deben pisar el detalle
     return {**(S.get("sistema") or {}), "grupos": out, "nproc": len(P), "nucleos": os.cpu_count(), "carga": os.getloadavg(),
             "arranque": float(Path("/proc/uptime").read_text().split()[0]),
