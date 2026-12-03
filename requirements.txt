@@ -37,3 +37,4 @@ pymupdf==1.28.2
 # Claude Code por ACP y conectores MCP
 agent-client-protocol==0.12.1
 mcp==2.3.0
+faster-whisper

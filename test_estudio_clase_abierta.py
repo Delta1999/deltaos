@@ -6,6 +6,10 @@ from pathlib import Path
 
 import estudio_clase as e
 
+# el perfil que se lee es el del Chrome que hay instalado (flatpak en Bazzite)
+if (Path.home() / ".var/app/com.google.Chrome").is_dir():
+    assert list(e.CHROME.glob("*/History")), e.CHROME
+
 d = Path(tempfile.mkdtemp())
 (d / "Default/Sessions").mkdir(parents=True)
 e.CHROME = d

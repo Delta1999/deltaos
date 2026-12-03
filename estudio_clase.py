@@ -10,6 +10,7 @@ import argparse
 import fcntl
 import claves_gemini
 import gemini_uso
+import importlib.util
 import json
 import os
 import re
@@ -117,7 +118,10 @@ def generar(modelo, contenido, esquema, intentos=6, cli=None):
 # ── 0. Conseguir el audio ───────────────────────────────────────────────────
 
 VIDEO_ACADEMIA = re.compile(r"procivil\.es/content/video/(\d+)")  # el número es el id de Vimeo
-CHROME = Path.home() / ".config/google-chrome"
+CHROME = Path.home() / ".var/app/com.google.Chrome/config/google-chrome"  # Chrome en flatpak (Bazzite)
+if not CHROME.is_dir():
+    CHROME = Path.home() / ".config/google-chrome"
+FIREFOX = Path.home() / ".var/app/org.mozilla.firefox/.mozilla/firefox"
 
 
 def _en_historial():
@@ -205,7 +209,8 @@ def bajar(url):
         if r.returncode == 0 and hecho:
             return hecho[0]
         log("yt-dlp no pudo con Vimeo →", (r.stderr.strip().splitlines() or ["?"])[-1][:200])
-    for galletas in (["--cookies-from-browser", "chrome"], ["--cookies-from-browser", "firefox"], []):
+    for galletas in (["--cookies-from-browser", f"chrome:{CHROME}"],
+                     ["--cookies-from-browser", f"firefox:{FIREFOX}" if FIREFOX.is_dir() else "firefox"], []):
         antes = set(dest.iterdir())
         r = subprocess.run(["yt-dlp", "-f", "bestaudio/best", "--no-playlist", "--referer", url, *galletas,
                             "-o", str(dest / "%(title).90s.%(ext)s"), url], capture_output=True, text=True)
@@ -345,7 +350,8 @@ def trocear(audio, dirt):
     return sorted(dirt.glob("*.ogg"))
 
 
-WHISPER = os.environ.get("ESTUDIO_WHISPER", "small")  # "" = transcribir con Gemini en vez de en local
+# "" = transcribir con Gemini en vez de en local; sin faster-whisper instalado, Gemini
+WHISPER = os.environ.get("ESTUDIO_WHISPER", "small" if importlib.util.find_spec("faster_whisper") else "")
 _whisper, _cerrojo_w = None, threading.Lock()
 
 
@@ -736,7 +742,7 @@ def main():
     avance(100, f"LISTO: {destino.name}")
     print(f"LISTO {destino}")
     if a.abrir:
-        subprocess.Popen(["okular", str(destino)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen([shutil.which("okular") or "xdg-open", str(destino)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 if __name__ == "__main__":

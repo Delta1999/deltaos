@@ -77,7 +77,8 @@ async def _office(html_path, destino):
 
 async def _exportar(cuerpo_html, titulo, fuentes_html, destino):
     """Fragmento HTML → pdf/docx/odt en destino."""
-    with tempfile.TemporaryDirectory() as tmp:
+    # junto a los documentos, no en /tmp: el Chromium de Flatpak tiene un /tmp propio y no vería el HTML
+    with tempfile.TemporaryDirectory(dir=DOCS, prefix=".tmp-") as tmp:
         h = Path(tmp) / (destino.stem + ".html")
         h.write_text(PLANTILLA.format(t=html.escape(titulo), cuerpo=cuerpo_html, fuentes=fuentes_html))
         if destino.suffix == ".pdf":

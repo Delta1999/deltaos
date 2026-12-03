@@ -52,7 +52,7 @@ async def clase_a_apuntes(url="", tema="", audio="", profe=""):
     r = acciones.lanzar("apuntes", argv, cwd=str(AQUI), timeout=6 * 3600)
     return (detectada + r + " Tarda entre 15 y 40 minutos por clase (transcribir, analizar al profesor y montar el PDF);"
             " si el tema ya tenía clases, la junto con ellas en el mismo PDF. Va a Temario_Guardia_Civil/DeltaOs/"
-            " (la versión anterior queda en «Versiones anteriores») y lo abro en Okular.")
+            " (la versión anterior queda en «Versiones anteriores») y lo abro.")
 
 
 acciones.registrar([
