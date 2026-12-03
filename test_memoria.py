@@ -36,12 +36,13 @@ for veneno in ('comillas " dentro', "apóstrofo d'algo", "guion-medio", "AND OR 
     memoria.buscar(veneno)  # basta con que no lance
 
 # ---------- el contexto del despertar es PARCIAL ----------
-for i in range(60):
+relleno = memoria.CONTEXTO_N + 40
+for i in range(relleno):
     memoria.guardar(f"nota de relleno número {i}")
 ctx = memoria.contexto()
-assert memoria.cuantas() == 64, memoria.cuantas()
-assert 0 < len(ctx.splitlines()) <= memoria.CONTEXTO_N + 4, len(ctx.splitlines())
-assert "nota de relleno número 59" in ctx, "lo último tiene que estar"
+assert memoria.cuantas() == relleno + 4, memoria.cuantas()
+assert 60 <= len(ctx.splitlines()) <= memoria.CONTEXTO_N + memoria.CONTEXTO_N // 3, len(ctx.splitlines())
+assert f"nota de relleno número {relleno - 1}" in ctx, "lo último tiene que estar"
 assert "PETG" not in ctx, "lo viejo NO se inyecta: para eso está buscar"
 # …pero sigue estando y se encuentra. Ésta es toda la gracia de la fase.
 assert any("PETG" in r["texto"] for r in memoria.buscar("PETG")), "lo viejo no se ha perdido"

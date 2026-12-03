@@ -25,8 +25,8 @@ AQUI = Path(__file__).parent
 BD = AQUI / "memoria.db"
 MD = AQUI / "memoria.md"      # la libreta de antes: se importa una vez y se deja como copia
 
-CONTEXTO_N = 12               # notas que se inyectan al despertar (antes: todas)
-BUSCA_N = 8                   # resultados por búsqueda
+CONTEXTO_N = 60               # notas que se inyectan al despertar (antes: todas)
+BUSCA_N = 20                  # resultados por búsqueda
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS notas(

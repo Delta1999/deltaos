@@ -25,8 +25,9 @@ def claves():
 
 
 def es_cuota(e):
-    """429 (cuota o límite) o 402 (créditos prepago agotados): vale la pena probar con otra clave."""
-    return getattr(e, "code", None) in (402, 429)
+    """429 (cuota o límite), 402 (créditos prepago agotados) o 401 (clave no válida): vale la pena probar con otra
+    clave. Sin el 401, rotar a una clave mala dejaba todas las llamadas siguientes pegadas a ella."""
+    return getattr(e, "code", None) in (401, 402, 429)
 
 
 def rotar():
@@ -56,5 +57,6 @@ if __name__ == "__main__":  # comprobación: la rotación da la vuelta y es_cuot
         _i = 0
         assert rotar() == 2 and rotar() == 1
     assert es_cuota(type("E", (), {"code": 429})()) and es_cuota(type("E", (), {"code": 402})())
+    assert es_cuota(type("E", (), {"code": 401})())
     assert not es_cuota(type("E", (), {"code": 503})())
     print("ok", len(claves()), "claves")
