@@ -1,4 +1,5 @@
 [
+  {"f": "2026-12-04", "t": "Botón «⏻ Apagar» en el panel: cierra DeltaOS (Delta, la ventana y el orbe) sin apagar el PC", "como": "Pulsa «⏻ Apagar» arriba en el panel y confirma", "voz": false},
   {"f": "2026-12-03", "t": "Memoria ampliada: tiene presentes 60 recuerdos al conversar y cada búsqueda devuelve hasta 20", "como": "¿Qué recuerdas de mis proyectos?"},
  {
   "f": "2026-11-29",

@@ -1128,7 +1128,7 @@ body.widget :is(#t-card,#t-web).on{display:flex;flex-direction:column;min-height
     </div>
     <div id="tdia" class="tdia" role="group" aria-label="Las próximas horas" title="Rueda del ratón o clic: hoy ⇄ semana"></div><div id="td-pop" hidden></div>
     <div class="btns">
-      <button class="btn on" id="b-si" hidden>Permitir</button><button class="btn" id="b-no" hidden>Denegar</button><button class="btn" id="b-deck" title="Deck táctil">Deck</button><button class="btn" id="b-priv">Privacidad</button><button class="btn" id="b-modo">Alertas</button><button class="btn" id="b-equipo" title="Equipo de agentes: coordinador, cuotas y tareas">Equipo</button><button class="btn" id="b-omni" title="OmniRoute: modelos del modo teclado, cupos y gasto">OmniRoute</button><button class="btn" id="b-tema" title="Alternar diseño (Nothing / Apple iOS)">Tema</button>
+      <button class="btn on" id="b-si" hidden>Permitir</button><button class="btn" id="b-no" hidden>Denegar</button><button class="btn" id="b-deck" title="Deck táctil">Deck</button><button class="btn" id="b-priv">Privacidad</button><button class="btn" id="b-modo">Alertas</button><button class="btn" id="b-equipo" title="Equipo de agentes: coordinador, cuotas y tareas">Equipo</button><button class="btn" id="b-omni" title="OmniRoute: modelos del modo teclado, cupos y gasto">OmniRoute</button><button class="btn" id="b-tema" title="Alternar diseño (Nothing / Apple iOS)">Tema</button><button class="btn" id="b-apagar" title="Cerrar DeltaOS (el PC sigue encendido)">⏻ Apagar</button>
     </div>
   </div>
 </header>
@@ -1746,6 +1746,7 @@ if(rendEl){rendEl.addEventListener('change',()=>enviaRend(+rendEl.value));
 const elSis=$('sis'); if(elSis) elSis.addEventListener('click',()=>window.pantallaCompleta&&window.pantallaCompleta('sistema'));
 const elClima=$('clima'); if(elClima){elClima.style.cursor='pointer';elClima.title='Abrir Nothing Weather';elClima.addEventListener('click',()=>cmd('tiempo'))};
 $('b-deck').addEventListener('click',()=>window.abrirDeck&&window.abrirDeck());
+$('b-apagar').addEventListener('click',()=>{if(confirm('¿Cerrar DeltaOS?\n\nSe para Delta y se cierra el panel. El PC sigue encendido.'))cmd('cerrar_delta')});
 [['p-card-cerrar','quitar_tarjeta'],['b-cerrar','cerrar_visor'],['b-priv','privacidad'],['b-modo','modo'],['b-tema','cambiar_tema'],['b-si','permitir'],['b-no','denegar']].forEach(([i,c])=>{const el=$(i);if(el)el.addEventListener('click',()=>cmd(c))});
 let ESTADO={};  // el estado completo llega al conectar; después el panel solo manda las claves que cambian (dif) y aquí se juntan
 function ws(){const w=WS=new WebSocket(`ws://${location.host}/ws`);w.onopen=()=>geo(w);

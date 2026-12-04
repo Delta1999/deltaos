@@ -12,6 +12,7 @@ import re
 import secrets
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import urllib.parse
@@ -465,6 +466,9 @@ def _cmd(ST, cmd):
     elif cmd == "reset_estable":  # botón del menú de la hora; sesión aparte para sobrevivir al reinicio de Delta
         subprocess.Popen([str(Path(__file__).with_name("reset_estable.sh"))], start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif cmd == "cerrar_delta":  # botón «Apagar» del panel: como reiniciar.sh; run.sh cierra la ventana y el orbe
+        print("⏻ apagado: pedido desde el panel", flush=True)
+        os.kill(os.getpid(), signal.SIGTERM)
     elif cmd == "dormir":
         acciones.dormir_ahora() if ST["activo"] else acciones.activar()
     elif cmd in ("permitir", "denegar") and ST["pending"] and not ST["pending"].done():
@@ -1097,7 +1101,7 @@ async def _ws(request):
                     r = msg["notif_responder"]
                     await ws.send_str(json.dumps({"notif_res": await movil.responder_id(str(r.get("id")), str(r.get("texto", ""))[:1000])}))
                 if msg.get("cmd") in ("privacidad", "modo", "dormir", "permitir", "denegar", "cerrar_visor", "quitar_tarjeta", "vista_panel", "tiempo", "estudio", "reset_estable", "tema_nothing", "tema_ios", "cambiar_tema",
-                                      "silencio_on", "silencio_off", "invisible_on", "invisible_off"):
+                                      "silencio_on", "silencio_off", "invisible_on", "invisible_off", "cerrar_delta"):
                     _cmd(request.app["ST"], msg["cmd"])
                 g = msg.get("geo")
                 if g and len(g) == 3 and all(isinstance(x, (int, float)) for x in g) and g[2] <= PRECISA:
