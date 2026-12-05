@@ -449,6 +449,19 @@ def _cmd(ST, cmd):
             acciones.tarea(raton._alternar_silencio(ST))
     elif cmd in ("invisible_on", "invisible_off"):  # interruptor de la chuleta: como «modo invisible» (nada en pantalla) / «panel completo»
         vista("oculto" if cmd == "invisible_on" else "panel")
+    elif cmd == "boton":  # botón Armoury de la Ally (boton.py): muda, sorda y sin nada en pantalla ↔ de vuelta
+        if ST.get("privacidad") and acciones.silencio_total():
+            ST["privacidad"], ST["silencio"] = False, 0
+            callados = ST.pop("silenciados", [])
+            vista("panel")
+            acciones.activar()
+            if callados:
+                notificar("info", f"Se callaron {len(callados)}: " + "; ".join(callados[-3:]))
+        else:
+            ST["privacidad"], ST["silencio"], ST["confirma"] = True, float("inf"), 0
+            ST.pop("silenciados", None)
+            acciones.dormir_ahora()
+            vista("oculto")
     elif cmd == "modo":
         S["modo"] = "alertas" if S["modo"] == "chat" else "chat"
         S["nuevas"] = 0
@@ -1101,7 +1114,7 @@ async def _ws(request):
                     r = msg["notif_responder"]
                     await ws.send_str(json.dumps({"notif_res": await movil.responder_id(str(r.get("id")), str(r.get("texto", ""))[:1000])}))
                 if msg.get("cmd") in ("privacidad", "modo", "dormir", "permitir", "denegar", "cerrar_visor", "quitar_tarjeta", "vista_panel", "tiempo", "estudio", "reset_estable", "tema_nothing", "tema_ios", "cambiar_tema",
-                                      "silencio_on", "silencio_off", "invisible_on", "invisible_off", "cerrar_delta"):
+                                      "silencio_on", "silencio_off", "invisible_on", "invisible_off", "cerrar_delta", "boton"):
                     _cmd(request.app["ST"], msg["cmd"])
                 g = msg.get("geo")
                 if g and len(g) == 3 and all(isinstance(x, (int, float)) for x in g) and g[2] <= PRECISA:
