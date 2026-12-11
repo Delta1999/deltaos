@@ -26,6 +26,7 @@ import acciones
 import config
 import disposicion
 import notas
+import raton
 import rendimiento
 import umbrales
 from google.genai import types
@@ -202,7 +203,7 @@ def _salud(ST, mic):
 
 def _panel_version():
     try:
-        return max((AQUI / "panel" / f).stat().st_mtime_ns for f in ("index.html", "fondo.js", "orbe.js", "blob.js", "tiempo.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js")) // 1_000_000
+        return max((AQUI / "panel" / f).stat().st_mtime_ns for f in ("index.html", "fondo.js", "orbe.js", "blob.js", "tiempo.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js", "config.js")) // 1_000_000
     except Exception:
         return 0
 
@@ -706,7 +707,7 @@ def ip_para_la_tele():
         return None
 
 
-_VERSIONADOS = ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js",
+_VERSIONADOS = ("config.js", "fondo.js", "orbe.js", "blob.js", "tiempo.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js",
                 "equipo.js", "three.module.js")
 
 
@@ -1060,6 +1061,37 @@ async def _deck(ST, r):
     return {"ok": False, "msg": "Acción desconocida"}
 
 
+def _config_para_panel():
+    return {**config.para_panel(), "tarjetas": disposicion.NOMBRES,
+            "ocultas": disposicion.efectiva(time.strftime("%H:%M"))["ocultas"]}
+
+
+def _config_guardar(m):
+    """Lo que manda la pantalla de configuración: config.json, .env y qué tarjetas se ven."""
+    try:
+        pedido, secretos = m.get("config") or {}, m.get("secretos") or {}
+        guardado = config.guardar(pedido, secretos)
+        for t, oculta in (m.get("ocultas") or {}).items():
+            if t in disposicion.NOMBRES:
+                disposicion.orden(f"{'ocultar' if oculta else 'mostrar'} {t}")
+        r = {"ok": True, **_config_para_panel()}
+        r["pendiente"] = r["pendiente"] or bool(secretos)
+        escrito = " ".join(str(pedido.get("nombre") or "").split())
+        if escrito != guardado["nombre"]:
+            r["aviso"] = f"El nombre solo admite de 2 a 24 letras: se ha quedado en «{guardado['nombre']}»."
+        return r
+    except Exception as e:
+        return {"ok": False, "error": f"No se ha podido guardar: {e}"}
+
+
+async def _config_detectar(ws):
+    try:
+        r = await raton.detectar()
+    except Exception:
+        r = None
+    await ws.send_str(json.dumps({"config_detectado": r}))
+
+
 async def _ws(request):
     # Los WebSocket no tienen CORS: sin esto cualquier web abierta leería la conversación y pulsaría botones.
     if request.headers.get("Origin") not in ORIGENES:
@@ -1077,6 +1109,12 @@ async def _ws(request):
                 msg = json.loads(m.data)
                 if isinstance(msg.get("llave"), (int, float)):
                     _llave(msg["llave"])
+                if msg.get("config"):
+                    await ws.send_str(json.dumps({"config_res": _config_para_panel()}))
+                if isinstance(msg.get("config_guardar"), dict):
+                    await ws.send_str(json.dumps({"config_guardada": _config_guardar(msg["config_guardar"])}))
+                if msg.get("config_detectar"):
+                    acciones.tarea(_config_detectar(ws))
                 if isinstance(msg.get("disposicion"), str):  # «Personalizar» del panel: la misma orden de texto que la voz; solo desde el PC
                     await ws.send_str(json.dumps({"disposicion_res": disposicion.orden(msg["disposicion"][:80])}))
                 if isinstance(msg.get("deck"), dict):  # teclas del deck táctil
@@ -1433,7 +1471,7 @@ async def start(ST, voz):
         app.router.add_get("/deck", lambda r: _con_version("deck.html", "text/html"))
         app.router.add_static("/fonts", AQUI / "panel" / "fonts")
         app.router.add_static("/deck_ico", AQUI / "panel" / "deck_ico")
-        for js in ("fondo.js", "orbe.js", "blob.js", "tiempo.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js", "equipo.js"):
+        for js in ("config.js", "fondo.js", "orbe.js", "blob.js", "tiempo.js", "teclado.js", "visor.js", "tarjeta.js", "notifs.js", "disposicion.js", "equipo.js"):
             app.router.add_get("/" + js, lambda r, js=js: _con_version(js, "application/javascript"))
         for js in ("three.module.js", "novedades.json"):
             app.router.add_get("/" + js, lambda r, js=js: web.FileResponse(AQUI / "panel" / js, headers=nc))

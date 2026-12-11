@@ -1,4 +1,5 @@
 [
+  {"f": "2026-12-11", "t": "Pantalla «Config»: cómo se llama, claves, qué ventanas se ven, qué funciones quieres (con sus datos) y qué hace cada botón del ratón", "como": "Pulsa «Config» arriba en el panel", "voz": false},
   {"f": "2026-12-05", "t": "Botón Armoury de la ROG Ally: arranca DeltaOS; otra pulsación la esconde del todo, muda y sorda, y la siguiente la trae de vuelta. Ya no se abre sola al encender", "como": "Pulsa el botón Armoury Crate (arriba a la derecha de la pantalla)", "voz": false},
   {"f": "2026-12-04", "t": "Botón «⏻ Apagar» en el panel: cierra DeltaOS (Delta, la ventana y el orbe) sin apagar el PC", "como": "Pulsa «⏻ Apagar» arriba en el panel y confirma", "voz": false},
   {"f": "2026-12-03", "t": "Memoria ampliada: tiene presentes 60 recuerdos al conversar y cada búsqueda devuelve hasta 20", "como": "¿Qué recuerdas de mis proyectos?"},
