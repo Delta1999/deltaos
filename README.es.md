@@ -5,13 +5,13 @@
 ![Panel DeltaOS](docs/panel.png)
 _Panel DeltaOS (captura con datos de ejemplo)._
 
-Asistente de voz personal para el escritorio, con un panel web propio. Se llama **Delta**, se activa con la palabra «Delta» y habla con la sesión en tiempo real de **Gemini Live** (`gemini-3.8-live`). Delegar es su fuerte: cuando la tarea es de código, de búsqueda o de documentos, la pasa al agente adecuado y cuenta el resultado.
+Asistente de voz personal para el escritorio, con un panel web propio. Se llama **Delta**, se activa con la palabra «Delta» (o la que elijas) y habla con la sesión en tiempo real de **Gemini Live** (`gemini-3.8-live`). Delegar es su fuerte: cuando la tarea es de código, de búsqueda o de documentos, la pasa al agente adecuado y cuenta el resultado.
 
-> Proyecto personal en uso diario sobre Fedora (KDE/Wayland). Está pensado para mi máquina; el código es público para enseñar cómo está montado, no como producto listo para instalar.
+> Proyecto personal en uso diario sobre Fedora (KDE/Wayland). Para instalarlo en otro equipo, clónalo y dile a Claude Code: «Lee INSTALAR.md e instálame DeltaOS paso a paso, comprobando cada paso antes de seguir.»
 
 ## Qué hace
 
-- **Voz de baja latencia:** micrófono, palabra de activación (`livekit-wakeword`), conversación bidireccional con Gemini Live y herramientas que el modelo invoca por función.
+- **Voz de baja latencia:** micrófono, palabra de activación configurable, reconocida en local (Vosk), conversación bidireccional con Gemini Live y herramientas que el modelo invoca por función.
 - **Panel DeltaOS** (`panel/`, aiohttp + WebSocket en `127.0.0.1:7876`): estado en vivo, mascota 3D, fondos con shaders, notas, avisos y un modo teclado.
 - **Multi-agente:** delega en Claude Code (por ACP), en servidores MCP y en un puente con Antigravity; hay un catálogo de agentes (`agentes_catalogo.py`).
 - **Memoria** en SQLite con FTS5 (`memoria.py`), hábitos, avisos proactivos y notificaciones push web al móvil (`pywebpush`).
@@ -43,22 +43,24 @@ Asistente de voz personal para el escritorio, con un panel web propio. Se llama 
 | `PLAN_V3.md`, `CAMBIOS_DELTA.md` | Plan de diseño y registro de cambios |
 | `test_*.py` | Pruebas, un fichero por módulo |
 
-## Requisitos
+## Instalar
 
-- Linux con PipeWire, `wl-clipboard`, `kdotool`, `ffmpeg`, `adb` y `python3-gobject`.
-- Python 3.14 (el del entorno de desarrollo) y una clave de la API de Gemini.
-- Opcional: Claude Code (`claude`) para la delegación de código, un bot de Telegram, una Fire TV.
-
-## Puesta en marcha
+La instalación la hace [Claude Code](https://claude.com/claude-code). Clona el repositorio, abre Claude Code dentro y dile:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-echo "GEMINI_API_KEY=tu_clave" > .env
-./run.sh
+git clone https://github.com/Delta1999/deltaos ~/gemini-live-assistant && cd ~/gemini-live-assistant && claude
 ```
 
-Después, el panel está en <http://127.0.0.1:7876>.
+> Lee INSTALAR.md e instálame DeltaOS paso a paso, comprobando cada paso antes de seguir.
+
+La guía que sigue es [INSTALAR.md](INSTALAR.md). Hace falta:
+
+- Linux con KDE Plasma 6 en Wayland y PipeWire (probado en Fedora/Bazzite). Windows y macOS no están soportados.
+- Una clave de la API de Gemini.
+- Opcional: impresora con Moonraker, Fire TV, un segundo Linux, KDE Connect, cámara…
+
+De serie arranca solo el núcleo (voz y panel con las funciones del propio PC). En el panel, el botón **Config** permite
+cambiar el nombre de activación, elegir ventanas y funciones, rellenar sus datos y configurar botones del ratón.
 
 ## Pruebas
 

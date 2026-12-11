@@ -1,5 +1,5 @@
 # Delta — dependencias de Python. Instalar en el venv del repo, nunca en el Python del sistema:
-#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+#   uv venv --python 3.14 .venv && uv pip install -r requirements.txt
 # Las versiones son las que están en marcha y probadas (2026-10-25).
 #
 # Además hacen falta estos programas del sistema, que NO se instalan con pip:
@@ -8,7 +8,7 @@
 #   kdotool, kscreen-doctor                     · ventanas y pantallas (KDE/Wayland)
 #   ffmpeg                                      · audio de las clases
 #   adb                                         · la tele del salón (Fire TV)
-#   chromium (flatpak) y flatpak                · la ventana del panel
+#   chromium-browser (nativo o envoltorio)      · la ventana del panel (ver INSTALAR.md)
 #   python3-gobject (gi) EN EL PYTHON DEL SISTEMA · ubicacion.py, que corre aparte
 
 # Gemini Live: el núcleo
@@ -24,6 +24,7 @@ requests==2.34.2
 
 # Palabra «Delta» en local, sin que salga nada a la red
 livekit-wakeword==0.3.0
+vosk==0.3.45  # la que se usa si no hay modelo propio (bajar_modelos.sh)
 
 # Pantalla, cámara y visión (fase 5.1)
 numpy==2.5.4
@@ -37,4 +38,4 @@ pymupdf==1.28.2
 # Claude Code por ACP y conectores MCP
 agent-client-protocol==0.12.1
 mcp==2.3.0
-faster-whisper
+faster-whisper==1.2.1
