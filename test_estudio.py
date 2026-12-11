@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory() as d:
     assert not estudio_pdf.tocado_a_mano(f)
     doc = pymupdf.open(f)
     nota = doc[0].add_text_annot((80, 80), "mi nota")
-    nota.set_info(title="jloslop")
+    nota.set_info(title="usuario")
     nota.update()
     doc.saveIncr()
     assert estudio_pdf.tocado_a_mano(f)

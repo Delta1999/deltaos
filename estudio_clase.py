@@ -9,6 +9,7 @@ Cada etapa deja su caché en ~/Documentos/Delta/estudio/temaNN/<clase>/ y se rea
 import argparse
 import fcntl
 import claves_gemini
+import config
 import gemini_uso
 import importlib.util
 import json
@@ -31,9 +32,9 @@ import pymupdf
 from estudio_pdf import RUIDO
 from google.genai import types
 
-TEMARIO = Path.home() / "Escritorio/Temario_Guardia_Civil"
+TEMARIO = config.ruta("carpeta_temario") or Path.home() / "Documentos/Temario"
 SALIDA = TEMARIO / "DeltaOs"
-RESUMEN = Path.home() / "Escritorio/MEGARESUMIDO_GUARDIA CIVIL 2026 (DIGITAL).pdf"
+RESUMEN = config.ruta("archivo_resumen") or TEMARIO / "resumen.pdf"
 TRABAJO = Path.home() / "Documentos/Delta/estudio"
 EXTENSION = Path.home() / "Descargas/vimeoMediaDownloader"  # donde guarda la extensión Vimeo Media Downloader
 MEDIOS = {".mp3", ".m4a", ".mp4", ".webm", ".ogg", ".opus", ".mkv", ".wav", ".aac"}

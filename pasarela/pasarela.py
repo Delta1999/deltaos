@@ -16,8 +16,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PC_IP = os.environ.get("PC_IP", "100.108.136.98")  # IP del portátil en la tailnet (no uso MagicDNS: la caja no lo acepta)
-PC_HOST = os.environ.get("PC_HOST", "fedora.tail630f35.ts.net")
+PC_IP = os.environ.get("PC_IP", "")  # IP del portátil en la tailnet (no uso MagicDNS: la caja no lo acepta)
+PC_HOST = os.environ.get("PC_HOST", "")  # los dos los pone instalar.sh
 PUERTO = int(os.environ.get("PUERTO", "7890"))
 AQUI = os.path.dirname(os.path.abspath(__file__))
 TIPOS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".png": "image/png", ".webmanifest": "application/manifest+json"}

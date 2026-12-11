@@ -591,6 +591,8 @@ async def _abrir_tiempo():
             return True
         except OSError:
             return False
+    if not abierto() and not (NOTHING_WEATHER / "run.sh").exists():
+        return   # sin ese proyecto no hay visor del tiempo
     if not abierto():
         subprocess.Popen([str(NOTHING_WEATHER / "run.sh")], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -753,7 +755,7 @@ DECK_URLS = {"procivil": "https://app.procivil.es/", "wallapop": "https://es.wal
              "gemini": "https://gemini.google.com/app", "chatgpt": "https://chatgpt.com/", "deepseek": "https://chat.deepseek.com/"}
 # Terminales del deck: id -> (título, comando). Se abren en Konsole con el PATH del usuario y se quedan abiertas al salir.
 DECK_TERMS = {"claude_code": ("Claude Code", "claude"), "agy_fast": ("Agy-Fast", "agy-fast"), "codex": ("Codex", "codex")}
-DECK_NOTAS = Path.home() / "Escritorio" / "Temario_Guardia_Civil" / "DeltaOs"
+DECK_NOTAS = (config.ruta("carpeta_temario") or Path.home() / "Documentos" / "Delta") / "DeltaOs"
 
 
 async def _ventanas():
@@ -787,7 +789,7 @@ async def _a_principal(antes, espera=20, geom=None):
 _PRINCIPAL_OFF = False
 
 # ---- módulo Feed del deck: titulares de Google News (RSS) por temas de tus gustos ----
-FEED_TEMAS = ["impresión 3D", "Guardia Civil oposiciones", "BMW diagnosis", "Gemini inteligencia artificial", "Steam Deck"]
+FEED_TEMAS = [t.strip() for t in config.dato("noticias_temas").split(",") if t.strip()][:8] or ["tecnología", "ciencia", "videojuegos"]
 
 
 def _feed_sync():
@@ -906,7 +908,7 @@ def _deck_matar(pid):
     return {"ok": True, "msg": f"Cerrando {g['nombre']}"}
 
 
-CAJA_SSH = "root@192.168.0.102"   # la caja de la impresora (Armbian): ahí viven los bots de chollos
+CAJA_SSH = config.dato("caja_ssh") if config.activa("caja") else ""   # la caja auxiliar: ahí viven los bots de chollos
 _ID_CHOLLO = __import__("re").compile(r"[a-z0-9_]{1,40}")
 
 
@@ -915,7 +917,12 @@ async def _chollos(op, arg=None, datos=None, espera=25):
     Sin shell del usuario: el id va validado y los datos de la búsqueda por stdin como JSON."""
     if arg is not None and not _ID_CHOLLO.fullmatch(str(arg)):
         return {"ok": False, "error": "id no válido"}
-    remoto = "cd /home/Jose/wallapop-scraper && runuser -u Jose -- venv/bin/python a_la_carta.py " + op + (f" {arg}" if arg else "")
+    carpeta = config.dato("caja_chollos")
+    if not (carpeta and re.fullmatch(r"\w[\w.-]*@\w[\w.-]*", CAJA_SSH)):
+        return {"ok": False, "error": "los chollos no están configurados (Configuración → Caja auxiliar)"}
+    # se ejecuta como el dueño de la carpeta, no como root
+    remoto = (f'cd {shlex.quote(carpeta)} && runuser -u "$(stat -c %U .)" -- venv/bin/python a_la_carta.py '
+              + op + (f" {arg}" if arg else ""))
     try:
         p = await asyncio.create_subprocess_exec(
             "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", CAJA_SSH, remoto,

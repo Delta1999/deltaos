@@ -36,7 +36,8 @@ curl -s -m 5 -o /dev/null https://generativelanguage.googleapis.com \
   || { log "⚠️ no llego a la API de Gemini (¿sin internet?)"; MAL=1; }
 
 # Impresora: solo informativo (apagada es normal). SOLO LECTURA: un GET.
-curl -s -m 3 -o /dev/null http://192.168.0.102:7125/server/info || log "impresora sin conexión (¿apagada?)"
+IMP=$(.venv/bin/python -c 'import config; print(config.dato("moonraker_url") if config.activa("impresora") else "")' 2>/dev/null)
+[ -z "$IMP" ] || curl -s -m 3 -o /dev/null "${IMP%/}/server/info" || log "impresora sin conexión (¿apagada?)"
 
 # «Pasar C.O.S.» (comprobaciones operativas de sistemas, herramienta pasar_cos): además, lo de Delta ya en marcha
 if [ "$1" = cos ]; then

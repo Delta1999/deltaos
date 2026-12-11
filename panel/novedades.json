@@ -321,7 +321,7 @@
  },
  {
   "f": "2026-10-29",
-  "t": "El servicio delta-movil.service está fallando porque no encuentra el ejecutable en /home/jloslop/gemini-live-assistant/delta_movil.sh. Por favor, revisa la configuración del servicio.",
+  "t": "El servicio delta-movil.service está fallando porque no encuentra el ejecutable en ~/gemini-live-assistant/delta_movil.sh. Por favor, revisa la configuración del servicio.",
   "como": "vía Delta → Claude"
  },
  {

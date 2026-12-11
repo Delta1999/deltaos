@@ -12,15 +12,19 @@ import shutil
 import shlex
 import time
 from contextlib import AsyncExitStack
+from pathlib import Path
 
 import acp
 from acp.helpers import text_block
 
 import acciones
+import config
 import panel
 import revision_delta
 from acciones import ST, WORMHOLE, AQUI, avisar, _confirmar, _run
 
+# Carpeta donde conversa Claude Code: WORMHOLE si está, si no la de proyectos, si no la personal.
+CWD = next(p for p in (WORMHOLE, config.ruta("carpeta_proyectos"), Path.home()) if p and p.is_dir())
 COMANDO = ("npx", "-y", "@agentclientprotocol/claude-agent-acp")
 # Todas las sesiones van directas a Claude (acciones.CLAUDE_DIRECTO pisa el env de ~/.claude/settings.json), salvo que en el
 # selector se elija un combo de OmniRoute.
@@ -145,9 +149,9 @@ async def _conectar():
         if exe := shutil.which("claude"):  # el adaptador de npx llega sin su binario («native binary not found», 03/12)
             env.setdefault("CLAUDE_CODE_EXECUTABLE", exe)
         _conn, _ = await _pila.enter_async_context(acp.spawn_agent_process(
-            _Cliente(), *COMANDO, cwd=str(WORMHOLE), env={**env, "DELTA_ORIGEN": "1"}))
+            _Cliente(), *COMANDO, cwd=str(CWD), env={**env, "DELTA_ORIGEN": "1"}))
         await _conn.initialize(protocol_version=acp.PROTOCOL_VERSION)
-        _sid = (await _conn.new_session(cwd=str(WORMHOLE), **CLAUDE_REAL)).session_id
+        _sid = (await _conn.new_session(cwd=str(CWD), **CLAUDE_REAL)).session_id
     except BaseException:
         await cerrar()
         raise
@@ -182,7 +186,7 @@ async def _turno(mensaje, propio=None, voz=True, nueva=None, combo=None):
             except Exception as e:
                 print(f"ACP: sin modo acceptEdits ({e})")
         if nueva and not propio:
-            _sid = (await _conn.new_session(cwd=str(WORMHOLE), **(_por_combo(combo) if combo else CLAUDE_REAL))).session_id
+            _sid = (await _conn.new_session(cwd=str(CWD), **(_por_combo(combo) if combo else CLAUDE_REAL))).session_id
         await _conn.prompt(session_id=_sid_delta if propio else _sid, prompt=[text_block(mensaje)])
         final = _estado["texto"].strip() or "(sin texto)"
         if LIMITE.search(final):  # límite de tokens o sesión de Claude Code

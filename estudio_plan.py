@@ -2,7 +2,7 @@
 
 Pedido el 06/11/2026. Junta en una página (`/estudio`) lo que el usuario llevaba en un Excel y en la cabeza:
 
-  - Temario: los temas de ~/Escritorio/Temario_Guardia_Civil con su seguimiento (estado, repasos, próxima fecha
+  - Temario: los temas de la carpeta del temario (Configuración) con su seguimiento (estado, repasos, próxima fecha
     de repaso, P.D.A. = cuánto cree el usuario que domina el tema, píldoras y notas), sus PDF y si ya pasaron por
     clase_a_apuntes (estudio_clase.py deja «Tema NN - … (Delta).pdf» en DeltaOs/).
   - Agenda: cosas que el usuario apunta para un día («el viernes repasar el tema 4»).
@@ -28,10 +28,12 @@ from zoneinfo import ZoneInfo
 
 from aiohttp import web
 
+import config
+
 AQUI = Path(__file__).parent
 BD = AQUI / "estudio_plan.db"
 PAGINA = AQUI / "panel" / "estudio.html"
-TEMARIO = Path.home() / "Escritorio/Temario_Guardia_Civil"   # las mismas rutas que estudio_clase.py
+TEMARIO = config.ruta("carpeta_temario") or Path.home() / "Documentos/Temario"   # las mismas rutas que estudio_clase.py
 SALIDA = TEMARIO / "DeltaOs"
 MIOS = TEMARIO / "Editados por mi"
 TRABAJO = Path.home() / "Documentos/Delta/estudio"

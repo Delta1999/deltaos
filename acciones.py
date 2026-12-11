@@ -1201,7 +1201,7 @@ FUSIONES = {
               {"notificaciones": _r("notificaciones_movil"), "sonar": _r("sonar_movil"),
                "enviar_imagen": _r("enviar_imagen_movil", {"ruta": "ruta"})}),
     "apuntes": ("Modo estudiante (solo clases de estudio; «apunta en notas…» NO es esto). clase: transcribe una clase grabada y la pasa a tema PDF anotado en "
-                "segundo plano, en Temario_Guardia_Civil/DeltaOs («descárgate el audio de esta clase y pásalo a "
+                "segundo plano, en la carpeta del temario, subcarpeta DeltaOs («descárgate el audio de esta clase y pásalo a "
                 "apuntes», «pasa a apuntes la última clase que bajé», «esta clase es de Paco Arriola»). "
                 "«Esta clase», «la que estoy viendo», «pásala/incorpórala a apuntes» = la clase abierta en el navegador: "
                 "llama a clase DIRECTAMENTE sin parámetros, que ella la detecta sola y saca el tema y el profesor del título. "
@@ -1294,7 +1294,7 @@ if __name__ == "__main__":
               "systemctl status ollama", "sort x | uniq -c", "top -b -n1 | head"]:
         assert _solo_lectura(c), c
     for c in ["rm -rf /", "ps > x", "ls; rm x", "find . -delete", "cat $(ls)", "sudo ls", "systemctl stop x",
-              "top", "sort -o x y", "uniq a b", "curl http://192.168.0.102:7125", "env rm x", "ls &", "echo `id`",
+              "top", "sort -o x y", "uniq a b", "curl http://192.168.1.10:7125", "env rm x", "ls &", "echo `id`",
               # secretos (2026-10-19): todos pasaban sin preguntar
               "env", "printenv GEMINI_API_KEY", "echo $GEMINI_API_KEY", "cat ~/.bashrc", "cat /home/x/.bashrc",
               "grep -r KEY ~/.config", "grep -nr gemini ~", "cat movil_clave.txt", "cat movil_cl''ave.txt", "cat movil_*",

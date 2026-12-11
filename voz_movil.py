@@ -7,12 +7,14 @@ Solo por el WebSocket /movil/ws, que comprueba Origin; y por Tailscale solo entr
 (panel._guardia llama a permitido())."""
 import asyncio
 import json
+import re
 import subprocess
 import time
 
 from aiohttp import web
 
 import acciones
+import config
 import avisos_web
 import panel
 
@@ -190,7 +192,11 @@ async def _ws(request):
 
 
 async def _pagina(request):
-    return web.FileResponse(acciones.AQUI / "panel" / "movil.html", headers={"Cache-Control": "no-cache"})
+    camara = config.dato("caja_tailscale") if config.activa("caja") else ""
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", camara):
+        camara = ""
+    html = (acciones.AQUI / "panel" / "movil.html").read_text().replace("__CAMARA__", camara)
+    return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 async def _sw(request):

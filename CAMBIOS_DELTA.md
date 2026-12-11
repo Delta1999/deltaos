@@ -104,7 +104,7 @@ Ver: `git diff refs/delta/20261029-210715/antes refs/delta/20261029-210715/despu
 
 ## 2026-10-29 21:08 · vía Delta (Gemini Live → Claude Code)
 
-**Petición:** El servicio delta-movil.service está fallando porque no encuentra el ejecutable en /home/jloslop/gemini-live-assistant/delta_movil.sh. Por favor, revisa la configuración del servicio.
+**Petición:** El servicio delta-movil.service está fallando porque no encuentra el ejecutable en ~/gemini-live-assistant/delta_movil.sh. Por favor, revisa la configuración del servicio.
 
 **Claude:** Voy a usar el agente `claude-code-guide` para ayudarte con la revisión del servicio `delta-movil.service`. Primero, necesito entender mejor el contexto y los detalles específicos que necesitas que se pasen a Claude. ¿Podrías proporcionar más información sobre el problema e informe que deseas compartir?
 

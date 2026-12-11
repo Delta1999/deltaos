@@ -66,6 +66,12 @@ FUNCIONES = [
        "manda órdenes a la impresora.", "«¿Cómo va la impresora?»",
        ["estado_impresora", "historial_impresora", "programar_aviso_impresora"],
        [_c("moonraker_url", "Dirección de Moonraker", "http://192.168.1.50:7125")], tarjeta="imp"),
+    _f("caja", "Caja auxiliar (mini-servidor Linux en casa)", "Un equipo pequeño siempre encendido, al que se entra "
+       "por SSH con clave: cámara en la web del móvil, página de «PC apagado» y búsquedas de chollos (estas necesitan "
+       "tu propio buscador instalado en la caja).", "Se usa desde la web del móvil y el panel", [],
+       [_c("caja_ssh", "Acceso SSH a la caja", "root@192.168.1.10"),
+        _c("caja_tailscale", "Nombre de la caja en Tailscale (cámara)", "caja.tailXXXX.ts.net"),
+        _c("caja_chollos", "Carpeta del buscador de chollos en la caja (opcional)", "/home/usuario/buscador")]),
     _f("firetv", "Fire TV del salón", "Abre apps, usa el mando y muestra el panel en la tele. Necesita ADB por red.",
        "«Pon Netflix en la tele»", ["tele_salon"], [_c("firetv_ip", "IP del Fire TV", "192.168.1.60")]),
     _f("movil", "Tu móvil (KDE Connect)", "Lee notificaciones, hace sonar el móvil, manda imágenes y SMS (siempre "
@@ -80,6 +86,7 @@ FUNCIONES = [
     _f("estudio", "Estudio", "Temario, calendario de exámenes y apuntes a partir de la clase.", "«¿Qué tengo que estudiar?»",
        ["estudio_ver", "estudio_resumen", "estudio_apuntar", "estudio_tema", "estudio_calendario", "clase_a_apuntes"],
        [_c("carpeta_temario", "Carpeta del temario", "~/Documentos/Temario"),
+        _c("archivo_resumen", "PDF resumen del temario (opcional)", "~/Documentos/resumen.pdf"),
         _c("ical_url", "Dirección secreta iCal del calendario", env="ESTUDIO_ICAL_SECRET_URL")]),
     _f("diseno3d", "Pipeline de diseño 3D (WORMHOLE)", "Solo si tienes el repositorio WORMHOLE: verifica diseños y "
        "ejecuta sus herramientas.", "«Verifica el diseño»", ["ejecutar_herramienta_wormhole", "verificar_diseno"],
@@ -91,6 +98,7 @@ GENERALES = [  # datos que no cuelgan de ninguna función
     _c("clave_gemini", "Clave de la API de Gemini (obligatoria)", env="GEMINI_API_KEY"),
     _c("clave_gemini_2", "Segunda clave de Gemini (opcional)", env="GEMINI_API_KEY_2"),
     _c("instruccion_extra", "Cómo quieres que te trate o qué debe saber (opcional)", "Llámame de tú"),
+    _c("noticias_temas", "Temas de las noticias del panel, separados por comas (opcional)", "tecnología, ciencia"),
 ]
 
 

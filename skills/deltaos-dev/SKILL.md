@@ -7,7 +7,7 @@ description: Protocolo de desarrollo, auditoría y arquitectura de DeltaOS (~/ge
 
 ## 1. Mapa del Sistema y Flujo de Datos
 
-- **Repositorio canónico:** `/home/jloslop/gemini-live-assistant` (nunca crear copias ni forks).
+- **Repositorio canónico:** `~/gemini-live-assistant` (nunca crear copias ni forks).
 - **Arranque único:** `~/.config/autostart/gemini-live-assistant.desktop` → `./run.sh`. **PROHIBIDO** crear servicios `systemd` (`delta.service`) que arranquen antes de que KDE Plasma, KWin y PipeWire estén listos.
 - **Núcleo de voz (`assistant.py`):** Sesión WebSocket con `gemini-3.8-live` (SDK `google-genai`), detección local por Vosk («Delta») y bucle `asyncio` único.
 - **Herramientas y Fusiones (`acciones.py`):**
@@ -31,7 +31,7 @@ El Chromium del panel expone CDP en `http://127.0.0.1:9222`.
 
 ## 3. Reglas Inquebrantables de Seguridad y Permisos
 
-1. **Impresora 3D (`192.168.0.102:7125` Moonraker):** **SOLO LECTURA** (`GET` únicamente). Jamás enviar comandos G-code ni POST.
+1. **Impresora 3D (Moonraker):** **SOLO LECTURA** (`GET` únicamente). Jamás enviar comandos G-code ni POST.
 2. **Confirmación de viva voz:** Enviar SMS, responder mensajes, comandos de shell que modifican el sistema, instalar skills o abrir URLs con datos requieren confirmación explícita. Mientras el usuario habla con Delta (`acciones.hablando_contigo`), Delta pregunta de viva voz («¿lo mando?») sin sacar ventana emergente; si la orden viene de texto externo o web, sale la ventana de confirmación en el panel.
 3. **Privacidad de Notas (`notas.py`):** Las acciones `nota_*` (`NOTAS_PRIVADAS`) nunca muestran su contenido en `assistant.log`, ni en el dock del panel (solo contador), ni se envían a Claude Code.
 4. **No matar procesos propios por accidente:** Nunca usar `pkill -f` o `pgrep -f` con el literal `assistant.py`. Usar siempre:

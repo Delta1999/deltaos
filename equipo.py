@@ -10,7 +10,9 @@ Todo vive en ~/equipo-agentes (o $EQUIPO_RAIZ):
 import json, os, re, subprocess, time
 from pathlib import Path
 
-REPOS = {"delta": Path.home() / "gemini-live-assistant", "wormhole": Path.home() / "Escritorio/WORMHOLE"}
+import config
+
+REPOS = {"delta": Path(__file__).resolve().parent, "wormhole": config.ruta("carpeta_wormhole") or Path.home() / "WORMHOLE"}
 
 # Capacidad → candidatos en orden de preferencia: (agente, modelo, proveedor de cuota).
 # Los de pago (claude, codex, antigravity) solo donde hacen falta; lo pesado sin herramientas, a los gratuitos.
@@ -65,7 +67,7 @@ def poner_libre(si: bool) -> bool:
 REGLAS_LIBRE = """MODO LIBRE: tienes terminal completa, puedes ejecutar tests, mirar cualquier carpeta del PC (solo lectura fuera de tu worktree),
 instalar dependencias en el venv del proyecto y probar lo que haga falta. Edita solo dentro de tu worktree.
 LÍNEAS ROJAS (no negociables): nunca git push ni cambiar remotos; nunca sudo ni tocar el sistema; no modifiques ~/.config/opencode, ~/.gemini,
-~/.agents ni ~/.dsh; no borres fuera de tu worktree; nunca mandes comandos a la impresora (Moonraker 192.168.0.102 es solo lectura, solo GET);
+~/.agents ni ~/.dsh; no borres fuera de tu worktree; nunca mandes comandos a la impresora (Moonraker es solo lectura, solo GET);
 no mandes SMS/mensajes ni apagues el PC; no metas secretos en ficheros. Haz tú mismo los commits en tu rama del worktree cuando algo funcione.
 Si necesitas una decisión del usuario, termina con una línea «PREGUNTA: …» en vez de adivinar."""
 
@@ -729,7 +731,7 @@ HERRAMIENTAS_CLAUDE = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git diff:*
                        # lectura por el PC (solo consulta; nada que cambie el sistema)
                        "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)",
                        "Bash(wc:*)", "Bash(pwd)", "Bash(git show:*)", "Bash(git branch:*)"]
-HERRAMIENTAS_3D = ["Skill", f"Bash({Path.home()}/Escritorio/WORMHOLE/.venv-cad/bin/python:*)", "Bash(/usr/bin/openscad:*)"]
+HERRAMIENTAS_3D = ["Skill", f"Bash({REPOS['wormhole']}/.venv-cad/bin/python:*)", "Bash(/usr/bin/openscad:*)"]
 PROHIBIDAS_CLAUDE = ["Bash(git push:*)", "Bash(git commit:*)"]
 TIEMPO_CLAUDE = 1200     # s por encargo
 MAX_DIFF = 60_000        # caracteres del diff que se mandan al revisor

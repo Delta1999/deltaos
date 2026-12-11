@@ -30,7 +30,7 @@ a{color:var(--text)}
   <h1 id="titulo">Comprobando…</h1>
   <p id="texto"></p>
   <div class="lbl" id="hora"></div>
-  <a id="abrir" href="https://fedora.tail630f35.ts.net/movil" hidden>Abrir Delta igualmente</a>
+  <a id="abrir" href="#" hidden>Abrir Delta igualmente</a>
   <a href="/camara">Ver la cámara de la impresora</a>
 </main>
 <script>
@@ -41,7 +41,7 @@ const TEXTOS = {
   encendido: ["Delta está aquí", "Abriendo…"],
 };
 async function mirar() {
-  let e = "apagado", destino = "https://fedora.tail630f35.ts.net/movil";
+  let e = "apagado", destino = "";
   try {
     const r = await fetch("/estado", {cache: "no-store"});
     ({estado: e, destino} = await r.json());

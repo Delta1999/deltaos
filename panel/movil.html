@@ -465,6 +465,8 @@ $('apagar').onclick = () => {
 };
 
 // ---- páginas deslizables ----
+const CAMARA = '__CAMARA__';  // la rellena el PC; sin caja configurada no hay página de cámara
+if (!CAMARA) $('pcam').remove();
 const PAGS = $('paginas'), NPAG = PAGS.children.length;
 let pag = 0;
 $('puntos').innerHTML = '<i></i>'.repeat(NPAG);
@@ -475,8 +477,8 @@ function marcarPagina() {
   $('barra').classList.toggle('fuera', pag !== 0);  // fuera de la de Delta, el orbe pequeño sigue a mano
   try { localStorage.setItem('delta-pag', pag); } catch {}
   // la imagen de la caja de la impresora (sirve con el PC apagado) solo se pide con esta página a la vista
-  const CAM = 'https://delta.tail630f35.ts.net/camara?embed=1', hay = PAGS.children[pag] === $('pcam');
-  const quiero = hay ? CAM : 'about:blank';  // quitar el src no descarga el marco: hay que dejarlo en blanco
+  if (!CAMARA) return;
+  const quiero = PAGS.children[pag] === $('pcam') ? `https://${CAMARA}/camara?embed=1` : 'about:blank';  // quitar el src no descarga el marco: hay que dejarlo en blanco
   if ($('camara').getAttribute('src') !== quiero) $('camara').setAttribute('src', quiero);
 }
 PAGS.addEventListener('scroll', marcarPagina, {passive: true});
