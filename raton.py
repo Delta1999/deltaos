@@ -1,18 +1,15 @@
-"""Botones del ratón Amazon Basics (receptor MOSART 2.4G) para Delta, pedido el 21/10/2026.
+"""Botones de un ratón (o teclado) para Delta: cada uno hace algo con la pulsación corta y con la larga (2 s).
 
-El receptor manda dos de sus botones como teclas por su nodo de teclado: el de «ventanas» es Meta izquierda y el
-de ZOOM es Ctrl izquierda. Delta se queda ese nodo en exclusiva (EVIOCGRAB), así KDE ya no abre la Vista general
-ni hace zoom con ellos, y el Meta y el Ctrl del teclado de verdad siguen igual. Si Delta no está en marcha, los
-botones vuelven a hacer lo de siempre.
-  ventanas → escuchar, como si hubiera oído «Delta»; si ya escucha, a dormir (stand-by); si la interfaz está en
-             el salón (firetv.py), la trae al portátil y escucha
-  ZOOM     → pulsación corta: privacidad on/off (al soltar)
-             mantenido 2 s: silencio total on/off (29/10/2026): Delta queda mudo, sordo (micro descartado) y no avisa de nada hasta que se
-             vuelva a mantener; suena un click al activarlo y dos al quitarlo
+Qué dispositivo y qué botones se eligen en Config (config.json → raton). Si el dispositivo es un nodo de teclado
+(«…-event-kbd», como el del receptor MOSART 2.4G, que manda sus botones como Meta y Ctrl), Delta se lo queda en
+exclusiva (EVIOCGRAB) para que KDE no haga además lo suyo; si Delta no está en marcha, los botones vuelven a hacer
+lo de siempre. Acciones: escuchar (como oír el nombre; si ya escucha, a dormir), privacidad, silencio (mudo, sordo
+y sin avisos; un click al activarlo y dos al quitarlo).
 Solo stdlib: se lee struct input_event a pelo."""
 import asyncio
 import array
 import fcntl
+import glob
 import math
 import os
 import random
@@ -20,29 +17,21 @@ import struct
 import subprocess
 
 import acciones
+import config
 import firetv
 
-DISPOSITIVO = "/dev/input/by-id/usb-MOSART_Semi._2.4G_RF_Keyboard___Mouse-event-kbd"
 EVENTO = struct.Struct("llHHi")  # struct input_event de 64 bits: timeval, type, code, value
 EVIOCGRAB = 0x40044590
-EV_KEY, KEY_LEFTCTRL, KEY_LEFTMETA = 1, 29, 125
-ESPERA_SILENCIO = 2.0  # segundos con ZOOM mantenido para alternar el silencio total
+EV_KEY = 1
+ESPERA_LARGA = 2.0  # segundos mantenido para la acción larga
 RATE_CLICK = 24000
 
 
-def ordenes(datos: bytes) -> list:
-    """Las órdenes que hay en un trozo leído del dispositivo. Meta: solo al pulsar. Ctrl (ZOOM): pulsar y soltar,
-    para medir cuánto se mantiene; el repetir (value 2) no cuenta."""
+def pulsaciones_de(datos: bytes) -> list:
+    """[(código, abajo)] de un trozo leído del dispositivo; el repetir (value 2) no cuenta."""
     n = len(datos) // EVENTO.size * EVENTO.size
-    res = []
-    for _, _, tipo, code, value in EVENTO.iter_unpack(datos[:n]):
-        if tipo != EV_KEY or value not in (0, 1):
-            continue
-        if code == KEY_LEFTMETA and value == 1:
-            res.append("escuchar")
-        elif code == KEY_LEFTCTRL:
-            res.append("zoom_abajo" if value else "zoom_arriba")
-    return res
+    return [(code, value == 1) for _, _, tipo, code, value in EVENTO.iter_unpack(datos[:n])
+            if tipo == EV_KEY and value in (0, 1)]
 
 
 def _click(veces):
@@ -82,16 +71,20 @@ async def _alternar_silencio(ST):
         await proactivo.silencio_total("")
         acciones.dormir_ahora()  # corta lo que esté diciendo; el audio nuevo lo descarta assistant.py
         clic(True)
-        panel.notificar("info", "Silencio total ACTIVADO: mudo, micro apagado y sin avisos hasta que mantengas ZOOM 2 s"
+        panel.notificar("info", "Silencio total ACTIVADO: mudo, micro apagado y sin avisos hasta que repitas el botón"
                         " o lo quites en la chuleta")
 
 
 def _hacer(ST, orden):
     import panel  # aquí y no arriba: panel arranca este módulo
-    if orden == "privacidad":
+    if orden == "nada":
+        return
+    if orden == "silencio":
+        acciones.tarea(_alternar_silencio(ST))
+    elif orden == "privacidad":
         panel._cmd(ST, "privacidad")
     elif ST.get("privacidad"):
-        panel.notificar("info", "Privacidad activada: pulsa ZOOM en el ratón para que vuelva a escucharte")
+        panel.notificar("info", "Privacidad activada: quítala (botón del ratón o panel) para que vuelva a escucharte")
     elif firetv.DONDE["aqui"] == "salon":  # estás en la habitación: la interfaz y el micro vuelven al portátil
         acciones.tarea(firetv.interfaz_portatil())
         if not ST["activo"]:
@@ -100,56 +93,104 @@ def _hacer(ST, orden):
         acciones.dormir_ahora() if ST["activo"] else acciones.activar()
 
 
-def _zoom_abajo(ST, zoom):
-    """ZOOM pulsado: arma el temporizador de la pulsación larga."""
-    if zoom["t"] is not None:
-        return
-    zoom["t"] = asyncio.get_running_loop().call_later(ESPERA_SILENCIO, _zoom_largo, ST, zoom)
+def pulsar(ST, boton, abajo, esperas):
+    """Un botón configurado se pulsa o se suelta. Sin acción larga actúa al pulsar; con ella, la corta va al soltar."""
+    codigo = boton["codigo"]
+    if abajo:
+        if boton["larga"] == "nada":
+            _hacer(ST, boton["corta"])
+        elif codigo not in esperas:
+            def larga():
+                esperas[codigo] = None  # ya hecho: al soltar no va la corta
+                _hacer(ST, boton["larga"])
+            esperas[codigo] = asyncio.get_running_loop().call_later(ESPERA_LARGA, larga)
+    elif codigo in esperas:
+        if t := esperas.pop(codigo):
+            t.cancel()
+            _hacer(ST, boton["corta"])
 
 
-def _zoom_largo(ST, zoom):
-    zoom["t"], zoom["largo"] = None, True
-    acciones.tarea(_alternar_silencio(ST))
+_espera = None  # Future de detectar(): la próxima pulsación es para la pantalla de Config, no hace nada más
 
 
-def _zoom_arriba(zoom):
-    """ZOOM soltado. True si era una pulsación corta (privacidad); False si fue larga o no había pulsación."""
-    t, largo = zoom["t"], zoom["largo"]
-    zoom["t"], zoom["largo"] = None, False
-    if t is not None:
-        t.cancel()
-    return t is not None and not largo
+def _para_detectar(dispositivo, codigo):
+    if _espera is None or _espera.done():
+        return False
+    _espera.set_result({"dispositivo": dispositivo, "codigo": codigo})
+    return True
+
+
+async def detectar(segundos=10.0):
+    """La primera tecla o botón que se pulse en cualquier dispositivo: {dispositivo, codigo}, o None."""
+    global _espera
+    loop = asyncio.get_running_loop()
+    _espera = loop.create_future()
+    abiertos = []
+
+    def leer(fd, ruta):
+        try:
+            datos = os.read(fd, EVENTO.size * 64)
+        except OSError:
+            loop.remove_reader(fd)
+            return
+        for codigo, abajo in pulsaciones_de(datos):
+            if abajo:
+                _para_detectar(ruta, codigo)
+
+    try:
+        propio = config.ACTUAL["raton"]["dispositivo"]  # ese ya lo lee vigilar()
+        for ruta in glob.glob("/dev/input/by-id/*-event-*"):
+            if ruta == propio:
+                continue
+            try:
+                fd = os.open(ruta, os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                continue
+            abiertos.append(fd)
+            loop.add_reader(fd, leer, fd, ruta)
+        return await asyncio.wait_for(asyncio.shield(_espera), segundos)
+    except asyncio.TimeoutError:
+        return None
+    finally:
+        _espera = None
+        for fd in abiertos:
+            loop.remove_reader(fd)
+            os.close(fd)
 
 
 async def vigilar(ST):
+    dispositivo = config.ACTUAL["raton"]["dispositivo"]
+    botones = {b["codigo"]: b for b in config.ACTUAL["raton"]["botones"]}
+    if not dispositivo or not botones:
+        return
     avisado = False
-    zoom = {"t": None, "largo": False}
+    esperas = {}
     while True:
         try:
-            fd = os.open(DISPOSITIVO, os.O_RDONLY)
+            fd = os.open(dispositivo, os.O_RDONLY)
         except OSError:  # receptor quitado o aún sin enumerar: se reintenta sin ruido
             await asyncio.sleep(5)
             continue
         try:
-            try:
-                fcntl.ioctl(fd, EVIOCGRAB, 1)
-            except OSError as e:
-                print(f"🖱️ ratón: no me lo puedo quedar en exclusiva ({e}); los botones harán también lo suyo")
+            if dispositivo.endswith("-event-kbd"):  # un ratón normal no se secuestra: dejaría de moverse
+                try:
+                    fcntl.ioctl(fd, EVIOCGRAB, 1)
+                except OSError as e:
+                    print(f"🖱️ ratón: no me lo puedo quedar en exclusiva ({e}); los botones harán también lo suyo")
             if not avisado:
-                print("🖱️ ratón: botón de ventanas = escuchar, ZOOM = privacidad (corto) / silencio total (2 s)")
+                print(f"🖱️ ratón: {len(botones)} botones configurados")
                 avisado = True
             while datos := await asyncio.to_thread(os.read, fd, EVENTO.size * 64):
-                for orden in ordenes(datos):
-                    if orden == "zoom_abajo":
-                        _zoom_abajo(ST, zoom)
-                    elif orden == "zoom_arriba":
-                        if _zoom_arriba(zoom):
-                            _hacer(ST, "privacidad")
-                    else:
-                        _hacer(ST, orden)
+                for codigo, abajo in pulsaciones_de(datos):
+                    if abajo and _para_detectar(dispositivo, codigo):
+                        continue
+                    if codigo in botones:
+                        pulsar(ST, botones[codigo], abajo, esperas)
         except OSError:  # desenchufado o suspensión: se vuelve a abrir
             pass
         finally:
             os.close(fd)
-            _zoom_arriba(zoom)  # soltado a la fuerza: no deja un temporizador vivo
+            for t in esperas.values():  # soltado a la fuerza: no deja un temporizador vivo
+                t and t.cancel()
+            esperas.clear()
         await asyncio.sleep(2)

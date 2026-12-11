@@ -14,15 +14,17 @@ from pathlib import Path
 
 from google.genai import types
 
+import config
+
 AQUI = Path(__file__).resolve().parent
 HOME = Path.home()
-WORMHOLE = HOME / "Escritorio" / "WORMHOLE"
-ETSY = HOME / "Escritorio" / "ETSY"
+WORMHOLE = config.ruta("carpeta_wormhole") or HOME / "WORMHOLE"
+ETSY = WORMHOLE.parent / "ETSY"
 TOOLS_DIR = WORMHOLE / "tools"
 MEMORIA = AQUI / "memoria.md"
 TRABAJOS = AQUI / "trabajos"
 MAX_OUT = 4000
-MOONRAKER = "http://192.168.0.102:7125"
+MOONRAKER = config.dato("moonraker_url").rstrip("/")
 INACTIVIDAD = 25  # s sin actividad del modelo antes de volver a dormir
 
 # Estado compartido con assistant.py
@@ -1213,8 +1215,22 @@ FUSIONES = {
 }
 
 
+def _apagar(fuera):
+    """Quita las herramientas de las funciones apagadas (config.py), también como rama de una fusionada."""
+    DECLARATIONS[:] = [d for d in DECLARATIONS if d.name not in fuera]
+    for h in fuera:
+        HANDLERS.pop(h, None)
+    for nombre, (_, _, ramas) in list(FUSIONES.items()):
+        for accion, (real, _, _) in list(ramas.items()):
+            if real in fuera:
+                del ramas[accion]
+        if not ramas:
+            del FUSIONES[nombre]
+
+
 def fusionar():
     """Sustituye las herramientas de FUSIONES por la fusionada; llamar tras registrar todos los módulos."""
+    _apagar(config.herramientas_apagadas())
     reales = {r for _, _, ramas in FUSIONES.values() for r, _, _ in ramas.values()}
     DECLARATIONS[:] = [d for d in DECLARATIONS if d.name not in reales]
     for nombre, (desc, props, ramas) in FUSIONES.items():

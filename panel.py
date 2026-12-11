@@ -23,6 +23,7 @@ import httpx
 from aiohttp import web
 
 import acciones
+import config
 import disposicion
 import notas
 import rendimiento
@@ -206,6 +207,13 @@ def _panel_version():
         return 0
 
 
+def _disposicion():
+    """La disposición de ahora, sin las tarjetas de funciones apagadas en Config."""
+    d = disposicion.efectiva(time.strftime("%H:%M"))
+    d["ocultas"] = list(dict.fromkeys([*d["ocultas"], *config.tarjetas_apagadas()]))
+    return d
+
+
 def snapshot(ST):
     ahora = time.monotonic()
     mic = _mic(ST)
@@ -232,7 +240,7 @@ def snapshot(ST):
         "nivel": S.get("nivel", 0) if time.monotonic() < _hablando_hasta else 0,
         "hora": time.strftime("%H:%M"),
         "fecha": _fecha(),
-        "disposicion": disposicion.efectiva(time.strftime("%H:%M")),
+        "disposicion": _disposicion(),
     }
 
 
@@ -342,7 +350,7 @@ async def _poll_agenda():
         except Exception:
             S["avisos"] = []
             S["semana"] = []
-        if n % 12 == 0:
+        if n % 12 == 0 and config.activa("movil"):
             try:
                 d = await movil._movil()
                 # solo app y remitente: el panel puede estar en la tele
@@ -655,7 +663,7 @@ ORIGENES = {None, f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
 # La tele del salón (Fire TV) ve el panel por la red de casa: solo desde su IP y con esta clave, que cambia en cada
 # arranque y le llega por ADB (firetv.py). En el stick hay apps de terceros: sin clave no ven nada, y con ella solo
 # miran (el WebSocket de la tele no atiende órdenes; la voz va por el micro).
-TELE_IP = "192.168.0.101"
+TELE_IP = config.dato("firetv_ip") if config.activa("firetv") else ""  # vacía: no hay tele
 TELE_CLAVE = secrets.token_urlsafe(24)
 
 
@@ -687,7 +695,9 @@ async def _guardia(request, handler):
 
 
 def ip_para_la_tele():
-    """IP de este portátil vista desde el stick, o None si no hay red hacia él."""
+    """IP de este portátil vista desde el stick, o None si no hay tele o no hay red hacia él."""
+    if not TELE_IP:
+        return None
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
             u.connect((TELE_IP, 9))  # UDP: no manda nada, solo elige la ruta
@@ -1449,11 +1459,18 @@ async def start(ST, voz):
     except Exception as e:
         print(f"Panel no disponible: {e}")
         return False
-    for f in (_poll_sistema, _poll_impresora, _poll_clima, _poll_audio, _poll_dispositivos, _poll_agenda, _poll_feed):
+    pollers = [_poll_sistema, _poll_audio, _poll_agenda, _poll_feed]
+    if config.activa("impresora") and config.dato("moonraker_url"):
+        pollers.append(_poll_impresora)
+    if config.activa("clima"):
+        pollers.append(_poll_clima)
+    if config.activa("movil"):
+        pollers.append(_poll_dispositivos)
+    for f in pollers:
         acciones.tarea(f())
     acciones.tarea(_poll_arreglos(ST))
     acciones.tarea(_difusor(ST))
-    import raton  # botones del ratón: escuchar y privacidad
+    import raton  # botones del ratón elegidos en Config
     acciones.tarea(raton.vigilar(ST))
     print(f"Panel en http://127.0.0.1:{PORT}")
     return True

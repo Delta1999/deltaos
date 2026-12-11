@@ -11,10 +11,11 @@ import asyncio
 import time
 
 import acciones
+import config
 import panel
 from acciones import _fn, _run, _s
 
-DIR = "192.168.0.101:5555"
+DIR = f"{config.dato('firetv_ip')}:5555"
 # lo que el usuario dice → paquete (solo las suyas; nada de listas de canales de pago)
 APPS = {"netflix": "com.netflix.ninja", "youtube": "com.amazon.firetv.youtube", "smarttube": "org.smarttube.stable",
         "twitch": "tv.twitch.android.viewer", "max": "com.hbo.hbonow", "prime video": "com.amazon.firebat",
