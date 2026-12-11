@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as d:
     doc = pymupdf.open()
     pg = doc.new_page()
     pg.insert_text((50, 50), "hola mundo")
-    estudio_pdf.subrayar(pg, pg.search_for("hola"), "estudio")
+    estudio_pdf.subrayar(pg, pg.search_for("hola"), "azul")
     doc.save(f)
     assert not estudio_pdf.tocado_a_mano(f)
     doc = pymupdf.open(f)
@@ -132,7 +132,7 @@ assert not claude_acp.solo_lectura(tc("edit")) and not claude_acp.solo_lectura(t
 import asyncio
 import time
 avisos_h = []
-async def _avisar(t, notificar=True):
+async def _avisar(t, **_):
     avisos_h.append(t)
 acciones.avisar = _avisar
 acciones.TRABAJOS.mkdir(exist_ok=True)

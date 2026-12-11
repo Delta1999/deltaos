@@ -140,9 +140,8 @@ async def _conectar():
     global _conn, _pila, _sid
     _pila = AsyncExitStack()
     try:
-        # Sin ANTHROPIC_*: las heredadas del arranque (clave de OmniRoute/Gemini) hacen que el adaptador ACP
-        # falle con «Authentication required» (29/10/2026); sin ellas usa el inicio de sesión de Claude Code.
-        env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+        # Claude Code usa el login propio; el adaptador ACP no debe heredar el endpoint/token de OmniRoute.
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "OMNIROUTE_"))}
         if exe := shutil.which("claude"):  # el adaptador de npx llega sin su binario («native binary not found», 03/12)
             env.setdefault("CLAUDE_CODE_EXECUTABLE", exe)
         _conn, _ = await _pila.enter_async_context(acp.spawn_agent_process(

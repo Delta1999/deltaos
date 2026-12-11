@@ -5,7 +5,7 @@ let VID=null,VTOK=0;
 function abrirVisor(v){const tok=++VTOK,t0=performance.now();
   document.body.classList.add('espera');$('espera').classList.add('on');arena();
   $('etxt').textContent=v.titulo;$('vtit').textContent=v.titulo;
-  const listo=()=>{if(tok!==VTOK)return;VTOK++;try{const vf=$('vif');if(vf&&vf.contentDocument&&vf.contentDocument.documentElement){vf.contentDocument.documentElement.setAttribute('data-tema',S.tema||'nothing')}}catch(e){}setTimeout(()=>{document.body.classList.add('visor');document.body.classList.remove('espera');$('espera').classList.remove('on')},Math.max(0,1800-(performance.now()-t0)))};
+  const listo=()=>{if(tok!==VTOK)return;VTOK++;try{const vf=$('vif');if(vf&&vf.contentDocument&&vf.contentDocument.documentElement){vf.contentDocument.documentElement.setAttribute('data-tema',S.tema||'nothing')}if(vf&&vf.contentWindow){vf.contentWindow.postMessage({tema:S.tema||'nothing'},'*')}}catch(e){}setTimeout(()=>{document.body.classList.add('visor');document.body.classList.remove('espera');$('espera').classList.remove('on')},Math.max(0,1800-(performance.now()-t0)))};
   $('vif').onload=listo;setTimeout(listo,9000);$('vif').src=v.url}
 function cerrarVisor(){VTOK++;document.body.classList.remove('visor','espera');$('espera').classList.remove('on');$('vif').src='about:blank';setTimeout(fit,50)}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('visor')){cmd('cerrar_visor');cerrarVisor()}});

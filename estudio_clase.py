@@ -28,6 +28,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pymupdf
+from estudio_pdf import RUIDO
 from google.genai import types
 
 TEMARIO = Path.home() / "Escritorio/Temario_Guardia_Civil"
@@ -37,13 +38,25 @@ TRABAJO = Path.home() / "Documentos/Delta/estudio"
 EXTENSION = Path.home() / "Descargas/vimeoMediaDownloader"  # donde guarda la extensión Vimeo Media Downloader
 MEDIOS = {".mp3", ".m4a", ".mp4", ".webm", ".ogg", ".opus", ".mkv", ".wav", ".aac"}
 TRANSCRIBE = "gemini-3.8-flash"
-ANALIZA = "gemini-pro-latest"
+ENV = Path(__file__).with_name(".env")
+ONEPROVIDER = "https://api.oneprovider.dev"
+CLAUDE = "claude-sonnet-5-5"
+
+
+def clave_oneprovider():
+    m = re.search(r"(?m)^(?:export\s+)?ONEPROVIDER_API_KEY=['\"]?([^'\"\s]+)", ENV.read_text() if ENV.exists() else "")
+    return m[1] if m else ""
+
+
+# con clave de OneProvider, subrayado, análisis y esquemas van por Claude; sin ella, Gemini como antes
+HAY_CLAUDE = bool(importlib.util.find_spec("anthropic") and clave_oneprovider())
+SUBRAYA = os.environ.get("ESTUDIO_SUBRAYA") or (CLAUDE if HAY_CLAUDE else TRANSCRIBE)
+ANALIZA = os.environ.get("ESTUDIO_ANALIZA") or (CLAUDE if HAY_CLAUDE else "gemini-pro-latest")
 TRAMO = 1800  # s por trozo de audio: ~8 k tokens de salida, holgado
 TROZO_MIN = 225  # s: un trozo así de corto que el filtro de Gemini siga bloqueando se queda sin transcribir
 TIEMPO_MAX = 900  # s por petición a Gemini: sin esto una respuesta que no llega cuelga la clase entera
 DUR_IGUAL = 2  # s: dos audios que difieren menos que esto son el mismo vídeo
 CLASE_MIN = 300  # s: menos que esto es un corte o una descarga fallida, no una clase
-RUIDO = re.compile(r"P\s?R\s?O\s?C\s?I\s?V\s?I\s?L|IVIL\.ES|INGRESO G[Cc]|Todos los derechos", re.I)
 
 
 def guardar(f, obj):
@@ -88,12 +101,54 @@ class CambioClave(Exception):
 
 
 class Bloqueado(Exception):
-    """El filtro de contenido de Gemini rechaza la entrada: repetir la misma petición no sirve."""
+    """La IA rechaza la entrada (filtro de Gemini) o no termina la respuesta (Claude): repetir la misma petición no sirve."""
+
+
+def estricto(e):
+    """La salida estructurada de Claude exige additionalProperties: false en cada objeto."""
+    if isinstance(e, list):
+        return [estricto(x) for x in e]
+    if not isinstance(e, dict):
+        return e
+    d = {k: estricto(v) for k, v in e.items()}
+    if d.get("type") == "object":
+        d["additionalProperties"] = False
+    return d
+
+
+def generar_claude(modelo, texto, esquema, intentos=6):
+    """Lo mismo que generar(), contra Claude por OneProvider."""
+    import anthropic
+    lista = esquema["type"] != "object"  # la raíz tiene que ser un objeto
+    if lista:
+        esquema = {"type": "object", "properties": {"datos": esquema}, "required": ["datos"]}
+    cli = anthropic.Anthropic(api_key=clave_oneprovider(), base_url=ONEPROVIDER, timeout=TIEMPO_MAX)
+    for i in range(intentos):
+        try:
+            with cli.messages.stream(model=modelo, max_tokens=64000, thinking={"type": "adaptive"},
+                                     output_config={"format": {"type": "json_schema", "schema": estricto(esquema)}},
+                                     messages=[{"role": "user", "content": texto}]) as s:
+                r = s.get_final_message()
+            log(f"  {modelo}: {r.usage.input_tokens} tokens de entrada, {r.usage.output_tokens} de salida")
+            if r.stop_reason != "end_turn":
+                raise Bloqueado(r.stop_reason)
+            res = json.loads(next(b.text for b in r.content if b.type == "text"))
+            return res["datos"] if lista else res
+        except Bloqueado:
+            raise
+        except Exception as e:
+            # clave, saldo o petición mal hecha: reintentar solo gasta tiempo
+            if i == intentos - 1 or getattr(e, "status_code", None) in (400, 401, 402, 403, 404):
+                raise
+            log(f"  reintento {i + 1} ({type(e).__name__}: {str(e)[:120]})")
+            time.sleep(15 * (i + 1))
 
 
 def generar(modelo, contenido, esquema, intentos=6, cli=None):
     """generate_content con salida JSON validada por esquema y reintentos (cuota, 5xx).
     Con `cli` (cliente atado a ficheros subidos) no cambia de clave por su cuenta: lanza CambioClave."""
+    if modelo.startswith("claude-"):
+        return generar_claude(modelo, contenido, esquema, intentos)
     for i in range(intentos):
         try:
             r = (cli or gem()).models.generate_content(model=modelo, contents=contenido, config=types.GenerateContentConfig(
@@ -350,25 +405,56 @@ def trocear(audio, dirt):
     return sorted(dirt.glob("*.ogg"))
 
 
-# "" = transcribir con Gemini en vez de en local; sin faster-whisper instalado, Gemini
-WHISPER = os.environ.get("ESTUDIO_WHISPER", "small" if importlib.util.find_spec("faster_whisper") else "")
+# whisper.cpp compilado con Vulkan (la gráfica); sin él, faster-whisper en CPU; sin ninguno, Gemini
+WHISPERCPP = Path(os.environ.get("ESTUDIO_WHISPERCPP", Path.home() / ".local/share/delta/whisper.cpp"))
+HAY_FASTER = importlib.util.find_spec("faster_whisper") is not None
+# "" = transcribir con Gemini en vez de en local
+WHISPER = os.environ.get("ESTUDIO_WHISPER", "small" if HAY_FASTER or (WHISPERCPP / "models/ggml-small.bin").exists() else "")
 _whisper, _cerrojo_w = None, threading.Lock()
 
 
-def transcribir_whisper(ogg, dur):
-    """Whisper local (faster-whisper, int8, CPU): sin cuota de Gemini. No distingue voces: todo es PROFESOR.
-    Un solo tramo a la vez (el modelo ya usa todos los núcleos y la RAM va justa)."""
+def whisper_cpp(ogg):
+    """[(segundo, texto)] con whisper-cli en la gráfica, o None si no está compilado o falta el modelo."""
+    cli, modelo = WHISPERCPP / "build/bin/whisper-cli", WHISPERCPP / f"models/ggml-{WHISPER}.bin"
+    if not (cli.exists() and modelo.exists()):
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        wav, sal = Path(d) / "a.wav", Path(d) / "a"
+        subprocess.run(["ffmpeg", "-v", "error", "-i", str(ogg), "-ac", "1", "-ar", "16000", str(wav)], check=True)  # no lee Opus
+        subprocess.run([str(cli), "-m", str(modelo), "-f", str(wav), "-l", "es", "-bs", "1", "-bo", "1",
+                        "-mc", "0",  # sin arrastrar contexto: evita que se quede repitiendo una frase
+                        "-oj", "-of", str(sal)], check=True, capture_output=True)
+        datos = json.loads(sal.with_suffix(".json").read_text(errors="replace"))  # a veces parte una tilde en dos
+    return [(x["offsets"]["from"] / 1000, x["text"].strip()) for x in datos["transcription"] if x["text"].strip()]
+
+
+def faster_whisper(ogg):
+    """[(segundo, texto)] con faster-whisper (int8, CPU)."""
     global _whisper
     import numpy as np
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(ogg), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
                          capture_output=True, check=True).stdout  # a mano: el av de faster-whisper falla con este ffmpeg
     audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    if _whisper is None:
+        from faster_whisper import WhisperModel
+        _whisper = WhisperModel(WHISPER, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
+    trozos, _ = _whisper.transcribe(audio, language="es", vad_filter=True, beam_size=1)
+    return [(t.start, t.text.strip()) for t in trozos if t.text.strip()]
+
+
+def transcribir_whisper(ogg, dur):
+    """Whisper local: sin cuota de Gemini. No distingue voces: todo es PROFESOR.
+    Un solo tramo a la vez (el modelo ya usa toda la máquina y la RAM va justa)."""
     with _cerrojo_w:
-        if _whisper is None:
-            from faster_whisper import WhisperModel
-            _whisper = WhisperModel(WHISPER, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
-        trozos, _ = _whisper.transcribe(audio, language="es", vad_filter=True, beam_size=1)
-        segs = [(t.start, t.text.strip()) for t in trozos if t.text.strip()]
+        try:
+            segs = whisper_cpp(ogg)
+        except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as e:
+            if not HAY_FASTER:
+                raise
+            log(f"  {ogg.name}: whisper.cpp ha fallado ({type(e).__name__}); sigo con faster-whisper en CPU")
+            segs = None
+        if segs is None:
+            segs = faster_whisper(ogg)
     res, ini, txt = [], 0, []  # párrafos de ~30 s, como las intervenciones que daba Gemini
     for t, x in segs:
         if txt and t - ini >= 30:
@@ -485,19 +571,30 @@ PIDE_ANALISIS = """Eres el mejor opositor a Guardia Civil de la academia: sacas 
 Tienes la transcripción de la clase del profesor, el tema oficial con su número de página y el resumen del año pasado
 (trae marcadas las preguntas que cayeron en exámenes oficiales). Prepara las anotaciones que harías tú sobre el tema, a mano, con máximo esfuerzo.
 
-QUÉ BUSCAR EN LA CLASE
-- Todo lo que el profesor RECALCA: «ojo», «esto cae», «pregunta fija», repeticiones, cambios de tono, trampas típicas del test.
-- Datos que hay que memorizar: plazos, números, mayorías, órganos, sedes, fechas, artículos.
-- Sus explicaciones y ejemplos que hacen entender algo (resúmelos en una línea).
-- Sus reglas mnemotécnicas y trucos, LITERALES.
-- Lo que explica en clase y NO está en el tema (tipo «anadido»).
-IGNORA: logística, bromas sin contenido, saludos, avisos, música, preguntas de alumnos sin respuesta útil.
+QUÉ BUSCAR EN LA CLASE, por orden de prioridad
+1. PRIORIDAD MÁXIMA, lo que NO está en el tema: cruza la transcripción con el texto del tema. Todo ejemplo práctico, regla
+   mnemotécnica o aclaración de una ambigüedad de la ley que el profesor dé y no aparezca literal en el tema va anotado.
+2. SEÑALES VERBALES DE EXAMEN: «esto ha caído», «ojo con la trampa», «aquí suelen cambiar X por Y», «pregunta típica de test»,
+   «plazo importante», «pregunta fija» y cualquier muletilla parecida; también repeticiones y cambios de tono.
+3. DATOS DUROS Y EXCEPCIONES: plazos, mayorías, órganos competentes, cuantías, fechas, sedes, artículos, excepciones a la norma
+   general y palabras absolutas («siempre», «nunca», «salvo», «excepto»).
+4. Sus explicaciones que hacen entender un artículo abstracto (en una línea) y sus reglas mnemotécnicas y trucos, LITERALES.
+NO ANOTES: repeticiones literales del tema (si lo lee en voz alta sin añadir nada, no hay nota; si al leer recalca algo, subraya
+y escribe la trampa, sin copiar el texto), introducciones o arengas motivacionales, logística, bromas sin contenido, saludos,
+avisos, música ni preguntas de alumnos sin respuesta útil.
 
 REGLAS DE LAS ANOTACIONES
 - «pagina»: la página del tema donde va (=== PÁGINA N ===).
 - «subrayar»: 1-3 fragmentos COPIADOS LETRA A LETRA de esa página (4-18 palabras cada uno), lo justo: el dato, no el párrafo.
-- «nota»: lo que escribirías en el margen, máx. 22 palabras, estilo apunte: abreviaturas (art., TEDH, CE), flechas →, «=», «!!»,
-  sin frases de relleno. Que aporte algo que el texto subrayado no dice ya: el truco, la trampa, la comparación, el porqué.
+- «nota»: lo que escribirías en el margen, que es estrecho: telegráfica, máx. 18 palabras, abreviaturas (art., TEDH, CE),
+  flechas →, «=», sin frases de relleno. Que aporte algo que el texto subrayado no dice ya: el truco, la trampa, la comparación,
+  el porqué. NO repitas la etiqueta dentro de la nota.
+- «etiqueta»: «OJO TEST» = trampa habitual («Confunden días hábiles con naturales en este recurso»); «REGLA» = regla
+  mnemotécnica o truco para recordar; «EJEMPLO» = caso práctico corto para entender un artículo abstracto; «CONEXIÓN» =
+  referencia cruzada («Ver art. 24 CE: mismo plazo») o relación con otra parte del temario.
+- «tipo» (decide el color): «concepto» = concepto clave o definición que el profesor ha enfatizado; «explicacion» = algo que
+  aclara o ejemplifica; «anadido» = dicho en clase y no está en el tema; «dato» = fecha, plazo, mayoría, cifra, órgano o
+  excepción; «ojo» = lioso y muy relevante, o trampa de examen.
 - «cita»: la frase del profesor (corta, literal) y «minuto» tal como aparece en la transcripción (sin inventar).
 - tipo «pregunta_fija» SOLO si el profesor lo dice o el resumen lo marca como pregunta de examen oficial.
 - Reparte: cada página que el profesor trabajó debe llevar sus notas; no metas 10 en una y 0 en la siguiente.
@@ -526,10 +623,11 @@ parte y 0-2 esquemas de los bloques del tema que se trabajan aquí. Las demás p
 ESQ_ANALISIS = {"type": "object", "properties": {
     "profesor": {"type": "string"}, "resumen": {"type": "string"},
     "notas": {"type": "array", "items": {"type": "object", "properties": {
-        "tipo": {"type": "string", "enum": ["pregunta_fija", "ojo", "dato", "explicacion", "anadido"]},
+        "tipo": {"type": "string", "enum": ["pregunta_fija", "ojo", "dato", "concepto", "explicacion", "anadido"]},
+        "etiqueta": {"type": "string", "enum": ["OJO TEST", "REGLA", "EJEMPLO", "CONEXIÓN"]},
         "pagina": {"type": "integer"}, "subrayar": {"type": "array", "items": {"type": "string"}},
         "nota": {"type": "string"}, "cita": {"type": "string"}, "minuto": {"type": "string"}},
-        "required": ["tipo", "pagina", "subrayar", "nota", "cita", "minuto"]}},
+        "required": ["tipo", "etiqueta", "pagina", "subrayar", "nota", "cita", "minuto"]}},
     "mnemotecnias": {"type": "array", "items": {"type": "object", "properties": {
         "regla": {"type": "string"}, "significa": {"type": "string"}, "pagina": {"type": "integer"},
         "subrayar": {"type": "string"}, "origen": {"type": "string", "enum": ["profesor", "delta"]},
@@ -614,23 +712,27 @@ def esquemas(an, doc):
     return r["esquemas"]
 
 
-# Subrayado de estudio (amarillo) página a página: lo que marcaría el alumno aunque el profe no lo diga.
-PIDE_SUBRAYADO = """Eres un opositor a Guardia Civil subrayando su temario en amarillo. Para cada página de abajo, copia LETRA A LETRA
-los fragmentos (3-14 palabras) que subrayarías para el test: cifras, plazos, mayorías, órganos, sedes, fechas, definiciones clave,
-excepciones. 2-7 por página con contenido; 0 en portadas e índices. Nada de párrafos enteros.
+# Subrayado de estudio (azul y rojo) página a página: lo que marcaría el alumno aunque el profe no lo diga.
+PIDE_SUBRAYADO = """Eres un opositor a Guardia Civil subrayando su temario con dos rotuladores. Para cada página de abajo, copia
+LETRA A LETRA los fragmentos (3-14 palabras) que subrayarías para el test, repartidos así:
+- «azul»: conceptos clave y definiciones.
+- «rojo»: lo lioso y muy relevante, trampas de examen, excepciones («salvo», «excepto», «siempre», «nunca»), fechas, plazos,
+  mayorías, cifras, cuantías y órganos competentes.
+Entre las dos listas, 2-7 por página con contenido; 0 en portadas e índices. Nada de párrafos enteros ni el mismo texto en ambas.
 {resumen}
 {paginas}"""
 
 ESQ_SUBRAYADO = {"type": "array", "items": {"type": "object", "properties": {
-    "pagina": {"type": "integer"}, "fragmentos": {"type": "array", "items": {"type": "string"}}},
-    "required": ["pagina", "fragmentos"]}}
+    "pagina": {"type": "integer"}, "azul": {"type": "array", "items": {"type": "string"}},
+    "rojo": {"type": "array", "items": {"type": "string"}}},
+    "required": ["pagina", "azul", "rojo"]}}
 
 
 def subrayado(doc, resumen):
     lotes = [range(i, min(i + 15, len(doc))) for i in range(0, len(doc), 15)]
     pista = f"Orientación (resumen del año pasado, lo que importa):\n{resumen[:60000]}" if resumen else ""
     with ThreadPoolExecutor(4) as ex:
-        res = ex.map(lambda r: generar(TRANSCRIBE, PIDE_SUBRAYADO.format(resumen=pista, paginas=texto_paginas(doc, r)),
+        res = ex.map(lambda r: generar(SUBRAYA, PIDE_SUBRAYADO.format(resumen=pista, paginas=texto_paginas(doc, r)),
                                        ESQ_SUBRAYADO), lotes)
     return [x for lote in res for x in lote]
 

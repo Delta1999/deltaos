@@ -1,8 +1,7 @@
-"""Compone el PDF anotado: página ensanchada con margen, subrayados reales (editables en Okular),
-notas manuscritas en el margen, reglas mnemotécnicas, esquemas dibujados a mano y resumen de la clase."""
+"""Compone el PDF anotado sin tocar el texto del tema: subrayados azul/rojo y notas al margen como anotaciones
+(editables en Okular; la página solo se ensancha si no le sobra margen), esquemas a mano y resumen de la clase."""
 import html
 import json
-import random
 import re
 import subprocess
 import tempfile
@@ -13,19 +12,21 @@ from pathlib import Path
 import pymupdf
 
 AQUI = Path(__file__).parent / "estudio"
-FUENTES = AQUI / "fuentes"
-MARGEN = 215  # pt añadidos a la derecha de cada página
+# marca de agua y pie de la academia: no es temario (ni para leerlo ni para medir el margen)
+RUIDO = re.compile(r"P\s?R\s?O\s?C\s?I\s?V\s?I\s?L|IVIL\.ES|INGRESO G[Cc]|Todos los derechos", re.I)
 
-# subrayado (relleno) y tinta (texto de la nota) por tipo
-FONDO = {"estudio": (1, .93, .3), "pregunta_fija": (1, .5, .5), "ojo": (1, .62, .86), "dato": (1, .78, .38),
-         "explicacion": (.62, .84, 1), "anadido": (.55, .74, 1), "mnemo": (.58, .93, .58)}
-TINTA = {"pregunta_fija": (.78, .08, .1), "ojo": (.72, .08, .42), "dato": (.08, .2, .58),
-         "explicacion": (.08, .2, .58), "anadido": (.02, .36, .72), "mnemo": (.04, .45, .18)}
-ETIQUETA = {"pregunta_fija": "* PREGUNTA FIJA *", "ojo": "¡OJO!", "anadido": "+ DICHO EN CLASE"}
-SIN_GLIFO = {"→": "->", "←": "<-", "↔": "<->", "⇒": "=>", "★": "*", "✓": "ok", "✗": "x", "≠": "=/="}
+# azul: concepto o definición enfatizada; rojo: lo lioso, trampas de examen, excepciones, plazos, mayorías y cifras
+FONDO = {"azul": (.62, .8, 1), "rojo": (1, .55, .55)}
+COLOR = {"pregunta_fija": "rojo", "ojo": "rojo", "dato": "rojo",
+         "concepto": "azul", "explicacion": "azul", "anadido": "azul"}
+TINTA = (0, .1, .45)  # notas del margen, en azul oscuro para que no se confundan con el tema
+ANCHO_NOTA = 130  # pt de la columna de notas
+ICONO = 20  # franja del borde para las adhesivas, que no tapen el texto de las notas
+MAX_PALABRAS = 20
+SIN_GLIFO = {"→": "->", "←": "<-", "↔": "<->", "⇒": "=>", "★": "*", "✓": "ok", "✗": "x", "≠": "=/=",
+             "≤": "<=", "≥": ">=", "—": "-", "–": "-", "“": '"', "”": '"', "‘": "'", "’": "'", "…": "..."}
 
-_mano = pymupdf.Font(fontfile=str(FUENTES / "Caveat.ttf"))
-_rotulo = pymupdf.Font(fontfile=str(FUENTES / "Kalam-Bold.ttf"))
+_helv = pymupdf.Font("helv")
 
 
 def _limpia(t):
@@ -87,20 +88,38 @@ def situar(W, p, frags):
     return None
 
 
-def subrayar(page, rects, tipo, info=""):
+def subrayar(page, rects, color, info=""):
     a = page.add_highlight_annot(quads=[r.quad for r in rects])
-    a.set_colors(stroke=FONDO[tipo])
+    a.set_colors(stroke=FONDO[color])
     a.set_info(content=info, title="Delta")  # firma: lo que no lleve «Delta» lo anotó el usuario (ver tocado_a_mano)
     a.update()
 
 
 # ── Notas del margen ─────────────────────────────────────────────────────────
 
-def _envolver(texto, font, size, ancho):
+def etiquetada(etiqueta, texto):
+    """«[ETIQUETA] nota» telegráfica: el margen no admite párrafos, así que se corta aunque el modelo se pase."""
+    texto = re.sub(r"^\W*(ojo test|ojo|regla|ejemplo|conexi[oó]n)\b\W*[:\]]\s*", "", _limpia(texto), flags=re.I)
+    palabras = f"[{etiqueta}] {texto}".split()
+    return " ".join(palabras[:MAX_PALABRAS]) + ("..." if len(palabras) > MAX_PALABRAS else "")
+
+
+def margen_libre(src):
+    """Puntos en blanco a la derecha del texto y las imágenes, en la página que menos tenga."""
+    libre = src[0].rect.width
+    for pg in src:
+        W = pg.rect.width
+        cajas = [b[:4] for b in pg.get_text("blocks") if not RUIDO.search(b[4])]
+        cajas += [i["bbox"] for i in pg.get_image_info() if i["bbox"][2] - i["bbox"][0] < W * .9]  # no el fondo
+        libre = min([libre] + [W - c[2] for c in cajas])
+    return max(libre, 0)
+
+
+def _envolver(texto, size, ancho):
     lineas, cur = [], ""
     for w in texto.split():
         prueba = f"{cur} {w}".strip()
-        if font.text_length(prueba, size) <= ancho or not cur:
+        if _helv.text_length(prueba, size) <= ancho or not cur:
             cur = prueba
         else:
             lineas.append(cur)
@@ -108,68 +127,45 @@ def _envolver(texto, font, size, ancho):
     return lineas + ([cur] if cur else [])
 
 
-def _bloque(nota, size, ancho):
-    """Líneas (font, size, texto, color) de una nota y su alto."""
-    out = []
-    if nota.get("etiqueta"):
-        out.append((_rotulo, size * .62, nota["etiqueta"], nota["tinta"]))
-    out += [(_mano, size, l, nota["tinta"]) for l in _envolver(nota["texto"], _mano, size, ancho)]
-    if nota.get("cita"):
-        out += [(_mano, size * .86, l, (.45, .1, .12)) for l in _envolver(nota["cita"], _mano, size * .86, ancho)]
-    return out, sum(s * 1.08 for _, s, _, _ in out) + (8 if nota.get("caja") else 0)
-
-
-def _colocar(notas, alto, size, ancho):
-    """Ordena por altura del ancla y empuja hacia abajo (y hacia arriba al final) para que no se pisen."""
-    blq = [(_bloque(n, size, ancho)) for n in notas]
-    ys, cur = [], 22
-    for n, (_, h) in zip(notas, blq):
-        y = max(n["y"] - 4, cur)
+def _colocar(notas, alto, size):
+    """Cada nota a la altura de su párrafo; empuja hacia abajo (y hacia arriba al final) para que no se pisen."""
+    blq = [_envolver(n["texto"], size, ANCHO_NOTA - 8) for n in notas]
+    altos = [len(b) * size * 1.25 + 5 for b in blq]
+    ys, cur = [], 14
+    for n, h in zip(notas, altos):
+        y = max(n["y"] - 2, cur)
         ys.append(y)
-        cur = y + h + 9
-    tope = alto - 26
+        cur = y + h + 4
+    tope = alto - 14
     for i in range(len(ys) - 1, -1, -1):
-        ys[i] = min(ys[i], tope - blq[i][1])
-        tope = ys[i] - 9
-    return ys, blq, ys and ys[0] >= 14
+        ys[i] = min(ys[i], tope - altos[i])
+        tope = ys[i] - 4
+    return ys, blq, altos, not ys or ys[0] >= 10
 
 
-def _trazo_mano(page, rect, color, semilla):
-    """Recuadro a mano: dos pasadas con temblor."""
-    rnd = random.Random(semilla)
-    for _ in range(2):
-        j = lambda: rnd.uniform(-1.6, 1.6)
-        pts = [(rect.x0 + j(), rect.y0 + j()), (rect.x1 + j(), rect.y0 + j()), (rect.x1 + j(), rect.y1 + j()),
-               (rect.x0 + j(), rect.y1 + j()), (rect.x0 + j(), rect.y0 + j())]
-        page.draw_polyline(pts, color=color, width=.9, stroke_opacity=.85)
-
-
-def margen(page, notas, ancho_orig):
-    if not notas:
-        return
-    notas.sort(key=lambda n: n["y"])
-    x0, ancho = ancho_orig + 16, MARGEN - 30
-    for size in (14, 12.5, 11, 9.5, 8.5):
-        ys, blq, cabe = _colocar(notas, page.rect.height, size, ancho - 10)
+def margen(page, notas):
+    """Notas como FreeText en la columna derecha; las que no caben (primero las azules) quedan como nota adhesiva."""
+    notas = sorted(notas, key=lambda n: n["y"])
+    fuera = []
+    while True:
+        for size in (7.5, 7):
+            ys, blq, altos, cabe = _colocar(notas, page.rect.height, size)
+            if cabe:
+                break
         if cabe:
             break
-    for n, y, (lineas, h) in zip(notas, ys, blq):
-        if n.get("caja"):
-            _trazo_mano(page, pymupdf.Rect(x0 - 5, y - 3, x0 + ancho - 2, y + h - 3), n["tinta"], int(y))
-            y += 3
-        # línea guía desde el borde de la página original hasta la nota
-        ya = n["y"] + 4
-        p = page.new_shape()
-        p.draw_bezier((ancho_orig - 6, ya), (ancho_orig + 6, ya), (x0 - 12, y + 6), (x0 - 4, y + 6))
-        p.draw_circle((ancho_orig - 6, ya), 1.6)
-        p.finish(color=n["tinta"], fill=None, width=.6, stroke_opacity=.7)
-        p.commit()
-        yy = y
-        for font, s, txt, color in lineas:
-            yy += s
-            page.insert_text((x0, yy - s * .18), txt, fontsize=s, fontname="mano" if font is _mano else "rotulo",
-                             fontfile=str(FUENTES / ("Caveat.ttf" if font is _mano else "Kalam-Bold.ttf")), color=color)
-            yy += s * .08
+        i = max(range(len(notas)), key=lambda i: (notas[i]["color"] == "azul", i))
+        fuera.append(notas.pop(i))
+    x0 = page.rect.width - ANCHO_NOTA - ICONO - 2
+    for n, y, lineas, h in zip(notas, ys, blq, altos):
+        a = page.add_freetext_annot(pymupdf.Rect(x0, y, x0 + ANCHO_NOTA, y + h), "\n".join(lineas),
+                                    fontsize=size, fontname="helv", text_color=TINTA)
+        a.set_info(title="Delta")
+        a.update()
+    for n in fuera:
+        a = page.add_text_annot((page.rect.width - 20, min(n["y"], page.rect.height - 20)), n["texto"])
+        a.set_info(title="Delta")
+        a.update()
 
 
 # ── Esquemas y resumen: HTML a mano (rough.js) → PDF con Chromium ─────────────
@@ -300,6 +296,7 @@ def tocado_a_mano(pdf):
 def componer(tema_pdf, an, sub, destino, trabajo):
     src = pymupdf.open(tema_pdf)
     W, H = src[0].rect.width, src[0].rect.height
+    ancho = W + max(ANCHO_NOTA + ICONO + 10 - margen_libre(src), 0)  # solo se ensancha lo que falte
     out = pymupdf.open()
     W_src = [pg.get_text("words") for pg in src]
     por_pag = {}
@@ -315,8 +312,9 @@ def componer(tema_pdf, an, sub, destino, trabajo):
     for m in an["mnemotecnias"]:
         poner("mnemo", m, m["pagina"], [m["subrayar"]])
     for s in sub:
-        for f in s["fragmentos"]:
-            poner("sub", f, s["pagina"], [f])
+        for color in ("rojo", "azul"):
+            for f in s[color]:
+                poner("sub", (color, f), s["pagina"], [f])
     esquemas = {}
     for i, e in enumerate(an["esquemas"]):
         esquemas.setdefault(e["despues_de_pagina"] - 1, []).append((i, e))
@@ -324,51 +322,56 @@ def componer(tema_pdf, an, sub, destino, trabajo):
     tot = {"frag": 0, "ok": 0, "notas": 0, "sueltas": []}
     toc, mapa = [], {}
     for p in range(len(src)):
-        pg = out.new_page(width=W + MARGEN, height=H)
+        pg = out.new_page(width=ancho, height=H)
         pg.show_pdf_page(pymupdf.Rect(0, 0, W, H), src, p)
         mapa[p] = len(out)
         d = por_pag.get(p)
         if d:
             palabras = W_src[p]
-            for f in d["sub"]:
-                tot["frag"] += 1
-                if r := buscar(palabras, f):
-                    tot["ok"] += 1
-                    subrayar(pg, r, "estudio")
-            notas = []
-            r_mnemo = [buscar(palabras, m["subrayar"]) for m in d["mnemo"]]
-            pisado = [x for r in r_mnemo for x in r]
-            for n in d["notas"]:
+            notas, puesto = [], []  # puesto: zonas ya subrayadas; lo dicho en clase manda sobre el estudio
+
+            def marcar(frags, color, info=""):
                 rects = []
-                for f in n["subrayar"]:
+                for f in frags:
                     tot["frag"] += 1
                     if r := buscar(palabras, f):
                         tot["ok"] += 1
                         rects += r
-                        subrayar(pg, r, n["tipo"], f'{n.get("profe") or "Profe"} ({_min(n)}): {n["cita"]}')
+                        subrayar(pg, r, color, info)
+                puesto.extend(rects)
+                return rects
+
+            r_mnemo = [buscar(palabras, m["subrayar"]) for m in d["mnemo"]]
+            pisado = [x for r in r_mnemo for x in r]
+            for n in d["notas"]:
+                color = COLOR[n["tipo"]]
+                rects = marcar(n["subrayar"], color, f'{n.get("profe") or "Profe"} ({_min(n)}): {n["cita"]}')
                 if not rects:
                     tot["sueltas"].append(n)
                     continue
                 tot["notas"] += 1
                 if n["tipo"] in ("dato", "explicacion") and any(r.intersects(x) for r in rects for x in pisado):
-                    continue  # el recuadro de la mnemotecnia ya lo dice: la nota de margen sería el mismo truco dos veces
-                cita = f'{n.get("profe") or "Profe"} ({_min(n)}): «{n["cita"][:110]}»' if n["tipo"] in ("pregunta_fija", "ojo") and n["cita"] else ""
-                notas.append({"y": min(r.y0 for r in rects), "texto": _limpia(n["nota"]), "tinta": TINTA[n["tipo"]],
-                              "etiqueta": ETIQUETA.get(n["tipo"]), "cita": _limpia(cita)})
-            for m, r in zip(d["mnemo"], r_mnemo):
+                    continue  # la nota de la mnemotecnia ya lo dice: sería el mismo truco dos veces
+                etiqueta = "OJO TEST" if n["tipo"] == "pregunta_fija" else n["etiqueta"]
+                notas.append({"y": min(r.y0 for r in rects), "color": color, "texto": etiquetada(etiqueta, n["nota"])})
+            for m in d["mnemo"]:
+                r = marcar([m["subrayar"]], "azul", m["significa"])
+                origen = "" if m["origen"] == "profesor" else "(propuesta) "
+                notas.append({"y": min((x.y0 for x in r), default=H * .7), "color": "azul",
+                              "texto": etiquetada("REGLA", f'{origen}{m["regla"]} = {m["significa"]}')})
+            for color, f in d["sub"]:
                 tot["frag"] += 1
-                if r:
+                if r := buscar(palabras, f):
                     tot["ok"] += 1
-                    subrayar(pg, r, "mnemo", m["significa"])
-                notas.append({"y": min((x.y0 for x in r), default=H * .7), "caja": True, "tinta": TINTA["mnemo"],
-                              "etiqueta": "TRUCO DEL PROFE" if m["origen"] == "profesor" else "PARA ACORDARME",
-                              "texto": _limpia(f'{m["regla"]} = {m["significa"]}')})
-            margen(pg, notas, W)
+                    if not any((a & b).get_area() > a.get_area() * .5 for a in r for b in puesto):
+                        subrayar(pg, r, color)
+                        puesto += r
+            margen(pg, notas)
         for i, e in esquemas.get(p, []):
             tmp = trabajo / f"esquema{i:02d}.pdf"
-            out.insert_pdf(esquema_pdf(e, W + MARGEN, H, tmp))
+            out.insert_pdf(esquema_pdf(e, ancho, H, tmp))
             toc.append([1, f'Esquema: {e["titulo"]}', len(out)])
-    res = resumen_pdf(an, [n for n in tot["sueltas"] if n["tipo"] != "anadido"], W + MARGEN, H, trabajo / "resumen.pdf")
+    res = resumen_pdf(an, [n for n in tot["sueltas"] if n["tipo"] != "anadido"], ancho, H, trabajo / "resumen.pdf")
     out.insert_pdf(res, start_at=1)
     n_res = len(res)
     toc = [[1, "Resumen de la clase", 2]] + [[l, t, pg + (n_res if pg > 1 else 0)] for l, t, pg in toc]
@@ -386,4 +389,10 @@ if __name__ == "__main__":  # prueba rápida de buscar()
     r = buscar(p, "Tribunal Europeo tiene sede")
     assert len(r) == 2 and (r[0].x0, r[0].x1, r[1].x1) == (11, 50, 60), r
     assert buscar(p, "nada que ver aquí") == []
+    t = etiquetada("OJO TEST", "OJO TEST: confunden hábiles → naturales " + "x " * 30)
+    assert t.startswith("[OJO TEST] confunden hábiles -> naturales") and len(t.split()) == MAX_PALABRAS, t
+    pg = pymupdf.open().new_page(width=700, height=300)  # con notas de sobra: las adhesivas no tapan el margen
+    margen(pg, [{"y": 20 + i * 5, "texto": "nota " * 18, "color": "rojo"} for i in range(12)])
+    cajas = {k: [a.rect for a in pg.annots() if a.type[1] == k] for k in ("FreeText", "Text")}
+    assert cajas["Text"] and not any(f.intersects(t) for f in cajas["FreeText"] for t in cajas["Text"]), cajas
     print("ok", json.dumps([tuple(x) for x in r]))

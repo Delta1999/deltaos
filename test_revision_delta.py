@@ -26,9 +26,10 @@ def test_sesiones_del_selector_y_revision_van_a_claude_real():
     assert env["ANTHROPIC_BASE_URL"] == "https://api.anthropic.com"
     assert all(env[k] == "" for k in ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"))
     src = open("claude_acp.py").read()
-    # selector (conversación nueva, salvo que se elija un combo de OmniRoute) y revisión; mejorar_delta/hablar_con_claude no
+    # El adaptador ACP se inicia sin variables de endpoint/credenciales heredadas; combos explícitos se configuran por sesión.
+    assert 'if not k.startswith(("ANTHROPIC_", "OMNIROUTE_"))' in src
     assert src.count("**CLAUDE_REAL") == 2 and src.count("**(_por_combo(combo) if combo else CLAUDE_REAL)") == 2  # ninguna sesión sin ajustes
-    print("✓ selector y revisión: sesión directa a Claude (pisa el env de OmniRoute de settings.json)")
+    print("✓ sesión ACP: usa el login de Claude Code sin heredar OmniRoute; los combos explícitos siguen disponibles")
 
 
 if __name__ == "__main__":

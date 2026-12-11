@@ -172,7 +172,7 @@ for INTENTO in 1 2 3; do
   lanzar_chromium
   # Wayland ignora --window-position: se coloca con KWin una vez aparece la ventana
   W=
-  for i in $(seq 200); do W=$(kdotool search --class "chrome.*127.0.0.1|127.0.0.1" 2>/dev/null | head -1); [ -n "$W" ] && break; sleep .1; done
+  for i in $(seq 200); do W=$(kdotool search --class "chrome.*127.0.0.1|127.0.0.1|org.chromium.Chromium" 2>/dev/null | head -1); [ -n "$W" ] && break; sleep .1; done
   [ -z "$W" ] && { wait $CH; exit; }
   for i in $(seq 50); do [[ $(kdotool getwindowname "$W" 2>/dev/null) == Delta* ]] && break 2; sleep .3; done
   [ "$INTENTO" = 3 ] && break  # la última vez se queda con lo que haya
