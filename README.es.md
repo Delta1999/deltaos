@@ -5,19 +5,38 @@
 ![Panel DeltaOS](docs/panel.png)
 _Panel DeltaOS (captura con datos de ejemplo)._
 
-Asistente de voz personal para el escritorio, con un panel web propio. Se llama **Delta**, se activa con la palabra «Delta» (o la que elijas) y habla con la sesión en tiempo real de **Gemini Live** (`gemini-3.8-live`). Delegar es su fuerte: cuando la tarea es de código, de búsqueda o de documentos, la pasa al agente adecuado y cuenta el resultado.
+**Un asistente de voz que delega.** DeltaOS es un asistente personal de escritorio al que hablas; cuando la tarea es de código, de búsqueda o de documentos, se la pasa al agente de IA adecuado —Claude Code por ACP, servidores MCP, un puente con Antigravity— y te cuenta el resultado de viva voz. Funciona a diario en el equipo de su autor (Fedora, KDE/Wayland) y está pensado para convivir con él sin sustos: todo lo que cambia algo necesita antes tu confirmación hablada.
 
-> Proyecto personal en uso diario sobre Fedora (KDE/Wayland). Para instalarlo en otro equipo, clónalo y dile a Claude Code: «Lee INSTALAR.md e instálame DeltaOS paso a paso, comprobando cada paso antes de seguir.»
+> **Estado:** proyecto personal en uso diario, no un producto empaquetado. Para usarlo en tu equipo, mira [Instalar](#instalar).
+
+## Por qué existe
+
+La mayoría de asistentes de voz responden preguntas. DeltaOS gira en torno a otro ciclo: **hablar → delegar → verificar → informar**. La capa de voz sigue siendo rápida y conversacional (Gemini Live), mientras el trabajo de verdad va a agentes especializados con herramientas, y el resultado vuelve hablado, en el panel o como notificación al móvil.
 
 ## Qué hace
 
-- **Voz de baja latencia:** micrófono, palabra de activación configurable, reconocida en local (Vosk), conversación bidireccional con Gemini Live y herramientas que el modelo invoca por función.
+- **Delegación multi-agente:** pasa tareas a Claude Code (ACP), a servidores MCP y a un puente con Antigravity, con un equipo de agentes (`equipo.py`) que asigna a cada capacidad el mejor modelo disponible, así que se añaden agentes sin tocar el bucle de voz.
+- **Voz de baja latencia:** palabra de activación local (Vosk, nombre configurable), sesión bidireccional con Gemini Live y herramientas que el modelo invoca por función.
 - **Panel DeltaOS** (`panel/`, aiohttp + WebSocket en `127.0.0.1:7876`): estado en vivo, mascota 3D, fondos con shaders, notas, avisos y un modo teclado.
-- **Multi-agente:** delega en Claude Code (por ACP), en servidores MCP y en un puente con Antigravity; hay un catálogo de agentes (`agentes_catalogo.py`).
 - **Memoria** en SQLite con FTS5 (`memoria.py`), hábitos, avisos proactivos y notificaciones push web al móvil (`pywebpush`).
 - **Visión** (`vision.py`, mediapipe + OpenCV): saber si el usuario está delante, gestos y pantallas.
 - **Entorno de casa:** Telegram, control de una Fire TV por ADB (`firetv.py`) y una pasarela ligera (`pasarela/`) que corre en una placa Armbian y se alcanza por Tailscale.
 - **Documentos:** crear, convertir y estudiar PDF (`secretario.py`, `estudio*.py`).
+
+## Arquitectura de un vistazo
+
+```
+        voz (palabra de activación + Gemini Live)
+                    │
+              assistant.py ──── acciones.py (herramientas)
+                    │
+        ┌───────────┼────────────┐
+   Claude Code   servidores MCP  puente
+      (ACP)                      Antigravity
+                    │
+   panel/ (aiohttp + WebSocket) · memoria.py (SQLite + FTS5)
+   vision.py · firetv.py · pasarela/ (pasarela por Tailscale)
+```
 
 ## Seguridad por diseño
 
@@ -34,6 +53,7 @@ Asistente de voz personal para el escritorio, con un panel web propio. Se llama 
 | `acciones.py` | Herramientas que Gemini puede llamar y estado compartido |
 | `deltaos.py` | Visor del panel, búsqueda, informes y skills |
 | `claude_acp.py` | Claude Code por ACP (`hablar_con_claude`, `mejorar_delta`) |
+| `equipo.py`, `mcp_puente.py`, `antigravity_puente.py` | Equipo de agentes, puente MCP y puente con Antigravity |
 | `panel.py`, `panel/` | Servidor y frontend del panel |
 | `memoria.py` | Memoria persistente SQLite + FTS5 |
 | `vision*.py` | Visión por cámara |
@@ -45,11 +65,13 @@ Asistente de voz personal para el escritorio, con un panel web propio. Se llama 
 
 ## Instalar
 
-La instalación la hace [Claude Code](https://claude.com/claude-code). Clona el repositorio, abre Claude Code dentro y dile:
+La instalación la hace [Claude Code](https://claude.com/claude-code). Clona el repositorio y abre Claude Code dentro:
 
 ```bash
 git clone https://github.com/Delta1999/deltaos ~/gemini-live-assistant && cd ~/gemini-live-assistant && claude
 ```
+
+Y dile:
 
 > Lee INSTALAR.md e instálame DeltaOS paso a paso, comprobando cada paso antes de seguir.
 
