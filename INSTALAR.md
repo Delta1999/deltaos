@@ -11,7 +11,7 @@
 - Pide permiso antes de usar `sudo`, instalar paquetes del sistema, escribir en `/etc` o activar el arranque automático.
 - Las claves las pega la persona en el fichero o en el panel. No las muestres, no las pongas en el chat ni en comandos.
 - No hagas `git commit` ni `git push` en este repositorio: es la instalación de la persona.
-- `CLAUDE.md` describe la máquina del autor (caja de la impresora, analista, pasarela…). Para instalar manda este documento.
+- `CLAUDE.md` describe la máquina del autor (caja de la impresora, pasarela…). Para instalar manda este documento.
 - Habla en el idioma de la persona y explica en una línea qué hace cada paso.
 
 ## 0. Qué preguntar al empezar
