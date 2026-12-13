@@ -46,7 +46,7 @@ Si `rpm-ostree` existe, el sistema es inmutable: los paquetes van con `rpm-ostre
 
 ```bash
 for c in parec paplay pactl wpctl pw-link amixer kscreen-doctor qdbus-qt6 kwriteconfig6 kreadconfig6 dbus-send \
-         spectacle notify-send wl-copy wl-paste ffmpeg curl git kdotool chromium-browser mpv yt-dlp; do
+         spectacle notify-send wl-copy wl-paste ffmpeg curl git kdotool chromium-browser mpv yt-dlp pgrep; do
   command -v "$c" >/dev/null || echo "FALTA $c"
 done
 /usr/bin/python3 -c 'import gi,cairo; gi.require_version("Gtk","4.0"); gi.require_version("WebKit","6.0")' && echo "gi OK"
@@ -59,6 +59,7 @@ done
 | `kscreen-doctor` / `qdbus-qt6` | `libkscreen` / `qt6-qttools` |
 | `kwriteconfig6`, `kreadconfig6` / `dbus-send` | `kf6-kconfig` / `dbus-tools` |
 | `spectacle`, `notify-send`, `wl-copy` | `spectacle`, `libnotify`, `wl-clipboard` |
+| `pgrep` | `procps-ng` (no viene en instalaciones mínimas; sin él fallan las comprobaciones de arranque) |
 | `ffmpeg`, `curl`, `git` | del mismo nombre (`ffmpeg-free` en Fedora sin RPM Fusion) |
 | `mpv`, `yt-dlp` (función «Música») | del mismo nombre, o `brew install mpv yt-dlp` |
 | `gi` en el Python del sistema | `python3-gobject python3-cairo gtk4 webkitgtk6.0` |
